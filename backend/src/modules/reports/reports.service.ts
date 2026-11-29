@@ -7,7 +7,7 @@ export class ReportsService {
   constructor(private prisma: PrismaService) {}
 
   private getBranchFilter(user: any, branchId?: string) {
-    if (user.role === Role.SUPER_ADMIN || user.role === Role.OWNER) {
+    if (user.role === Role.SUPER_ADMIN || user.role === Role.OWNER || user.role === Role.CEO) {
       return branchId ? { branchId } : {};
     }
     return { branchId: branchId || { in: user.assignedBranchIds } };

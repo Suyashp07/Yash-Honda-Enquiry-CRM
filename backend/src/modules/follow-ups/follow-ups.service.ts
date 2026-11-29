@@ -60,7 +60,7 @@ export class FollowUpsService {
       enquiry: {},
     };
 
-    if (user.role !== Role.SUPER_ADMIN && user.role !== Role.OWNER) {
+    if (user.role !== Role.SUPER_ADMIN && user.role !== Role.OWNER && user.role !== Role.CEO) {
       if (branchId && branchId !== 'all') {
         if (!user.assignedBranchIds.includes(branchId)) {
           throw new ForbiddenException('Access denied to this branch');

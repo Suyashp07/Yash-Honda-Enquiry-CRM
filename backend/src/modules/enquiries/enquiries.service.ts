@@ -118,7 +118,7 @@ export class EnquiriesService {
     const where: any = {};
 
     // Branch scoping
-    if (user.role !== Role.SUPER_ADMIN && user.role !== Role.OWNER) {
+    if (user.role !== Role.SUPER_ADMIN && user.role !== Role.OWNER && user.role !== Role.CEO) {
       if (filters.branchId && filters.branchId !== 'all') {
         if (!user.assignedBranchIds.includes(filters.branchId)) {
           throw new ForbiddenException('Access denied to this branch');
@@ -241,7 +241,7 @@ export class EnquiriesService {
       throw new NotFoundException(`Enquiry with ID ${id} not found`);
     }
 
-    if (user.role !== Role.SUPER_ADMIN && user.role !== Role.OWNER && !user.assignedBranchIds.includes(enquiry.branchId)) {
+    if (user.role !== Role.SUPER_ADMIN && user.role !== Role.OWNER && user.role !== Role.CEO && !user.assignedBranchIds.includes(enquiry.branchId)) {
       throw new ForbiddenException('Access denied: You are not assigned to this enquiry branch');
     }
 
