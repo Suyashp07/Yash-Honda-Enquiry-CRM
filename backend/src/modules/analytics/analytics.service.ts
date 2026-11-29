@@ -622,7 +622,14 @@ export class AnalyticsService {
     // Source Breakup
     const sources = await this.prisma.leadSource.findMany({ select: { name: true } });
     const sourceNames = sources.length > 0 ? sources.map((s) => s.name.toUpperCase()) : ['WALK IN', 'TELE', 'ONLINE', 'REFERRAL'];
-    const sourceBreakup = buildBreakup((e) => e.leadSource?.name || e.enquiryType || 'WALK IN', sourceNames);
+    const walkLabel = sourceNames.find((s) => s.includes('WALK')) || 'WALK IN';
+    const teleLabel = sourceNames.find((s) => s.includes('TELE')) || 'TELE';
+    const sourceBreakup = buildBreakup((e) => {
+      if (e.leadSource?.name) return e.leadSource.name;
+      const t = (e.enquiryType || '').toString().toUpperCase();
+      if (t.includes('TELE') || t.includes('CALL')) return teleLabel;
+      return walkLabel;
+    }, sourceNames);
 
     // Model Wise Leads & BK
     const modelWiseLeads = allVehicles.map((v) => {

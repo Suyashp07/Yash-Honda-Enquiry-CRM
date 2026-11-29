@@ -1691,6 +1691,40 @@ class _DealershipSummaryScreenState
     return (item['values']?[bId] ?? 0) as int;
   }
 
+  int _sumSourceBucket(List list, String bucket, String bId) {
+    int total = 0;
+    for (final raw in list) {
+      final lbl = (raw['label'] ?? '').toString().toUpperCase();
+      final val = (raw['values']?[bId] ?? 0) as int;
+      bool matches = false;
+      switch (bucket) {
+        case 'WALK IN':
+          matches = lbl.contains('WALK') || lbl.contains('SHOWROOM');
+          break;
+        case 'TELE':
+          matches = lbl.contains('TELE') || lbl.contains('CALL');
+          break;
+        case 'REFERRAL':
+          matches = lbl.contains('REFERRAL');
+          break;
+        case 'ONLINE':
+          matches = lbl.contains('ONLINE') ||
+              lbl.contains('WEB') ||
+              lbl.contains('BIKE') ||
+              lbl.contains('CAR') ||
+              lbl.contains('GOOGLE') ||
+              lbl.contains('META') ||
+              lbl.contains('FACEBOOK') ||
+              lbl.contains('INSTAGRAM') ||
+              lbl.contains('ADS') ||
+              lbl.contains('DIGITAL');
+          break;
+      }
+      if (matches) total += val;
+    }
+    return total;
+  }
+
   Widget _buildSectionHeader(String title, {double width = 1515}) {
     return Container(
       width: width,
@@ -1858,10 +1892,16 @@ class _DealershipSummaryScreenState
     final convAll = (conversion['all'] ?? '0.00%').toString();
 
     // Calculate source breakdowns for today
-    final walkIns = _findBreakupVal(sourceBreakup, 'WALK IN', 'all');
-    final calls = _findBreakupVal(sourceBreakup, 'TELE', 'all');
-    final online = _findBreakupVal(sourceBreakup, 'ONLINE', 'all');
-    final referrals = _findBreakupVal(sourceBreakup, 'REFERRAL', 'all');
+    final walkIns = _sumSourceBucket(sourceBreakup, 'WALK IN', 'all');
+    final calls = _sumSourceBucket(sourceBreakup, 'TELE', 'all');
+    final online = _sumSourceBucket(sourceBreakup, 'ONLINE', 'all');
+    final referrals = _sumSourceBucket(sourceBreakup, 'REFERRAL', 'all');
+    final topSourceEntry = [
+      MapEntry('WALK IN', walkIns),
+      MapEntry('TELE', calls),
+      MapEntry('ONLINE', online),
+      MapEntry('REFERRAL', referrals),
+    ].reduce((a, b) => a.value >= b.value ? a : b);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1944,9 +1984,9 @@ class _DealershipSummaryScreenState
                 final isSel = _selectedBranch == bId;
                 final leads = totalLeads[bId] ?? 0;
                 final conv = conversion[bId] ?? '0.00%';
-                final bWalk = _findBreakupVal(sourceBreakup, 'WALK IN', bId);
-                final bCalls = _findBreakupVal(sourceBreakup, 'TELE', bId);
-                final bRef = _findBreakupVal(sourceBreakup, 'REFERRAL', bId);
+                final bWalk = _sumSourceBucket(sourceBreakup, 'WALK IN', bId);
+                final bCalls = _sumSourceBucket(sourceBreakup, 'TELE', bId);
+                final bRef = _sumSourceBucket(sourceBreakup, 'REFERRAL', bId);
 
                 return Expanded(
                   child: Padding(
@@ -2256,7 +2296,7 @@ class _DealershipSummaryScreenState
                         Expanded(
                           child: _buildMixHighlightCard(
                             'TOP SOURCE',
-                            'WALK IN (${leadsAll > 0 ? ((walkIns / leadsAll) * 100).round() : 0}%)',
+                            '${topSourceEntry.key} (${leadsAll > 0 ? ((topSourceEntry.value / leadsAll) * 100).round() : 0}%)',
                             const Color(0xFFEFF6FF),
                             const Color(0xFF1D4ED8),
                           ),
