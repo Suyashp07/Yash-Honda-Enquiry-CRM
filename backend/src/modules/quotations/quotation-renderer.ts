@@ -177,35 +177,47 @@ export function renderCanonicalQuotationHtml(
     .join('');
 
   const verification = hasVerifiedCompanySettings(settings);
+  const upiPayUri = settings?.upiId
+    ? `upi://pay?pa=${encodeURIComponent(settings.upiId)}&pn=${encodeURIComponent(settings?.companyName || 'Yash Honda')}&cu=INR`
+    : '';
+  const rawQrUrl = (settings?.upiQrUrl || '').trim();
+  const isDataUri = rawQrUrl.startsWith('data:image/');
+  const qrImgSrc =
+    rawQrUrl && (options.mode !== 'email' || !isDataUri)
+      ? rawQrUrl
+      : upiPayUri
+      ? `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiPayUri)}`
+      : '';
+
   const bankSectionHtml = verification.valid
     ? `
-      <table style="width: 100%; margin-bottom: 24px; border-collapse: separate; border-spacing: 12px 0;">
+      <table style="width: 100%; margin-bottom: 20px; border-collapse: separate; border-spacing: 12px 0;">
         <tr>
-          <td style="width: 60%; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px; vertical-align: top;">
+          <td style="width: 62%; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px; vertical-align: top;">
             <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 6px;">
-              Bank Transfer Details (NEFT / RTGS / IMPS)
+              Bank Details
             </div>
             <div style="font-size: 12px; color: #334155; line-height: 1.6;">
               <strong>Bank:</strong> ${escapeHtml(settings.bankName)}<br>
-              <strong>Account Number:</strong> ${escapeHtml(settings.accountNumber)}<br>
-              <strong>IFSC Code:</strong> ${escapeHtml(settings.ifsc)}<br>
+              <strong>Account No:</strong> ${escapeHtml(settings.accountNumber)}<br>
+              <strong>IFSC:</strong> ${escapeHtml(settings.ifsc)}<br>
               <strong>UPI ID:</strong> ${escapeHtml(settings.upiId)}
             </div>
           </td>
-          <td style="width: 40%; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px; vertical-align: top; text-align: center;">
+          <td style="width: 38%; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px; vertical-align: middle; text-align: center;">
             <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 6px;">
-              UPI Payment
+              Scan &amp; Pay (UPI)
             </div>
             ${
-              settings?.upiQrUrl
-                ? `<img src="${escapeHtml(settings.upiQrUrl)}" alt="Verified UPI QR" style="width: 84px; height: 84px; margin: 0 auto; display: block; object-fit: contain;" />`
-                : `<div style="font-size: 12px; color: #334155; padding: 12px 6px;">Pay via UPI ID:<br><strong>${escapeHtml(settings.upiId)}</strong></div>`
+              qrImgSrc
+                ? `<img src="${escapeHtml(qrImgSrc)}" alt="UPI QR Code" style="width: 96px; height: 96px; margin: 0 auto; display: block; object-fit: contain; border-radius: 4px; background: #FFFFFF; padding: 4px; border: 1px solid #E2E8F0;" />`
+                : `<div style="font-size: 12px; color: #334155; padding: 12px 6px;"><strong>${escapeHtml(settings.upiId)}</strong></div>`
             }
           </td>
         </tr>
       </table>`
     : `
-      <div style="margin-bottom: 24px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 6px; padding: 12px 14px; font-size: 12px; color: #92400E;">
+      <div style="margin-bottom: 20px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 6px; padding: 12px 14px; font-size: 12px; color: #92400E;">
         <strong>Payment details not verified:</strong> Official dealership bank/GST/UPI details must be configured in Company Settings before collecting payment.
       </div>`;
 
@@ -214,7 +226,7 @@ export function renderCanonicalQuotationHtml(
       ? `
   <div class="no-print">
     <div style="font-weight: 700; font-size: 14px;">
-      ${companyName} Official Quotation &bull; ${quoteNumber}
+      ${companyName} Quotation
     </div>
     <div style="display: flex; gap: 12px;">
       <button class="btn-print" onclick="window.print()">Print / Save as PDF</button>
@@ -238,12 +250,16 @@ export function renderCanonicalQuotationHtml(
       ? 'max-width: 600px; margin: 16px auto; background: #FFFFFF; padding: 24px; border-radius: 12px; border: 1px solid #E2E8F0;'
       : 'max-width: 820px; margin: 28px auto; background: #FFFFFF; padding: 40px; border-radius: 8px; border: 1px solid #E2E8F0;';
 
+  const hondaLogoUrl = isBigWing
+    ? 'https://edge.sitecorecloud.io/hondamotorc388f-hmsi8ece-prodb777-e813/media/Project/HONDA2WI/logo/BigWing_3d-Standard.png'
+    : 'https://edge.sitecorecloud.io/hondamotorc388f-hmsi8ece-prodb777-e813/media/Project/HONDA2WI/logo/honda-new-redwing-logo.png';
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quotation ${quoteNumber} - ${companyName}</title>
+  <title>Quotation - ${companyName}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -284,27 +300,27 @@ export function renderCanonicalQuotationHtml(
 <body>
   ${printToolbar}
   <div class="page-container" style="${containerStyle}">
-    <table style="width: 100%; background: ${isBigWing ? '#0F172A' : '#FFFFFF'}; color: ${isBigWing ? '#FFFFFF' : '#0F172A'}; border-radius: 8px; padding: 18px 20px; border: 1px solid ${isBigWing ? '#0F172A' : '#E2E8F0'}; border-bottom: 3px solid ${isBigWing ? '#F59E0B' : '#CC0000'}; margin-bottom: 22px;">
+    <table style="width: 100%; background: ${isBigWing ? '#0F172A' : '#FFFFFF'}; color: ${isBigWing ? '#FFFFFF' : '#0F172A'}; border-radius: 8px; padding: 16px 18px; border: 1px solid ${isBigWing ? '#0F172A' : '#E2E8F0'}; border-bottom: 3px solid ${isBigWing ? '#F59E0B' : '#CC0000'}; margin-bottom: 20px;">
       <tr>
         <td style="vertical-align: top;">
-          <div style="font-size: 22px; font-weight: 700; color: ${isBigWing ? '#FFFFFF' : '#CC0000'};">${companyName}</div>
-          <div style="font-size: 12px; color: ${isBigWing ? '#FDE68A' : '#CC0000'}; margin-top: 4px; font-weight: 600;">
-            Authorised ${escapeHtml(wing)} Dealer &bull; Honda Motorcycle and Scooter India Pvt. Ltd.
-          </div>
-          <div style="font-size: 12px; color: ${isBigWing ? '#CBD5E1' : '#475569'}; margin-top: 6px; line-height: 1.5;">
+          <table style="border-collapse: collapse;">
+            <tr>
+              <td style="vertical-align: middle; padding-right: 12px;">
+                <img src="${hondaLogoUrl}" alt="Honda Official Logo" style="height: 36px; width: auto; display: block; object-fit: contain;" />
+              </td>
+              <td style="vertical-align: middle;">
+                <div style="font-size: 20px; font-weight: 700; color: ${isBigWing ? '#FFFFFF' : '#CC0000'};">${companyName}</div>
+              </td>
+            </tr>
+          </table>
+          <div style="font-size: 12px; color: ${isBigWing ? '#CBD5E1' : '#475569'}; margin-top: 8px; line-height: 1.5;">
             <strong>Branch:</strong> ${branchName}${branchCode ? ` (${branchCode})` : ''}<br>
             ${branchAddress}<br>
             <strong>GSTIN:</strong> ${gstNumber}
           </div>
         </td>
         <td style="vertical-align: top; text-align: right;">
-          <div style="font-size: 11px; font-weight: 700; color: ${isBigWing ? '#CBD5E1' : '#64748B'}; letter-spacing: 0.8px; text-transform: uppercase;">
-            Official Quotation
-          </div>
-          <div style="font-size: 16px; font-weight: 700; color: ${isBigWing ? '#FFFFFF' : '#0F172A'}; margin-top: 4px; font-family: monospace;">
-            #${quoteNumber}
-          </div>
-          <div style="font-size: 12px; color: ${isBigWing ? '#E2E8F0' : '#475569'}; margin-top: 8px; line-height: 1.5;">
+          <div style="font-size: 12px; color: ${isBigWing ? '#E2E8F0' : '#475569'}; line-height: 1.6;">
             <strong>Date:</strong> ${escapeHtml(quoteDateStr)}<br>
             <strong>Valid Till:</strong> ${escapeHtml(validUntilStr)} (${validityDays} Days)
           </div>
@@ -369,24 +385,10 @@ export function renderCanonicalQuotationHtml(
 
     ${bankSectionHtml}
 
-    <div style="margin-bottom: 24px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px;">
+    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px;">
       <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 4px;">Terms &amp; Conditions</div>
       <div style="font-size: 11.5px; color: #475569; line-height: 1.5;">${terms}</div>
     </div>
-
-    <table style="width: 100%; margin-top: 24px;">
-      <tr>
-        <td style="width: 50%; vertical-align: bottom;">
-          <div style="width: 180px; border-bottom: 1px solid #94A3B8; margin-bottom: 6px;"></div>
-          <div style="font-size: 12px; font-weight: 600; color: #475569;">Customer Signature</div>
-        </td>
-        <td style="width: 50%; vertical-align: bottom; text-align: right;">
-          <div style="font-size: 12px; font-weight: 700; color: #0F172A; margin-bottom: 32px;">For ${companyName}</div>
-          <div style="display: inline-block; width: 180px; border-bottom: 1px solid #94A3B8; margin-bottom: 6px;"></div>
-          <div style="font-size: 12px; font-weight: 600; color: #475569;">Authorized Signatory</div>
-        </td>
-      </tr>
-    </table>
   </div>
   ${printScript}
 </body>

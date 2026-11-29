@@ -53,20 +53,10 @@ export async function generateQuotationPdfBuffer(
           width: 320,
         });
       doc
-        .fillColor('#94A3B8')
-        .fontSize(8)
-        .font('Helvetica-Bold')
-        .text('OFFICIAL QUOTATION', 390, 52, { width: 150, align: 'right' });
-      doc
-        .fillColor('#FFFFFF')
-        .fontSize(12)
-        .font('Helvetica-Bold')
-        .text(`#${quoteNumber}`, 390, 66, { width: 150, align: 'right' });
-      doc
         .fillColor('#CBD5E1')
         .fontSize(8.5)
         .font('Helvetica')
-        .text(`Date: ${quoteDate}`, 390, 86, { width: 150, align: 'right' });
+        .text(`Date: ${quoteDate}`, 390, 56, { width: 150, align: 'right' });
     } else {
       doc.roundedRect(40, 36, 515, 84, 8).lineWidth(1).strokeColor('#E2E8F0').stroke();
       doc.fillColor('#CC0000').fontSize(20).font('Helvetica-Bold').text(companyName, 56, 50);
@@ -83,20 +73,10 @@ export async function generateQuotationPdfBuffer(
           width: 320,
         });
       doc
-        .fillColor('#64748B')
-        .fontSize(8)
-        .font('Helvetica-Bold')
-        .text('OFFICIAL QUOTATION', 390, 52, { width: 150, align: 'right' });
-      doc
-        .fillColor('#0F172A')
-        .fontSize(12)
-        .font('Helvetica-Bold')
-        .text(`#${quoteNumber}`, 390, 66, { width: 150, align: 'right' });
-      doc
         .fillColor('#475569')
         .fontSize(8.5)
         .font('Helvetica')
-        .text(`Date: ${quoteDate}`, 390, 86, { width: 150, align: 'right' });
+        .text(`Date: ${quoteDate}`, 390, 56, { width: 150, align: 'right' });
     }
 
     let y = 138;
