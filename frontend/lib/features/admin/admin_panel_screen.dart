@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/networking/api_client.dart';
 import '../../core/providers/branch_provider.dart';
+import '../../core/providers/permissions_provider.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../auth/auth_notifier.dart';
 import 'widgets/configurator_media_dialogs.dart';
@@ -257,8 +258,15 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
 
   String _getAddButtonText() {
     final user = ref.read(authStateProvider).user;
-    if (user?.isSuperAdmin != true) {
-      return ''; // Only Super Admin can Add or Modify Masters
+    if (user == null) return '';
+    final matrix = ref.watch(rolePermissionsProvider).valueOrNull;
+    final module = _currentSection == 'users'
+        ? 'Users'
+        : _currentSection == 'company-profile'
+            ? 'Company Profile'
+            : 'Masters';
+    if (!hasModulePermission(matrix, user, module, 'create')) {
+      return '';
     }
     switch (_currentSection) {
       case 'vehicles':
@@ -3974,7 +3982,11 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
     const textStyle = TextStyle(fontSize: 13, color: Color(0xFF1E293B));
     final isActive = (item['status'] ?? 'Active') == 'Active';
     final user = ref.read(authStateProvider).user;
-    final isSuperAdmin = user?.isSuperAdmin == true;
+    final matrix = ref.watch(rolePermissionsProvider).valueOrNull;
+    final module = _currentSection == 'users' ? 'Users' : 'Masters';
+    final canEditItem = user != null &&
+        hasModulePermission(matrix, user, module, 'edit');
+    final isSuperAdmin = canEditItem;
 
     Widget activeSwitch = SizedBox(
       width: 80,
@@ -4635,6 +4647,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
       final rolePerms = _rolePermissions[roleName] ?? {};
       await dio.put('/users/permissions/$roleName',
           data: {'permissions': rolePerms});
+      ref.invalidate(rolePermissionsProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

@@ -8,6 +8,7 @@ import '../../core/networking/api_client.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/providers/permissions_provider.dart';
 import '../../features/auth/auth_notifier.dart';
 import '../models/user_model.dart';
 import 'ai_summary/ai_copilot_chat_dialog.dart';
@@ -219,23 +220,39 @@ class _ResponsiveScaffoldState extends ConsumerState<ResponsiveScaffold> {
     ),
   ];
 
-  List<NavItem> _permittedNavItems(UserModel user) {
+  List<NavItem> _permittedNavItems(
+      UserModel user, RolePermissionMatrix? permMatrix) {
     return navItems.where((item) {
-      if (item.route == '/dashboard' || item.route == '/summary') {
-        return user.canAccessDashboard;
+      if (item.route == '/dashboard') {
+        return hasModulePermission(permMatrix, user, 'Dashboard', 'view');
+      }
+      if (item.route == '/summary') {
+        return hasModulePermission(permMatrix, user, 'Summary', 'view');
+      }
+      if (item.route == '/enquiries') {
+        return hasModulePermission(permMatrix, user, 'Leads', 'view');
+      }
+      if (item.route == '/follow-ups') {
+        return hasModulePermission(permMatrix, user, 'Follow-ups', 'view');
       }
       if (item.route == '/reports') {
-        return user.canAccessReports;
+        return hasModulePermission(permMatrix, user, 'Reports', 'view');
       }
-      return true; // Enquiries & Follow-ups available to all authenticated roles
+      return true;
     }).toList();
   }
 
-  List<AdminSubItem> _permittedAdminItems(UserModel user) {
-    if (!user.canAccessAdminPanel) return [];
+  List<AdminSubItem> _permittedAdminItems(
+      UserModel user, RolePermissionMatrix? permMatrix) {
+    final canMasters = hasModulePermission(permMatrix, user, 'Masters', 'view');
+    final canUsers = hasModulePermission(permMatrix, user, 'Users', 'view');
+    final canProfile =
+        hasModulePermission(permMatrix, user, 'Company Profile', 'view');
+    if (!canMasters && !canUsers && !canProfile) return [];
     return adminSubItems.where((sub) {
-      if (sub.superAdminOnly && !user.isSuperAdmin) return false;
-      return true;
+      if (sub.route == '/admin/users') return canUsers;
+      if (sub.route == '/admin/company-profile') return canProfile;
+      return canMasters;
     }).toList();
   }
 
@@ -253,6 +270,7 @@ class _ResponsiveScaffoldState extends ConsumerState<ResponsiveScaffold> {
     });
     final authState = ref.watch(authStateProvider);
     final user = authState.user;
+    final permMatrix = ref.watch(rolePermissionsProvider).valueOrNull;
 
     if (!authState.isAuthenticated || user == null) {
       return Scaffold(
@@ -261,7 +279,7 @@ class _ResponsiveScaffoldState extends ConsumerState<ResponsiveScaffold> {
       );
     }
 
-    final filteredItems = _permittedNavItems(user);
+    final filteredItems = _permittedNavItems(user, permMatrix);
 
     return ResponsiveLayout(
       phone: _buildMobileLayout(context, ref, user, filteredItems),
@@ -283,7 +301,8 @@ class _ResponsiveScaffoldState extends ConsumerState<ResponsiveScaffold> {
   }) {
     final collapsed = forceCompact || _isSidebarCollapsed;
     final sidebarWidth = collapsed ? 64.0 : 208.0;
-    final adminItems = _permittedAdminItems(user);
+    final permMatrix = ref.watch(rolePermissionsProvider).valueOrNull;
+    final adminItems = _permittedAdminItems(user, permMatrix);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF1F5F9),
@@ -905,15 +924,21 @@ class _ResponsiveScaffoldState extends ConsumerState<ResponsiveScaffold> {
     List<NavItem> permittedItems,
   ) {
     final activeBranchId = ref.watch(selectedBranchIdProvider);
+    final permMatrix = ref.watch(rolePermissionsProvider).valueOrNull;
 
     // Role-aware primary mobile tabs (max 3 + "More")
     final List<NavItem> primaryTabs = [];
-    if (user.canAccessDashboard) {
-      primaryTabs
-          .add(permittedItems.firstWhere((i) => i.route == '/dashboard'));
+    if (hasModulePermission(permMatrix, user, 'Dashboard', 'view')) {
+      final dash =
+          permittedItems.where((i) => i.route == '/dashboard').firstOrNull;
+      if (dash != null) primaryTabs.add(dash);
     }
-    primaryTabs.add(permittedItems.firstWhere((i) => i.route == '/enquiries'));
-    primaryTabs.add(permittedItems.firstWhere((i) => i.route == '/follow-ups'));
+    final enq =
+        permittedItems.where((i) => i.route == '/enquiries').firstOrNull;
+    if (enq != null) primaryTabs.add(enq);
+    final fu =
+        permittedItems.where((i) => i.route == '/follow-ups').firstOrNull;
+    if (fu != null) primaryTabs.add(fu);
 
     final destinations = [
       ...primaryTabs.map(
@@ -1004,7 +1029,8 @@ class _ResponsiveScaffoldState extends ConsumerState<ResponsiveScaffold> {
 
   void _showMobileMoreSheet(
       BuildContext context, WidgetRef ref, UserModel user) {
-    final adminItems = _permittedAdminItems(user);
+    final permMatrix = ref.read(rolePermissionsProvider).valueOrNull;
+    final adminItems = _permittedAdminItems(user, permMatrix);
 
     showModalBottomSheet(
       context: context,

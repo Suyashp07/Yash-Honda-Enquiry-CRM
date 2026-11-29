@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/auth_notifier.dart';
+import '../providers/permissions_provider.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/dashboard/floor_dashboard_screen.dart';
 import '../../features/summary/dealership_summary_screen.dart';
@@ -17,6 +18,7 @@ import '../../shared/widgets/responsive_scaffold.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
+  final permMatrix = ref.watch(rolePermissionsProvider).valueOrNull;
 
   return GoRouter(
     initialLocation: '/dashboard',
@@ -36,7 +38,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // If user is authenticated and on login page, route according to role:
       if (isLoggingIn) {
-        if (user != null && user.isSalesExec) {
+        if (user != null &&
+            !hasModulePermission(permMatrix, user, 'Dashboard', 'view')) {
           return '/enquiries';
         }
         return '/dashboard';
@@ -48,16 +51,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // --- RBAC ROUTE PROTECTION ---
 
-      // 0. Floor Dashboard & Dealership Summary Protection:
-      // Floor Dashboard (/dashboard) is accessible ONLY to Super Admin / Owner and Branch Manager.
-      // Sales Execs have NO access to dashboard and are redirected to /enquiries.
-      if (path == '/dashboard' || path == '/summary') {
-        if (!user.canAccessDashboard) {
+      if (path == '/dashboard') {
+        if (!hasModulePermission(permMatrix, user, 'Dashboard', 'view')) {
+          return '/enquiries';
+        }
+      }
+      if (path == '/summary') {
+        if (!hasModulePermission(permMatrix, user, 'Summary', 'view')) {
           return '/enquiries';
         }
       }
 
-      // 1. Admin Panel / Masters / Settings Protection:
       final isAdminRoute = path == '/admin' ||
           path.startsWith('/admin/') ||
           path == '/masters' ||
@@ -66,27 +70,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           path.startsWith('/settings/');
 
       if (isAdminRoute) {
-        // Sales Rep, Tele-caller, Accounts have ZERO access to Admin Panel or Masters
-        if (!user.canAccessAdminPanel) {
+        final canMasters =
+            hasModulePermission(permMatrix, user, 'Masters', 'view');
+        final canUsers =
+            hasModulePermission(permMatrix, user, 'Users', 'view');
+        final canProfile =
+            hasModulePermission(permMatrix, user, 'Company Profile', 'view');
+
+        if (!canMasters && !canUsers && !canProfile) {
           return user.isSalesExec ? '/enquiries/vehicle-picker' : '/enquiries';
         }
 
-        // Branch Manager has view access to Masters, but CANNOT access Users or Company Profile
-        if (user.isBranchManager) {
-          if (path == '/admin/users' ||
-              path == '/admin/company-profile' ||
-              path == '/settings' ||
-              path.startsWith('/settings/')) {
-            return '/admin/vehicles';
-          }
+        if (path == '/admin/users' && !canUsers) {
+          return canMasters ? '/admin/vehicles' : '/enquiries';
+        }
+        if ((path == '/admin/company-profile' ||
+                path == '/settings' ||
+                path.startsWith('/settings/')) &&
+            !canProfile) {
+          return canMasters ? '/admin/vehicles' : '/enquiries';
+        }
+        if (path != '/admin/users' &&
+            path != '/admin/company-profile' &&
+            !path.startsWith('/settings') &&
+            !canMasters) {
+          return canUsers ? '/admin/users' : '/enquiries';
         }
       }
 
-      // 2. Reports Protection:
-      // Reports accessible by Super Admin, Branch Manager, Accounts.
-      // Sales Exec and Tele Caller have ZERO access to Reports.
       if (path == '/reports' || path.startsWith('/reports/')) {
-        if (!user.canAccessReports) {
+        if (!hasModulePermission(permMatrix, user, 'Reports', 'view')) {
           return user.isSalesExec ? '/enquiries/vehicle-picker' : '/enquiries';
         }
       }

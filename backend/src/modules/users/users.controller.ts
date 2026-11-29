@@ -5,6 +5,7 @@ import { CreateUserDto, UpdateUserDto } from './dto/user.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { ModulePermission } from '../../common/decorators/module-permission.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Role } from '@prisma/client';
 
@@ -25,7 +26,6 @@ export class UsersController {
   }
 
   @Get('permissions')
-  @Roles(Role.OWNER, Role.SUPER_ADMIN, Role.BRANCH_MANAGER)
   @ApiOperation({ summary: 'Get RBAC permissions matrix for all roles' })
   getPermissions() {
     return this.usersService.getRolePermissions();
@@ -47,21 +47,24 @@ export class UsersController {
 
   @Post()
   @Roles(Role.OWNER, Role.SUPER_ADMIN)
-  @ApiOperation({ summary: 'Create user with multi-branch assignment (Super Admin only)' })
+  @ModulePermission('Users', 'create')
+  @ApiOperation({ summary: 'Create user with multi-branch assignment' })
   create(@Body() dto: CreateUserDto) {
     return this.usersService.create(dto);
   }
 
   @Put(':id')
   @Roles(Role.OWNER, Role.SUPER_ADMIN)
-  @ApiOperation({ summary: 'Update user, password or branch assignments (Super Admin only)' })
+  @ModulePermission('Users', 'edit')
+  @ApiOperation({ summary: 'Update user, password or branch assignments' })
   update(@Param('id') id: string, @Body() dto: UpdateUserDto, @CurrentUser() currentUser: any) {
     return this.usersService.update(id, dto, currentUser);
   }
 
   @Delete(':id')
   @Roles(Role.OWNER, Role.SUPER_ADMIN)
-  @ApiOperation({ summary: 'Deactivate staff account (Super Admin only)' })
+  @ModulePermission('Users', 'delete')
+  @ApiOperation({ summary: 'Deactivate staff account' })
   remove(@Param('id') id: string, @CurrentUser() currentUser: any) {
     return this.usersService.remove(id, currentUser);
   }
