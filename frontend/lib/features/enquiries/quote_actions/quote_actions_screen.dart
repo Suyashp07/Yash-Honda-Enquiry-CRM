@@ -47,7 +47,8 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
     final dio = ref.read(dioProvider);
     final res = await dio.get('/quotations/$quoteIdOrNum/signed-print-url');
     final relUrl = res.data?['url']?.toString() ?? '';
-    final baseOrigin = ApiConstants.baseUrl.replaceFirst(RegExp(r'/api/?$'), '');
+    final baseOrigin =
+        ApiConstants.baseUrl.replaceFirst(RegExp(r'/api/?$'), '');
     return '$baseOrigin$relUrl';
   }
 
@@ -88,8 +89,8 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               backgroundColor: AppColors.info,
-              content:
-                  Text('Quotation accepted by Meta WhatsApp (awaiting delivery webhook).'),
+              content: Text(
+                  'Quotation accepted by Meta WhatsApp (awaiting delivery webhook).'),
             ),
           );
         } else {
@@ -111,8 +112,8 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 backgroundColor: AppColors.warning,
-                content:
-                    Text('Simulated API send recorded; opening WhatsApp composer.'),
+                content: Text(
+                    'Simulated API send recorded; opening WhatsApp composer.'),
               ),
             );
           }
@@ -192,14 +193,17 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
       });
       if (mounted) {
         final ok = res.data is Map && res.data['success'] == true;
-        final status = (res.data is Map ? res.data['status']?.toString() : null) ??
-            (ok ? 'accepted' : 'failed');
+        final status =
+            (res.data is Map ? res.data['status']?.toString() : null) ??
+                (ok ? 'accepted' : 'failed');
         setState(() {
           _emailSent = ok;
           _emailStatus = status;
         });
         final msg = res.data['message']?.toString() ??
-            (ok ? 'Quotation accepted for email delivery.' : 'Failed to send email.');
+            (ok
+                ? 'Quotation accepted for email delivery.'
+                : 'Failed to send email.');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: !ok
@@ -214,7 +218,8 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
         String msg = 'Email send error.';
         if (e is DioException && e.response?.data is Map) {
           final rawMsg = (e.response!.data as Map)['message'];
-          msg = rawMsg is List ? rawMsg.join(', ') : (rawMsg?.toString() ?? msg);
+          msg =
+              rawMsg is List ? rawMsg.join(', ') : (rawMsg?.toString() ?? msg);
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(backgroundColor: AppColors.danger, content: Text(msg)),
@@ -286,9 +291,8 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
               pw.Container(
                 padding: const pw.EdgeInsets.all(16),
                 decoration: pw.BoxDecoration(
-                  color: isBigWing
-                      ? PdfColor.fromHex('#0F172A')
-                      : PdfColors.white,
+                  color:
+                      isBigWing ? PdfColor.fromHex('#0F172A') : PdfColors.white,
                   border: isBigWing
                       ? null
                       : pw.Border.all(color: PdfColor.fromHex('#E2E8F0')),
@@ -341,7 +345,8 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
               pw.SizedBox(height: 16),
               pw.Text(
                 'Customer: ${customer['name'] ?? '-'}  |  Mobile: ${customer['mobile'] ?? '-'}',
-                style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+                style:
+                    pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
               ),
               pw.SizedBox(height: 4),
               pw.Text(
@@ -362,7 +367,9 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                       pw.Padding(
                         padding: const pw.EdgeInsets.all(8),
                         child: pw.Text(
-                            _pdfRs(num.tryParse(it['amount']?.toString() ?? '0') ?? 0),
+                            _pdfRs(
+                                num.tryParse(it['amount']?.toString() ?? '0') ??
+                                    0),
                             textAlign: pw.TextAlign.right,
                             style: const pw.TextStyle(fontSize: 10)),
                       ),
@@ -378,7 +385,9 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                       pw.Padding(
                         padding: const pw.EdgeInsets.all(8),
                         child: pw.Text(
-                            _pdfRs(num.tryParse(a['amount']?.toString() ?? '0') ?? 0),
+                            _pdfRs(
+                                num.tryParse(a['amount']?.toString() ?? '0') ??
+                                    0),
                             textAlign: pw.TextAlign.right,
                             style: const pw.TextStyle(fontSize: 10)),
                       ),
@@ -401,7 +410,8 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                         style: pw.TextStyle(
                             fontSize: 12, fontWeight: pw.FontWeight.bold)),
                     pw.Text(
-                      _pdfRs(num.tryParse(q['grandTotal']?.toString() ?? '0') ?? 0),
+                      _pdfRs(num.tryParse(q['grandTotal']?.toString() ?? '0') ??
+                          0),
                       style: pw.TextStyle(
                         fontSize: 16,
                         fontWeight: pw.FontWeight.bold,
@@ -498,8 +508,8 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
               children: [
                 // Top Confirmation Banner
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 24, vertical: 20),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
@@ -893,7 +903,8 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                               padding: const EdgeInsets.symmetric(vertical: 10),
                             ),
                             onPressed: () => context.go('/enquiries'),
-                            icon: const Icon(Icons.arrow_back_rounded, size: 17),
+                            icon:
+                                const Icon(Icons.arrow_back_rounded, size: 17),
                             label: const Text(
                               'Back to All Enquiries',
                               style: TextStyle(fontWeight: FontWeight.w600),
@@ -1006,8 +1017,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
         children: [
           Expanded(
             child: Text(label,
-                style:
-                    const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+                style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
           ),
           Text(amount,
               style: const TextStyle(
