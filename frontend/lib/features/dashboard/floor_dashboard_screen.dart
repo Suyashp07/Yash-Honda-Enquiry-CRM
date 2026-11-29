@@ -76,6 +76,13 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
   ];
 
   Timer? _refreshTimer;
+  ScaffoldMessengerState? _messenger;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
+  }
 
   @override
   void initState() {
@@ -92,6 +99,7 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    _messenger?.clearSnackBars();
     _searchController.dispose();
     _timelineScrollController.dispose();
     super.dispose();
@@ -273,11 +281,14 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
           msg = e.message ?? msg;
         }
       }
-      ScaffoldMessenger.of(context).showSnackBar(
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
         SnackBar(
           content: Text(msg),
           backgroundColor: const Color(0xFF0F172A),
           behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
           action: SnackBarAction(
             label: 'Retry',
             textColor: const Color(0xFFEF4444),
