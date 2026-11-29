@@ -4048,7 +4048,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
           'enquiryId': _createdEnquiryId,
           'recipientEmail': email,
           'subject':
-              'Your Official Honda Quotation (#$quoteNo) - Yash Honda Pune',
+              'Your Vehicle Quotation - Yash Honda',
           'quotationId': _createdQuotationId,
         });
         final emailOk =
@@ -4172,7 +4172,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
           'enquiryId': _createdEnquiryId,
           'recipientEmail': email,
           'subject':
-              'Your Official Honda Quotation (#$quoteNo) - Yash Honda Pune',
+              'Your Vehicle Quotation - Yash Honda',
           if (_createdQuotationId != null) 'quotationId': _createdQuotationId,
         });
         if (mounted) {

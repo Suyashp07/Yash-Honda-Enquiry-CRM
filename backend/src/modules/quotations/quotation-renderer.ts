@@ -250,9 +250,12 @@ export function renderCanonicalQuotationHtml(
       ? 'max-width: 600px; margin: 16px auto; background: #FFFFFF; padding: 24px; border-radius: 12px; border: 1px solid #E2E8F0;'
       : 'max-width: 820px; margin: 28px auto; background: #FFFFFF; padding: 40px; border-radius: 8px; border: 1px solid #E2E8F0;';
 
-  const hondaLogoUrl = isBigWing
-    ? 'https://edge.sitecorecloud.io/hondamotorc388f-hmsi8ece-prodb777-e813/media/Project/HONDA2WI/logo/BigWing_3d-Standard.png'
-    : 'https://edge.sitecorecloud.io/hondamotorc388f-hmsi8ece-prodb777-e813/media/Project/HONDA2WI/logo/honda-new-redwing-logo.png';
+  const hondaLogoUrl =
+    'https://edge.sitecorecloud.io/hondamotorc388f-hmsi8ece-prodb777-e813/media/Project/HONDA2WI/logo/honda-new-redwing-logo.png';
+
+  const cleanVehicleName = (vehicle.name || 'Honda Two-Wheeler')
+    .replace(/\s*\((BigWing|RedWing)\)/gi, '')
+    .trim();
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -300,65 +303,58 @@ export function renderCanonicalQuotationHtml(
 <body>
   ${printToolbar}
   <div class="page-container" style="${containerStyle}">
-    <table style="width: 100%; background: ${isBigWing ? '#0F172A' : '#FFFFFF'}; color: ${isBigWing ? '#FFFFFF' : '#0F172A'}; border-radius: 8px; padding: 16px 18px; border: 1px solid ${isBigWing ? '#0F172A' : '#E2E8F0'}; border-bottom: 3px solid ${isBigWing ? '#F59E0B' : '#CC0000'}; margin-bottom: 20px;">
+    <table style="width: 100%; background: #FFFFFF; color: #0F172A; border-radius: 8px; padding: 16px 18px; border: 1px solid #E2E8F0; border-bottom: 3px solid #CC0000; margin-bottom: 20px;">
       <tr>
-        <td style="vertical-align: top;">
+        <td style="vertical-align: middle;">
           <table style="border-collapse: collapse;">
             <tr>
               <td style="vertical-align: middle; padding-right: 12px;">
                 <img src="${hondaLogoUrl}" alt="Honda Official Logo" style="height: 36px; width: auto; display: block; object-fit: contain;" />
               </td>
               <td style="vertical-align: middle;">
-                <div style="font-size: 20px; font-weight: 700; color: ${isBigWing ? '#FFFFFF' : '#CC0000'};">${companyName}</div>
+                <div style="font-size: 20px; font-weight: 700; color: #CC0000;">${companyName}</div>
+                <div style="font-size: 12px; color: #475569; margin-top: 2px; font-weight: 600;">Authorised Honda Dealer</div>
               </td>
             </tr>
           </table>
-          <div style="font-size: 12px; color: ${isBigWing ? '#CBD5E1' : '#475569'}; margin-top: 8px; line-height: 1.5;">
-            <strong>Branch:</strong> ${branchName}${branchCode ? ` (${branchCode})` : ''}<br>
-            ${branchAddress}<br>
-            <strong>GSTIN:</strong> ${gstNumber}
-          </div>
         </td>
-        <td style="vertical-align: top; text-align: right;">
-          <div style="font-size: 12px; color: ${isBigWing ? '#E2E8F0' : '#475569'}; line-height: 1.6;">
-            <strong>Date:</strong> ${escapeHtml(quoteDateStr)}<br>
-            <strong>Valid Till:</strong> ${escapeHtml(validUntilStr)} (${validityDays} Days)
+        <td style="vertical-align: middle; text-align: right;">
+          <div style="font-size: 12.5px; color: #334155;">
+            <strong>Date:</strong> ${escapeHtml(quoteDateStr)}
           </div>
         </td>
       </tr>
     </table>
 
-    <table style="width: 100%; margin-bottom: 24px; border-collapse: separate; border-spacing: 12px 0;">
+    <table style="width: 100%; margin-bottom: 20px; border-collapse: separate; border-spacing: 12px 0;">
       <tr>
         <td style="width: 50%; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 14px; vertical-align: top;">
-          <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 8px;">Customer Information</div>
+          <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 6px;">Customer Details</div>
           <div style="font-size: 14px; font-weight: 700; color: #0F172A; margin-bottom: 4px;">${escapeHtml(customer.name || 'Valued Customer')}</div>
           <div style="font-size: 12.5px; color: #334155; line-height: 1.5;">
             <strong>Mobile:</strong> ${customer.mobile ? `+91 ${escapeHtml(customer.mobile)}` : '-'}<br>
-            <strong>Email:</strong> ${escapeHtml(customer.email || 'Not Provided')}<br>
-            <strong>Address:</strong> ${escapeHtml(customer.address || 'Not Provided')}
+            ${customer.email ? `<strong>Email:</strong> ${escapeHtml(customer.email)}` : ''}
           </div>
         </td>
         <td style="width: 50%; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 14px; vertical-align: top;">
-          <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 8px;">Vehicle Details</div>
-          <div style="font-size: 14px; font-weight: 700; color: #0F172A; margin-bottom: 4px;">${escapeHtml(vehicle.name || 'Honda Two-Wheeler')}</div>
+          <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 6px;">Vehicle Details</div>
+          <div style="font-size: 14px; font-weight: 700; color: #0F172A; margin-bottom: 4px;">${escapeHtml(cleanVehicleName)}</div>
           <div style="font-size: 12.5px; color: #334155; line-height: 1.5;">
-            <strong>Selected Colour:</strong> ${escapeHtml(quote?.colourName || '-')}<br>
-            <strong>Purchase Mode:</strong> ${escapeHtml(enquiry?.purchaseMode || 'Cash')}<br>
-            <strong>Executive:</strong> ${escapeHtml(enquiry?.createdBy?.name || 'Showroom Sales Team')}
+            <strong>Model:</strong> ${escapeHtml(cleanVehicleName)}<br>
+            <strong>Colour:</strong> ${escapeHtml(quote?.colourName || '-')}
           </div>
         </td>
       </tr>
     </table>
 
-    <div style="margin-bottom: 24px;">
-      <div style="font-size: 13px; font-weight: 700; color: #0F172A; margin-bottom: 8px; text-transform: uppercase;">
-        Itemized On-Road Price Quotation
+    <div style="margin-bottom: 20px;">
+      <div style="font-size: 12.5px; font-weight: 700; color: #0F172A; margin-bottom: 8px; text-transform: uppercase;">
+        Price Breakdown
       </div>
       <table style="width: 100%; border-collapse: collapse; border: 1px solid #CBD5E1; border-radius: 6px; overflow: hidden;">
         <thead>
           <tr style="background: #F1F5F9; text-align: left;">
-            <th style="padding: 10px 14px; font-size: 12px; font-weight: 700; color: #475569; border-bottom: 1px solid #CBD5E1;">Component / Item Description</th>
+            <th style="padding: 10px 14px; font-size: 12px; font-weight: 700; color: #475569; border-bottom: 1px solid #CBD5E1;">Particulars</th>
             <th style="padding: 10px 14px; font-size: 12px; font-weight: 700; color: #475569; border-bottom: 1px solid #CBD5E1; text-align: right; width: 150px;">Amount (INR)</th>
           </tr>
         </thead>
@@ -369,14 +365,14 @@ export function renderCanonicalQuotationHtml(
               ? `
           <tr style="background: #FAFAFA;">
             <td colspan="2" style="padding: 8px 14px; font-size: 12px; font-weight: 700; color: #0F172A; border-bottom: 1px solid #E2E8F0;">
-              Selected Dealer Accessories &amp; Add-ons
+              Accessories &amp; Add-ons
             </td>
           </tr>
           ${accessoriesRows}`
               : ''
           }
-          <tr style="background: #FFE5E5;">
-            <td style="padding: 14px; font-size: 15px; font-weight: 700; color: #990000;">GRAND TOTAL ON-ROAD PRICE</td>
+          <tr style="background: #FEF2F2;">
+            <td style="padding: 14px; font-size: 15px; font-weight: 700; color: #990000;">Grand Total</td>
             <td style="padding: 14px; font-size: 18px; font-weight: 700; color: #CC0000; text-align: right;">${formatINR(quote?.grandTotal)}</td>
           </tr>
         </tbody>
@@ -384,11 +380,6 @@ export function renderCanonicalQuotationHtml(
     </div>
 
     ${bankSectionHtml}
-
-    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px;">
-      <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 4px;">Terms &amp; Conditions</div>
-      <div style="font-size: 11.5px; color: #475569; line-height: 1.5;">${terms}</div>
-    </div>
   </div>
   ${printScript}
 </body>
