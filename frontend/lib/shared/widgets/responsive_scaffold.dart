@@ -881,15 +881,10 @@ class _ResponsiveScaffoldState extends ConsumerState<ResponsiveScaffold> {
             if (isSuperAdmin)
               const DropdownMenuItem(value: 'all', child: Text('All branches')),
             ...visibleBranches.map((b) {
-              final wing = b['wing'] ??
-                  (b['name'].toString().contains('BigWing') ||
-                          b['code'].toString().startsWith('BW')
-                      ? 'BigWing'
-                      : 'RedWing');
               final name = b['name']?.toString() ?? 'Branch';
               return DropdownMenuItem(
                 value: b['id'].toString(),
-                child: Text('$name ($wing)'),
+                child: Text(name),
               );
             }),
           ],
