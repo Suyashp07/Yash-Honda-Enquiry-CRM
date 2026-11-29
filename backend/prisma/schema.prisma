@@ -8,8 +8,9 @@ generator client {
 }
 
 enum Role {
-  OWNER
   SUPER_ADMIN
+  OWNER
+  CEO
   BRANCH_MANAGER
   SALES_EXEC
   ACCOUNTS

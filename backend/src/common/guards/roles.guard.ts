@@ -22,8 +22,12 @@ export class RolesGuard implements CanActivate {
       throw new ForbiddenException('User has no role assigned or is not authenticated');
     }
 
-    // Owner and Super Admin have unrestricted master access to all endpoints
-    if (user.role === Role.OWNER || user.role === Role.SUPER_ADMIN) {
+    // Admin, Owner, and CEO have unrestricted master access to all endpoints
+    if (
+      user.role === Role.OWNER ||
+      user.role === Role.SUPER_ADMIN ||
+      user.role === Role.CEO
+    ) {
       return true;
     }
 

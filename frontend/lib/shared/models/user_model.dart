@@ -41,11 +41,17 @@ class UserModel {
   bool get isOwner =>
       normalizedRole == 'OWNER' || role.toLowerCase().contains('owner');
 
+  bool get isCeo =>
+      normalizedRole == 'CEO' || role.toLowerCase().contains('ceo');
+
   bool get isSuperAdmin =>
       normalizedRole == 'SUPER_ADMIN' ||
       normalizedRole == 'OWNER' ||
+      normalizedRole == 'CEO' ||
       role.toLowerCase().contains('super admin') ||
-      role.toLowerCase().contains('owner');
+      role.toLowerCase().contains('admin') ||
+      role.toLowerCase().contains('owner') ||
+      role.toLowerCase().contains('ceo');
 
   bool get isBranchManager =>
       normalizedRole == 'BRANCH_MANAGER' ||
@@ -76,11 +82,12 @@ class UserModel {
 
   String get roleDisplayName {
     if (isOwner) return 'Owner';
-    if (isSuperAdmin) return 'Super Admin';
+    if (isCeo) return 'CEO';
+    if (isSuperAdmin) return 'Admin';
     if (isBranchManager) return 'Branch Manager';
     if (isSalesExec) return 'Sales Executive';
-    if (isAccounts) return 'Accounts';
-    if (isTeleCaller) return 'Tele-caller';
+    if (isAccounts) return 'Accountant';
+    if (isTeleCaller) return 'Telecaller';
     return role.replaceAll('_', ' ');
   }
 
@@ -112,10 +119,13 @@ class UserModel {
 extension StringRoleDisplayNameExtension on String {
   String get displayName {
     switch (trim().toUpperCase().replaceAll(' ', '_').replaceAll('-', '_')) {
+      case 'SUPER_ADMIN':
+      case 'ADMIN':
+        return 'Admin';
       case 'OWNER':
         return 'Owner';
-      case 'SUPER_ADMIN':
-        return 'Super Admin';
+      case 'CEO':
+        return 'CEO';
       case 'BRANCH_MANAGER':
         return 'Branch Manager';
       case 'SALES_EXEC':
@@ -123,10 +133,11 @@ extension StringRoleDisplayNameExtension on String {
       case 'SALES_EXECUTIVE':
         return 'Sales Executive';
       case 'ACCOUNTS':
-        return 'Accounts';
+      case 'ACCOUNTANT':
+        return 'Accountant';
       case 'TELE_CALLER':
       case 'TELECALLER':
-        return 'Tele-caller';
+        return 'Telecaller';
       default:
         return replaceAll('_', ' ');
     }

@@ -2995,8 +2995,9 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                       const SizedBox(height: 4),
                       DropdownButtonFormField<String>(
                         value: [
-                          'OWNER',
                           'SUPER_ADMIN',
+                          'OWNER',
+                          'CEO',
                           'BRANCH_MANAGER',
                           'SALES_EXEC',
                           'ACCOUNTS',
@@ -3006,9 +3007,11 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                             : 'SALES_EXEC',
                         items: const [
                           DropdownMenuItem(
+                              value: 'SUPER_ADMIN', child: Text('Admin')),
+                          DropdownMenuItem(
                               value: 'OWNER', child: Text('Owner')),
                           DropdownMenuItem(
-                              value: 'SUPER_ADMIN', child: Text('Super Admin')),
+                              value: 'CEO', child: Text('CEO')),
                           DropdownMenuItem(
                               value: 'BRANCH_MANAGER',
                               child: Text('Branch Manager')),
@@ -3016,9 +3019,9 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                               value: 'SALES_EXEC',
                               child: Text('Sales Executive')),
                           DropdownMenuItem(
-                              value: 'ACCOUNTS', child: Text('Accounts')),
+                              value: 'ACCOUNTS', child: Text('Accountant')),
                           DropdownMenuItem(
-                              value: 'TELE_CALLER', child: Text('Tele-caller')),
+                              value: 'TELE_CALLER', child: Text('Telecaller')),
                         ],
                         onChanged: (val) =>
                             setDlgState(() => role = val ?? 'SALES_EXEC'),
@@ -4427,7 +4430,17 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
       case 'users':
         final name = item['name'] ?? '';
         final mobile = item['mobile'] ?? '';
-        final role = (item['role'] ?? '').toString().replaceAll('_', ' ');
+        final rawRole = (item['role'] ?? '').toString().toUpperCase();
+        final role = switch (rawRole) {
+          'SUPER_ADMIN' => 'Admin',
+          'OWNER' => 'Owner',
+          'CEO' => 'CEO',
+          'BRANCH_MANAGER' => 'Branch Manager',
+          'SALES_EXEC' => 'Sales Executive',
+          'ACCOUNTS' => 'Accountant',
+          'TELE_CALLER' || 'TELECALLER' => 'Telecaller',
+          _ => rawRole.replaceAll('_', ' '),
+        };
         final userBranches = (item['userBranches'] as List? ?? [])
             .map((ub) => ub['branch']?['name']?.toString() ?? '')
             .where((s) => s.isNotEmpty)
@@ -4534,11 +4547,13 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
   }
 
   static const List<String> _rbacRoles = [
-    'Accounts',
+    'Admin',
+    'Owner',
+    'CEO',
     'Branch Manager',
     'Sales Executive',
-    'Super Admin',
-    'Tele-caller',
+    'Accountant',
+    'Telecaller',
   ];
 
   static const List<String> _rbacModules = [
@@ -4811,7 +4826,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
           'send': false
         },
       },
-      'Super Admin': {
+      'Admin': {
         'Leads': {
           'view': true,
           'create': true,

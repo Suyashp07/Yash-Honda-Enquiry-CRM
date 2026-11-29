@@ -25,8 +25,12 @@ export class BranchAccessGuard implements CanActivate {
       throw new ForbiddenException('User is not authenticated');
     }
 
-    // Super Admin has full unrestricted access across all 6 branches
-    if (user.role === Role.SUPER_ADMIN || user.role === Role.OWNER) {
+    // Admin, Owner, and CEO have full unrestricted access across all branches
+    if (
+      user.role === Role.SUPER_ADMIN ||
+      user.role === Role.OWNER ||
+      user.role === Role.CEO
+    ) {
       return true;
     }
 
