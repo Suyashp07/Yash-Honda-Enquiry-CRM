@@ -191,28 +191,32 @@ export function renderCanonicalQuotationHtml(
 
   const bankSectionHtml = verification.valid
     ? `
-      <table style="width: 100%; margin-bottom: 20px; border-collapse: separate; border-spacing: 12px 0;">
+      <table style="width: 100%; margin-bottom: 16px; border-collapse: collapse; table-layout: fixed;">
         <tr>
-          <td style="width: 62%; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px; vertical-align: top;">
-            <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 6px;">
-              Bank Details
-            </div>
-            <div style="font-size: 12px; color: #334155; line-height: 1.6;">
-              <strong>Bank:</strong> ${escapeHtml(settings.bankName)}<br>
-              <strong>Account No:</strong> ${escapeHtml(settings.accountNumber)}<br>
-              <strong>IFSC:</strong> ${escapeHtml(settings.ifsc)}<br>
-              <strong>UPI ID:</strong> ${escapeHtml(settings.upiId)}
+          <td class="stack-col" style="width: 58%; vertical-align: top; padding-right: 6px;">
+            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px;">
+              <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 6px;">
+                Bank Details
+              </div>
+              <div style="font-size: 12px; color: #334155; line-height: 1.6; word-break: break-word; overflow-wrap: anywhere;">
+                <strong>Bank:</strong> ${escapeHtml(settings.bankName)}<br>
+                <strong>Account No:</strong> ${escapeHtml(settings.accountNumber)}<br>
+                <strong>IFSC:</strong> ${escapeHtml(settings.ifsc)}<br>
+                <strong>UPI ID:</strong> ${escapeHtml(settings.upiId)}
+              </div>
             </div>
           </td>
-          <td style="width: 38%; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px; vertical-align: middle; text-align: center;">
-            <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 6px;">
-              Scan &amp; Pay (UPI)
+          <td class="stack-col" style="width: 42%; vertical-align: top; padding-left: 6px;">
+            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px; text-align: center;">
+              <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 6px;">
+                Scan &amp; Pay (UPI)
+              </div>
+              ${
+                qrImgSrc
+                  ? `<img src="${escapeHtml(qrImgSrc)}" alt="UPI QR Code" style="width: 96px; height: 96px; margin: 0 auto; display: block; object-fit: contain; border-radius: 4px; background: #FFFFFF; padding: 4px; border: 1px solid #E2E8F0;" />`
+                  : `<div style="font-size: 12px; color: #334155; padding: 12px 6px; word-break: break-word;"><strong>${escapeHtml(settings.upiId)}</strong></div>`
+              }
             </div>
-            ${
-              qrImgSrc
-                ? `<img src="${escapeHtml(qrImgSrc)}" alt="UPI QR Code" style="width: 96px; height: 96px; margin: 0 auto; display: block; object-fit: contain; border-radius: 4px; background: #FFFFFF; padding: 4px; border: 1px solid #E2E8F0;" />`
-                : `<div style="font-size: 12px; color: #334155; padding: 12px 6px;"><strong>${escapeHtml(settings.upiId)}</strong></div>`
-            }
           </td>
         </tr>
       </table>`
@@ -292,6 +296,10 @@ export function renderCanonicalQuotationHtml(
       border-radius: 6px;
       cursor: pointer;
     }
+    @media only screen and (max-width: 540px) {
+      .page-container { padding: 14px !important; margin: 8px auto !important; }
+      .stack-col { display: block !important; width: 100% !important; padding-left: 0 !important; padding-right: 0 !important; margin-bottom: 10px !important; }
+    }
     @media print {
       body { background: white; }
       .no-print { display: none !important; }
@@ -326,22 +334,26 @@ export function renderCanonicalQuotationHtml(
       </tr>
     </table>
 
-    <table style="width: 100%; margin-bottom: 20px; border-collapse: separate; border-spacing: 12px 0;">
+    <table style="width: 100%; margin-bottom: 16px; border-collapse: collapse; table-layout: fixed;">
       <tr>
-        <td style="width: 50%; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 14px; vertical-align: top;">
-          <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 6px;">Customer Details</div>
-          <div style="font-size: 14px; font-weight: 700; color: #0F172A; margin-bottom: 4px;">${escapeHtml(customer.name || 'Valued Customer')}</div>
-          <div style="font-size: 12.5px; color: #334155; line-height: 1.5;">
-            <strong>Mobile:</strong> ${customer.mobile ? `+91 ${escapeHtml(customer.mobile)}` : '-'}<br>
-            ${customer.email ? `<strong>Email:</strong> ${escapeHtml(customer.email)}` : ''}
+        <td class="stack-col" style="width: 50%; vertical-align: top; padding-right: 6px;">
+          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px;">
+            <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 6px;">Customer Details</div>
+            <div style="font-size: 14px; font-weight: 700; color: #0F172A; margin-bottom: 4px; word-break: break-word;">${escapeHtml(customer.name || 'Valued Customer')}</div>
+            <div style="font-size: 12.5px; color: #334155; line-height: 1.5; word-break: break-word; overflow-wrap: anywhere;">
+              <strong>Mobile:</strong> ${customer.mobile ? `+91 ${escapeHtml(customer.mobile)}` : '-'}<br>
+              ${customer.email ? `<strong>Email:</strong> ${escapeHtml(customer.email)}` : ''}
+            </div>
           </div>
         </td>
-        <td style="width: 50%; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 14px; vertical-align: top;">
-          <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 6px;">Vehicle Details</div>
-          <div style="font-size: 14px; font-weight: 700; color: #0F172A; margin-bottom: 4px;">${escapeHtml(cleanVehicleName)}</div>
-          <div style="font-size: 12.5px; color: #334155; line-height: 1.5;">
-            <strong>Model:</strong> ${escapeHtml(cleanVehicleName)}<br>
-            <strong>Colour:</strong> ${escapeHtml(quote?.colourName || '-')}
+        <td class="stack-col" style="width: 50%; vertical-align: top; padding-left: 6px;">
+          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px;">
+            <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; margin-bottom: 6px;">Vehicle Details</div>
+            <div style="font-size: 14px; font-weight: 700; color: #0F172A; margin-bottom: 4px; word-break: break-word;">${escapeHtml(cleanVehicleName)}</div>
+            <div style="font-size: 12.5px; color: #334155; line-height: 1.5; word-break: break-word;">
+              <strong>Model:</strong> ${escapeHtml(cleanVehicleName)}<br>
+              <strong>Colour:</strong> ${escapeHtml(quote?.colourName || '-')}
+            </div>
           </div>
         </td>
       </tr>
