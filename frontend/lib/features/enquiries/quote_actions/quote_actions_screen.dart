@@ -187,7 +187,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
         'enquiryId': widget.enquiry['id'],
         'recipientEmail': customerEmail,
         'subject':
-            'Your Official Quotation (#${widget.quotation['quoteNumber'] ?? ''}) - Yash Honda Pune',
+            'Your Vehicle Quotation - ${widget.quotation['vehicle']?['name'] ?? 'Yash Honda'}',
         'quotationId': widget.quotation['id'],
       });
       if (mounted) {

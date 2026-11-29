@@ -109,10 +109,10 @@ export class CommunicationsService {
 
     const subject =
       dto.subject ||
-      `Official ${settings.companyName || 'Yash Honda'} Quotation - ${quotation.vehicle?.name || 'Honda'} (${quotation.quoteNumber})`;
+      `${settings.companyName || 'Yash Honda'} Quotation - ${quotation.vehicle?.name || 'Honda'}`;
     const htmlContent = this.generateQuotationHtml(quotation, enquiry, settings);
     const textContent = [
-      `${settings.companyName || 'Yash Honda'} - Official Quotation #${quotation.quoteNumber}`,
+      `${settings.companyName || 'Yash Honda'} - Vehicle Quotation`,
       `Customer: ${enquiry.customer?.name || 'Customer'}`,
       `Vehicle: ${quotation.vehicle?.name || 'Honda'} (${quotation.colourName || 'Standard'})`,
       `Grand Total (On-Road): ${this.formatINR(quotation.grandTotal)}`,
