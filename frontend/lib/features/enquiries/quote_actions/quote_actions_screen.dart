@@ -32,6 +32,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
   bool _isSendingWA = false;
   bool _isSendingEmail = false;
   bool _isDownloadingPdf = false;
+  bool _isPrinting = false;
   bool _waSent = false;
   bool _emailSent = false;
   String? _waStatus;
@@ -225,24 +226,26 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
   }
 
   Future<void> _printQuotation() async {
-    final q = widget.quotation;
-    final quoteNumber = q['quoteNumber']?.toString() ?? '';
-    final quoteId = q['id']?.toString() ?? quoteNumber;
-    final identifier = quoteNumber.isNotEmpty ? quoteNumber : quoteId;
-    if (identifier.isEmpty) return;
-
-    final printUrl = '${ApiConstants.baseUrl}/quotations/$identifier/print';
+    if (_isPrinting) return;
+    setState(() => _isPrinting = true);
     try {
-      final uri = Uri.parse(printUrl);
+      final signedUrl = await _getSignedPrintUrl();
+      if (signedUrl.isEmpty) throw Exception('Empty print URL');
+      final uri = Uri.parse(signedUrl);
       final launched =
           await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!launched) await launchUrl(uri);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not open print window: $e')),
+          SnackBar(
+            backgroundColor: AppColors.danger,
+            content: Text('Could not open print window: $e'),
+          ),
         );
       }
+    } finally {
+      if (mounted) setState(() => _isPrinting = false);
     }
   }
 
@@ -465,8 +468,6 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
     final customer = e['customer'] ?? {};
     final branch = e['branch'] ?? {};
     final quoteNumber = q['quoteNumber']?.toString() ?? 'QUOTE';
-    final isBigWing = quoteNumber.toUpperCase().startsWith('BW') ||
-        (branch['wing']?.toString().toLowerCase().contains('big') ?? false);
 
     final vehicleName = q['vehicle']?['name']?.toString() ??
         ((e['quotations'] as List?)
@@ -479,6 +480,11 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
     final colourName = q['colourName']?.toString() ?? '-';
     final items = (q['items'] as List? ?? []);
     final accessories = (q['accessories'] as List? ?? []);
+    final custName = customer['name']?.toString() ?? '-';
+    final custMobile = customer['mobile']?.toString() ?? '-';
+    final custEmail = customer['email']?.toString() ?? '';
+    final branchName = branch['name']?.toString() ?? 'Showroom';
+    final purchaseMode = e['purchaseMode']?.toString() ?? 'Cash';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -486,29 +492,37 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 980),
+            constraints: const BoxConstraints(maxWidth: 1020),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Top Confirmation Banner
                 Container(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 24, vertical: 20),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: const Color(0xFFE2E8F0)),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x080F172A),
+                        blurRadius: 16,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [
                       Container(
-                        width: 48,
-                        height: 48,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFDCFCE7),
-                          shape: BoxShape.circle,
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDCFCE7),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.check_rounded,
-                            size: 28, color: Color(0xFF16A34A)),
+                        child: const Icon(Icons.check_circle_rounded,
+                            size: 26, color: Color(0xFF16A34A)),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
@@ -516,48 +530,30 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'Enquiry & Quotation Created',
+                              'Enquiry & Quotation Ready',
                               style: TextStyle(
                                 fontSize: 19,
                                 fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
                                 color: Color(0xFF0F172A),
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 5),
                             Wrap(
                               spacing: 8,
                               runSpacing: 6,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: isBigWing
-                                        ? const Color(0xFF0F172A)
-                                        : const Color(0xFFFEF2F2),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    isBigWing ? 'BigWing' : 'RedWing',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: isBigWing
-                                          ? const Color(0xFFF59E0B)
-                                          : const Color(0xFFDC2626),
-                                    ),
-                                  ),
-                                ),
                                 Text(
-                                  'Quote #$quoteNumber',
+                                  '$custName · $vehicleName',
                                   style: const TextStyle(
                                     fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF334155),
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF475569),
                                   ),
                                 ),
                                 InkWell(
+                                  borderRadius: BorderRadius.circular(6),
                                   onTap: () {
                                     Clipboard.setData(
                                         ClipboardData(text: quoteNumber));
@@ -567,93 +563,176 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                                               'Copied $quoteNumber to clipboard')),
                                     );
                                   },
-                                  child: const Icon(Icons.copy_rounded,
-                                      size: 15, color: Color(0xFF64748B)),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF1F5F9),
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                          color: const Color(0xFFE2E8F0)),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          '#$quoteNumber',
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF334155),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        const Icon(Icons.copy_rounded,
+                                            size: 12, color: Color(0xFF64748B)),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
                           ],
                         ),
                       ),
+                      const SizedBox(width: 12),
                       OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF0F172A),
+                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 11),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10)),
+                        ),
                         onPressed: () => context.go('/enquiries'),
                         icon: const Icon(Icons.visibility_outlined, size: 17),
-                        label: const Text('View Enquiry'),
+                        label: const Text('View Enquiry',
+                            style: TextStyle(fontWeight: FontWeight.w600)),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 20),
 
-                // 2-Column Content: Left Summary Breakdown | Right Dispatch Hub
+                // 2-Column Content: Left Quotation Summary | Right Actions
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final wide = constraints.maxWidth >= 740;
                     final breakdownCard = Container(
-                      padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: const Color(0xFFE2E8F0)),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x060F172A),
+                            blurRadius: 14,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
                       ),
+                      clipBehavior: Clip.antiAlias,
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Text(
-                            'QUOTATION BREAKDOWN',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                              color: Color(0xFF64748B),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(22, 20, 22, 16),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Quotation Breakdown',
+                                  style: TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF0F172A),
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    _metaBadge(branchName),
+                                    const SizedBox(width: 6),
+                                    _metaBadge(purchaseMode),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 14),
-                          _infoRow('Customer', customer['name']?.toString() ?? '-'),
-                          _infoRow('Mobile', customer['mobile']?.toString() ?? '-'),
-                          if ((customer['email']?.toString() ?? '').isNotEmpty)
-                            _infoRow('Email', customer['email'].toString()),
-                          _infoRow(
-                              'Branch', branch['name']?.toString() ?? 'Showroom'),
-                          _infoRow('Vehicle', '$vehicleName • $colourName'),
-                          _infoRow('Purchase Mode',
-                              e['purchaseMode']?.toString() ?? 'Cash'),
-                          const Divider(height: 24),
-                          if (items.isNotEmpty || accessories.isNotEmpty) ...[
-                            for (final it in items)
-                              _priceRow(
-                                it['label']?.toString() ?? 'Item',
-                                CurrencyFormatter.format(it['amount']),
-                              ),
-                            for (final a in accessories)
-                              _priceRow(
-                                a['accessory']?['name']?.toString() ?? 'Add-on',
-                                CurrencyFormatter.format(a['amount']),
-                              ),
-                            const Divider(height: 20),
-                          ],
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'Grand Total Quotation',
-                                style: TextStyle(
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF0F172A),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 22),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: _detailTile(
+                                    title: 'CUSTOMER',
+                                    primary: custName,
+                                    secondary: custEmail.isNotEmpty
+                                        ? '$custMobile · $custEmail'
+                                        : custMobile,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                CurrencyFormatter.format(q['grandTotal']),
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w900,
-                                  color: isBigWing
-                                      ? const Color(0xFFD97706)
-                                      : const Color(0xFFDC2626),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _detailTile(
+                                    title: 'VEHICLE',
+                                    primary: vehicleName,
+                                    secondary: colourName,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(22, 16, 22, 16),
+                            child: Column(
+                              children: [
+                                for (final it in items)
+                                  _priceRow(
+                                    it['label']?.toString() ?? 'Item',
+                                    CurrencyFormatter.format(it['amount']),
+                                  ),
+                                for (final a in accessories)
+                                  _priceRow(
+                                    a['accessory']?['name']?.toString() ??
+                                        'Add-on',
+                                    CurrencyFormatter.format(a['amount']),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 22, vertical: 16),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFFEF2F2),
+                              border: Border(
+                                  top: BorderSide(color: Color(0xFFFECACA))),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Grand Total On-Road',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF0F172A),
+                                  ),
+                                ),
+                                Text(
+                                  CurrencyFormatter.format(q['grandTotal']),
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w900,
+                                    color: Color(0xFFDC2626),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -663,102 +742,162 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                       padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: const Color(0xFFE2E8F0)),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x060F172A),
+                            blurRadius: 14,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const Text(
-                            'SHARE & DOWNLOAD',
+                            'Document & Share',
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 15.5,
                               fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                              color: Color(0xFF64748B),
+                              color: Color(0xFF0F172A),
                             ),
                           ),
                           const SizedBox(height: 14),
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF16A34A),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10)),
-                            ),
-                            onPressed: _isSendingWA ? null : _sendWhatsApp,
-                            icon: Icon(
-                                _waSent
-                                    ? Icons.check_circle_outline
-                                    : Icons.chat_outlined,
-                                size: 18),
-                            label: Text(_isSendingWA
-                                ? 'Sending WhatsApp...'
-                                : _waSent
-                                    ? 'WhatsApp Dispatched'
-                                    : 'Send via WhatsApp'),
-                          ),
-                          const SizedBox(height: 10),
-                          ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF2563EB),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10)),
-                            ),
-                            onPressed: _isSendingEmail ? null : _sendEmail,
-                            icon: Icon(
-                                _emailSent
-                                    ? Icons.mark_email_read_outlined
-                                    : Icons.email_outlined,
-                                size: 18),
-                            label: Text(_isSendingEmail
-                                ? 'Sending Email...'
-                                : _emailSent
-                                    ? 'Email Sent'
-                                    : 'Send via Email'),
-                          ),
-                          const SizedBox(height: 10),
-                          ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFFDC2626),
                               foregroundColor: Colors.white,
+                              elevation: 0,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10)),
                             ),
                             onPressed: _isDownloadingPdf ? null : _downloadPdf,
                             icon: const Icon(Icons.download_rounded, size: 18),
-                            label: Text(_isDownloadingPdf
-                                ? 'Preparing PDF...'
-                                : 'Download PDF Quotation'),
+                            label: Text(
+                              _isDownloadingPdf
+                                  ? 'Preparing PDF...'
+                                  : 'Download PDF Quotation',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700),
+                            ),
                           ),
                           const SizedBox(height: 10),
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 13),
+                              foregroundColor: const Color(0xFF0F172A),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
                               side: const BorderSide(color: Color(0xFFCBD5E1)),
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10)),
                             ),
-                            onPressed: _printQuotation,
-                            icon: const Icon(Icons.print_outlined, size: 18),
-                            label: const Text('Print Official Quote'),
+                            onPressed: _isPrinting ? null : _printQuotation,
+                            icon: _isPrinting
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Color(0xFF0F172A)),
+                                  )
+                                : const Icon(Icons.print_outlined, size: 18),
+                            label: Text(
+                              _isPrinting
+                                  ? 'Opening Print...'
+                                  : 'Print Official Quote',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700),
+                            ),
                           ),
-                          const Divider(height: 28),
-                          ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF0F172A),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10)),
+                          const SizedBox(height: 18),
+                          const Text(
+                            'QUICK SHARE',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.7,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF16A34A),
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 13),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(10)),
+                                  ),
+                                  onPressed:
+                                      _isSendingWA ? null : _sendWhatsApp,
+                                  icon: Icon(
+                                      _waSent
+                                          ? Icons.check_circle_outline
+                                          : Icons.chat_outlined,
+                                      size: 17),
+                                  label: Text(
+                                    _isSendingWA
+                                        ? 'Sending...'
+                                        : _waSent
+                                            ? 'Sent'
+                                            : 'WhatsApp',
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF0F172A),
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 13),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(10)),
+                                  ),
+                                  onPressed:
+                                      _isSendingEmail ? null : _sendEmail,
+                                  icon: Icon(
+                                      _emailSent
+                                          ? Icons.mark_email_read_outlined
+                                          : Icons.email_outlined,
+                                      size: 17),
+                                  label: Text(
+                                    _isSendingEmail
+                                        ? 'Sending...'
+                                        : _emailSent
+                                            ? 'Sent'
+                                            : 'Email',
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Divider(height: 28, color: Color(0xFFE2E8F0)),
+                          TextButton.icon(
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFF475569),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
                             ),
                             onPressed: () => context.go('/enquiries'),
-                            icon: const Icon(Icons.list_alt_rounded, size: 18),
-                            label: const Text('View All Enquiries'),
+                            icon: const Icon(Icons.arrow_back_rounded, size: 17),
+                            label: const Text(
+                              'Back to All Enquiries',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
                           ),
                         ],
                       ),
@@ -768,9 +907,9 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                       return Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(flex: 6, child: breakdownCard),
+                          Expanded(flex: 7, child: breakdownCard),
                           const SizedBox(width: 20),
-                          Expanded(flex: 4, child: actionsCard),
+                          Expanded(flex: 5, child: actionsCard),
                         ],
                       );
                     }
@@ -791,21 +930,68 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
     );
   }
 
-  Widget _infoRow(String label, String val) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _metaBadge(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF475569),
+        ),
+      ),
+    );
+  }
+
+  Widget _detailTile({
+    required String title,
+    required String primary,
+    required String secondary,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
-          Flexible(
-            child: Text(val,
-                textAlign: TextAlign.right,
-                style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A))),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+              color: Color(0xFF64748B),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            primary,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            secondary,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12,
+              color: Color(0xFF64748B),
+            ),
           ),
         ],
       ),
@@ -814,16 +1000,19 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
 
   Widget _priceRow(String label, String amount) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label,
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
+          Expanded(
+            child: Text(label,
+                style:
+                    const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+          ),
           Text(amount,
               style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
                   color: Color(0xFF0F172A))),
         ],
       ),
