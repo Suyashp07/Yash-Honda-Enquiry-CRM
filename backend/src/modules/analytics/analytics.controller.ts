@@ -4,6 +4,7 @@ import { AnalyticsService } from './analytics.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { ModulePermission } from '../../common/decorators/module-permission.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Role } from '@prisma/client';
 
@@ -16,6 +17,7 @@ export class AnalyticsController {
 
   @Get('floor')
   @Roles(Role.SUPER_ADMIN, Role.BRANCH_MANAGER)
+  @ModulePermission('Dashboard', 'view')
   @ApiOperation({ summary: 'Floor Dashboard live rep workload and today enquiry metrics (RIGID)' })
   @ApiQuery({ name: 'branchId', required: false })
   @ApiQuery({ name: 'date', required: false })

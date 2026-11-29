@@ -183,6 +183,8 @@ class AppTheme {
         backgroundColor: AppColors.ink,
         contentTextStyle: AppTypography.body.copyWith(color: Colors.white),
         behavior: SnackBarBehavior.floating,
+        showCloseIcon: true,
+        closeIconColor: Colors.white70,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusControl),
         ),
