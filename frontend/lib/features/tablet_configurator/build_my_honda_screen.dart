@@ -2032,7 +2032,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
               decoration: BoxDecoration(
                 color: isSel && !isStandardCard
                     ? const Color(0xFFFEF2F2)
-                    : const Color(0xFFF8FAFC),
+                    : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: isSel && !isStandardCard
@@ -2055,14 +2055,18 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                   Positioned.fill(
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(14.5),
-                      child: SmartMediaImage(
-                        source: imgUrl,
-                        fit: BoxFit.cover,
-                        fallback: Center(
-                          child: Icon(
-                            _getAccessoryFallbackIcon(name),
-                            size: 40,
-                            color: const Color(0xFF475569),
+                      child: Container(
+                        color: Colors.white,
+                        padding: const EdgeInsets.all(6),
+                        child: SmartMediaImage(
+                          source: imgUrl,
+                          fit: BoxFit.contain,
+                          fallback: Center(
+                            child: Icon(
+                              _getAccessoryFallbackIcon(name),
+                              size: 40,
+                              color: const Color(0xFF475569),
+                            ),
                           ),
                         ),
                       ),
