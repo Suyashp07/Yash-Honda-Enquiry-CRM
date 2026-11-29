@@ -4588,14 +4588,20 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
       final res = await dio.get('/users/permissions');
       if (res.data is Map) {
         final Map<String, dynamic> raw = Map<String, dynamic>.from(res.data);
-        final Map<String, Map<String, Map<String, bool>>> parsed = {};
+        final Map<String, Map<String, Map<String, bool>>> parsed =
+            _getCanonicalDefaultPermissions();
+        const aliasMap = {
+          'Super Admin': 'Admin',
+          'Accounts': 'Accountant',
+          'Tele-caller': 'Telecaller',
+        };
         for (final rEntry in raw.entries) {
-          final roleName = rEntry.key;
-          parsed[roleName] = {};
+          final roleName = aliasMap[rEntry.key] ?? rEntry.key;
+          parsed.putIfAbsent(roleName, () => {});
           if (rEntry.value is Map) {
             for (final mEntry in (rEntry.value as Map).entries) {
               final moduleName = mEntry.key.toString();
-              parsed[roleName]![moduleName] = {};
+              parsed[roleName]!.putIfAbsent(moduleName, () => {});
               if (mEntry.value is Map) {
                 for (final aEntry in (mEntry.value as Map).entries) {
                   parsed[roleName]![moduleName]![aEntry.key.toString()] =
@@ -4651,8 +4657,15 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
 
   Map<String, Map<String, Map<String, bool>>>
       _getCanonicalDefaultPermissions() {
+    final fullAccess = <String, Map<String, bool>>{
+      for (final m in _rbacModules)
+        m: {for (final a in _rbacActions) a: true},
+    };
     return {
-      'Accounts': {
+      'Admin': fullAccess.map((k, v) => MapEntry(k, Map<String, bool>.from(v))),
+      'Owner': fullAccess.map((k, v) => MapEntry(k, Map<String, bool>.from(v))),
+      'CEO': fullAccess.map((k, v) => MapEntry(k, Map<String, bool>.from(v))),
+      'Accountant': {
         'Leads': {
           'view': true,
           'create': false,
@@ -4884,7 +4897,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
           'send': true
         },
       },
-      'Tele-caller': {
+      'Telecaller': {
         'Leads': {
           'view': true,
           'create': true,

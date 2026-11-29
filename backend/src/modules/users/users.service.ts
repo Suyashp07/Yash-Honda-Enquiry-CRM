@@ -257,7 +257,7 @@ export class UsersService {
         'Users': { view: true, create: true, edit: true, delete: true, export: true, send: true },
         'Company Profile': { view: true, create: true, edit: true, delete: true, export: true, send: true },
       },
-      'Super Admin': {
+      'CEO': {
         'Leads': { view: true, create: true, edit: true, delete: true, export: true, send: true },
         'Quotes': { view: true, create: true, edit: true, delete: true, export: true, send: true },
         'Follow-ups': { view: true, create: true, edit: true, delete: true, export: true, send: true },
@@ -268,7 +268,18 @@ export class UsersService {
         'Users': { view: true, create: true, edit: true, delete: true, export: true, send: true },
         'Company Profile': { view: true, create: true, edit: true, delete: true, export: true, send: true },
       },
-      'Tele-caller': {
+      'Admin': {
+        'Leads': { view: true, create: true, edit: true, delete: true, export: true, send: true },
+        'Quotes': { view: true, create: true, edit: true, delete: true, export: true, send: true },
+        'Follow-ups': { view: true, create: true, edit: true, delete: true, export: true, send: true },
+        'Dashboard': { view: true, create: true, edit: true, delete: true, export: true, send: true },
+        'Summary': { view: true, create: true, edit: true, delete: true, export: true, send: true },
+        'Reports': { view: true, create: true, edit: true, delete: true, export: true, send: true },
+        'Masters': { view: true, create: true, edit: true, delete: true, export: true, send: true },
+        'Users': { view: true, create: true, edit: true, delete: true, export: true, send: true },
+        'Company Profile': { view: true, create: true, edit: true, delete: true, export: true, send: true },
+      },
+      'Telecaller': {
         'Leads': { view: true, create: true, edit: false, delete: false, export: false, send: false },
         'Quotes': { view: false, create: false, edit: false, delete: false, export: false, send: false },
         'Follow-ups': { view: true, create: true, edit: true, delete: false, export: false, send: false },
@@ -281,12 +292,23 @@ export class UsersService {
       },
     };
 
+    const aliasMap: Record<string, string> = {
+      'Super Admin': 'Admin',
+      'Accounts': 'Accountant',
+      'Tele-caller': 'Telecaller',
+    };
+
     const saved = await this.prisma.rolePermission.findMany();
-    const result = { ...defaultPermissions };
+    const result: Record<string, any> = {
+      ...defaultPermissions,
+      'Accountant': { ...defaultPermissions['Accounts'] },
+    };
+    delete result['Accounts'];
     for (const item of saved) {
+      const targetRole = aliasMap[item.role] || item.role;
       if (item.permissions && typeof item.permissions === 'object') {
-        result[item.role] = {
-          ...(defaultPermissions[item.role] || {}),
+        result[targetRole] = {
+          ...(result[targetRole] || {}),
           ...(item.permissions as Record<string, Record<string, boolean>>),
         };
       }
