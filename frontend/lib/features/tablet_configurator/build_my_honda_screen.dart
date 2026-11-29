@@ -719,25 +719,46 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                   Expanded(
                     child: _currentStep == 7
                         ? _buildStep7Layout()
-                        : Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(
-                                child: Padding(
-                                  padding:
-                                      const EdgeInsets.fromLTRB(44, 24, 28, 24),
-                                  child: _buildMainStage(),
-                                ),
-                              ),
-                              SizedBox(
-                                width: 316,
-                                child: Padding(
-                                  padding:
-                                      const EdgeInsets.fromLTRB(4, 24, 40, 24),
-                                  child: _buildQuotationSidebar(),
-                                ),
-                              ),
-                            ],
+                        : LayoutBuilder(
+                            builder: (context, constraints) {
+                              final isWide = constraints.maxWidth >= 900;
+                              if (isWide) {
+                                final sideW =
+                                    constraints.maxWidth >= 1120 ? 316.0 : 276.0;
+                                return Row(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                            32, 20, 20, 20),
+                                        child: _buildMainStage(),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: sideW,
+                                      child: Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                            4, 20, 24, 20),
+                                        child: _buildQuotationSidebar(),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              }
+                              return Column(
+                                children: [
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          16, 12, 16, 8),
+                                      child: _buildMainStage(),
+                                    ),
+                                  ),
+                                  _buildCompactBottomQuoteBar(),
+                                ],
+                              );
+                            },
                           ),
                   ),
                 ],
@@ -745,6 +766,89 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildCompactBottomQuoteBar() {
+    final canContinue = _currentStep == 1
+        ? _selectedCategory != null
+        : _currentStep == 2
+            ? _selectedVehicle != null
+            : true;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x100F172A),
+            blurRadius: 12,
+            offset: Offset(0, -3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (ctx) => Container(
+                    height: MediaQuery.of(ctx).size.height * 0.78,
+                    padding: const EdgeInsets.all(16),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      borderRadius:
+                          BorderRadius.vertical(top: Radius.circular(20)),
+                    ),
+                    child: _buildQuotationSidebar(),
+                  ),
+                );
+              },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Estimated Price · Tap for details',
+                    style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                  ),
+                  Text(
+                    _selectedVehicle == null
+                        ? '₹–,––'
+                        : CurrencyFormatter.format(_estimatedTotal),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFFCC0000),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: const Color(0xFFFCA5A5),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: canContinue ? _nextStep : null,
+            child: Text(
+              _currentStep == 6 ? 'Review Summary →' : 'Continue →',
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -762,10 +866,14 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
       {'num': 6, 'title': 'Exchange'},
       {'num': 7, 'title': 'Summary'},
     ];
+    final screenW = MediaQuery.of(context).size.width;
+    final isPhone = screenW < 600;
+    final showFullStepper = screenW >= 920;
+    final activeTitle = steps[_currentStep - 1]['title'] as String;
 
     return Container(
-      height: 74,
-      padding: const EdgeInsets.symmetric(horizontal: 32),
+      height: isPhone ? 62 : 74,
+      padding: EdgeInsets.symmetric(horizontal: isPhone ? 12 : 24),
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
@@ -795,8 +903,8 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                   children: [
                     Image.asset(
                       'assets/honda_wing_logo.png',
-                      width: 44,
-                      height: 26,
+                      width: isPhone ? 36 : 44,
+                      height: isPhone ? 22 : 26,
                       fit: BoxFit.contain,
                       filterQuality: FilterQuality.high,
                     ),
@@ -812,117 +920,142 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                     ),
                   ],
                 ),
-                Container(
-                  height: 28,
-                  width: 1,
-                  color: const Color(0xFFCBD5E1),
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                ),
-                const Text(
-                  'Build My Honda',
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
-                    letterSpacing: -0.2,
+                if (!isPhone) ...[
+                  Container(
+                    height: 28,
+                    width: 1,
+                    color: const Color(0xFFCBD5E1),
+                    margin: const EdgeInsets.symmetric(horizontal: 14),
                   ),
-                ),
+                  const Text(
+                    'Build My Honda',
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0F172A),
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
 
-          const SizedBox(width: 36),
+          SizedBox(width: isPhone ? 10 : 24),
 
-          // Center: 7-Step Horizontal Stepper
+          // Center: Full 7-Step Horizontal Stepper on desktop/landscape tablet, compact pill on phone/portrait tablet
           Expanded(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: Row(
-                  children: [
-                    for (int i = 0; i < steps.length; i++) ...[
-                      if (i > 0)
-                        Expanded(
-                          child: Container(
-                            height: 1.5,
-                            margin: const EdgeInsets.only(bottom: 16),
-                            color: _currentStep > i
-                                ? const Color(0xFFDC2626)
-                                : const Color(0xFFE2E8F0),
-                          ),
+            child: !showFullStepper
+                ? Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFFFECACA)),
+                      ),
+                      child: Text(
+                        'Step $_currentStep/7 · $activeTitle',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFDC2626),
                         ),
-                      Builder(builder: (context) {
-                        final num = steps[i]['num'] as int;
-                        final title = steps[i]['title'] as String;
-                        final isCompleted = _currentStep > num;
-                        final isActive = _currentStep == num;
+                      ),
+                    ),
+                  )
+                : Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: Row(
+                        children: [
+                          for (int i = 0; i < steps.length; i++) ...[
+                            if (i > 0)
+                              Expanded(
+                                child: Container(
+                                  height: 1.5,
+                                  margin: const EdgeInsets.only(bottom: 16),
+                                  color: _currentStep > i
+                                      ? const Color(0xFFDC2626)
+                                      : const Color(0xFFE2E8F0),
+                                ),
+                              ),
+                            Builder(builder: (context) {
+                              final num = steps[i]['num'] as int;
+                              final title = steps[i]['title'] as String;
+                              final isCompleted = _currentStep > num;
+                              final isActive = _currentStep == num;
 
-                        return InkWell(
-                          onTap: isCompleted
-                              ? () => setState(() => _currentStep = num)
-                              : null,
-                          borderRadius: BorderRadius.circular(16),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Container(
-                                  width: 24,
-                                  height: 24,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: (isCompleted || isActive)
-                                        ? const Color(0xFFDC2626)
-                                        : Colors.white,
-                                    border: Border.all(
-                                      color: (isCompleted || isActive)
-                                          ? const Color(0xFFDC2626)
-                                          : const Color(0xFF64748B),
-                                      width: 1.4,
-                                    ),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: isCompleted
-                                      ? const Icon(Icons.check,
-                                          size: 13, color: Colors.white)
-                                      : Text(
-                                          '$num',
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w800,
-                                            color: isActive
-                                                ? Colors.white
-                                                : const Color(0xFF0F172A),
+                              return InkWell(
+                                onTap: isCompleted
+                                    ? () => setState(() => _currentStep = num)
+                                    : null,
+                                borderRadius: BorderRadius.circular(16),
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 6),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Container(
+                                        width: 24,
+                                        height: 24,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: (isCompleted || isActive)
+                                              ? const Color(0xFFDC2626)
+                                              : Colors.white,
+                                          border: Border.all(
+                                            color: (isCompleted || isActive)
+                                                ? const Color(0xFFDC2626)
+                                                : const Color(0xFF64748B),
+                                            width: 1.4,
                                           ),
                                         ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  title,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: isActive
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    color: isActive
-                                        ? const Color(0xFFDC2626)
-                                        : const Color(0xFF475569),
+                                        alignment: Alignment.center,
+                                        child: isCompleted
+                                            ? const Icon(Icons.check,
+                                                size: 13, color: Colors.white)
+                                            : Text(
+                                                '$num',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: isActive
+                                                      ? Colors.white
+                                                      : const Color(0xFF0F172A),
+                                                ),
+                                              ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        title,
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: isActive
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: isActive
+                                              ? const Color(0xFFDC2626)
+                                              : const Color(0xFF475569),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }),
-                    ],
-                  ],
-                ),
-              ),
-            ),
+                              );
+                            }),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
           ),
 
-          const SizedBox(width: 24),
+          SizedBox(width: isPhone ? 8 : 16),
 
           // Right: Open the standard Quick Enquiry form directly
           OutlinedButton.icon(
@@ -937,15 +1070,16 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
             style: OutlinedButton.styleFrom(
               foregroundColor: const Color(0xFF0F172A),
               side: const BorderSide(color: Color(0xFFCBD5E1)),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: EdgeInsets.symmetric(
+                  horizontal: isPhone ? 10 : 14, vertical: isPhone ? 8 : 10),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
-            icon: const Icon(Icons.assignment_outlined, size: 18),
-            label: const Text(
-              'Enquiry Form',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            icon: const Icon(Icons.assignment_outlined, size: 17),
+            label: Text(
+              isPhone ? 'Form' : 'Enquiry Form',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -1021,50 +1155,69 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
         _buildHeroHeadline('CHOOSE YOUR ', 'RIDE'),
         const SizedBox(height: 26),
         Expanded(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 530),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Flexible(
-                    child: AspectRatio(
-                      aspectRatio: 500 / 736,
-                      child: _buildCategoryCard(
-                        code: 'MC',
-                        title: 'MOTORCYCLES',
-                        subtitle: 'Commuter & Sport',
-                        imagePath: 'assets/configurator/cat_mc_hq.jpg',
-                      ),
-                    ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final cards = [
+                _buildCategoryCard(
+                  code: 'MC',
+                  title: 'MOTORCYCLES',
+                  subtitle: 'Commuter & Sport',
+                  imagePath: 'assets/configurator/cat_mc_hq.jpg',
+                ),
+                _buildCategoryCard(
+                  code: 'Scooter',
+                  title: 'SCOOTERS',
+                  subtitle: 'Everyday Urban',
+                  imagePath: 'assets/configurator/cat_scooter_hq.jpg',
+                ),
+                _buildCategoryCard(
+                  code: 'BigBike',
+                  title: 'BIG BIKES',
+                  subtitle: 'BigWing Premium',
+                  imagePath: 'assets/configurator/cat_bigbike_hq.jpg',
+                ),
+              ];
+              if (constraints.maxWidth < 560) {
+                return ListView.separated(
+                  itemCount: cards.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 14),
+                  itemBuilder: (_, idx) => SizedBox(
+                    height: 220,
+                    child: cards[idx],
                   ),
-                  const SizedBox(width: 22),
-                  Flexible(
-                    child: AspectRatio(
-                      aspectRatio: 500 / 736,
-                      child: _buildCategoryCard(
-                        code: 'Scooter',
-                        title: 'SCOOTERS',
-                        subtitle: 'Everyday Urban',
-                        imagePath: 'assets/configurator/cat_scooter_hq.jpg',
+                );
+              }
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 530),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: AspectRatio(
+                          aspectRatio: 500 / 736,
+                          child: cards[0],
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 22),
-                  Flexible(
-                    child: AspectRatio(
-                      aspectRatio: 500 / 736,
-                      child: _buildCategoryCard(
-                        code: 'BigBike',
-                        title: 'BIG BIKES',
-                        subtitle: 'BigWing Premium',
-                        imagePath: 'assets/configurator/cat_bigbike_hq.jpg',
+                      const SizedBox(width: 22),
+                      Flexible(
+                        child: AspectRatio(
+                          aspectRatio: 500 / 736,
+                          child: cards[1],
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 22),
+                      Flexible(
+                        child: AspectRatio(
+                          aspectRatio: 500 / 736,
+                          child: cards[2],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           ),
         ),
       ],

@@ -1952,22 +1952,27 @@ class _DealershipSummaryScreenState
               ),
               const SizedBox(height: 20),
               // Metrics Row: Total Leads | Walk-ins | Calls | Online | Referrals | Booked / Sold
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _buildLargeKpi('Total Leads', leadsAll.toString(),
-                      const Color(0xFF0F172A)),
-                  _buildLargeKpi(
-                      'Walk-ins', walkIns.toString(), const Color(0xFF2563EB)),
-                  _buildLargeKpi(
-                      'Calls', calls.toString(), const Color(0xFF0D9488)),
-                  _buildLargeKpi(
-                      'Online', online.toString(), const Color(0xFFF59E0B)),
-                  _buildLargeKpi('Referrals', referrals.toString(),
-                      const Color(0xFF8B5CF6)),
-                  _buildLargeKpi('Booked / Sold', bkAll.toString(),
-                      const Color(0xFF16A34A)),
-                ],
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  spacing: 24,
+                  runSpacing: 14,
+                  alignment: WrapAlignment.spaceAround,
+                  children: [
+                    _buildLargeKpi('Total Leads', leadsAll.toString(),
+                        const Color(0xFF0F172A)),
+                    _buildLargeKpi(
+                        'Walk-ins', walkIns.toString(), const Color(0xFF2563EB)),
+                    _buildLargeKpi(
+                        'Calls', calls.toString(), const Color(0xFF0D9488)),
+                    _buildLargeKpi(
+                        'Online', online.toString(), const Color(0xFFF59E0B)),
+                    _buildLargeKpi('Referrals', referrals.toString(),
+                        const Color(0xFF8B5CF6)),
+                    _buildLargeKpi('Booked / Sold', bkAll.toString(),
+                        const Color(0xFF16A34A)),
+                  ],
+                ),
               ),
             ],
           ),
