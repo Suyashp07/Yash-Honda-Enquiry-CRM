@@ -263,18 +263,17 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
       final branch = e['branch'] ?? {};
       final vehicle = q['vehicle'] ?? {};
       final quoteNo = q['quoteNumber']?.toString() ?? 'QUOTE';
-      final isBigWing = quoteNo.toUpperCase().startsWith('BW') ||
-          (vehicle['category']?.toString() == 'BigBike') ||
-          (branch['wing']?.toString().toLowerCase().contains('big') ?? false);
+      final branchName = branch['name']?.toString() ?? 'Pune';
+      final branchAddress =
+          branch['address']?.toString() ?? 'Pune, Maharashtra';
 
-      final wingColorHex = isBigWing ? '#E2E8F0' : '#DC2626';
-      final wingSvg = '''
+      const wingSvg = '''
 <svg viewBox="0 0 100 60" xmlns="http://www.w3.org/2000/svg">
-  <polygon points="6,55 96,55 78,47 14,47" fill="$wingColorHex"/>
-  <path d="M14,44 Q32,8 98,6 L93,13 Q36,16 24,44 Z" fill="$wingColorHex"/>
-  <path d="M18,44 Q36,18 92,16 L87,23 Q40,26 28,44 Z" fill="$wingColorHex"/>
-  <path d="M22,44 Q40,28 86,26 L81,33 Q44,36 32,44 Z" fill="$wingColorHex"/>
-  <path d="M26,44 Q44,38 80,36 L75,43 Q48,45 36,44 Z" fill="$wingColorHex"/>
+  <polygon points="6,55 96,55 78,47 14,47" fill="#DC2626"/>
+  <path d="M14,44 Q32,8 98,6 L93,13 Q36,16 24,44 Z" fill="#DC2626"/>
+  <path d="M18,44 Q36,18 92,16 L87,23 Q40,26 28,44 Z" fill="#DC2626"/>
+  <path d="M22,44 Q40,28 86,26 L81,33 Q44,36 32,44 Z" fill="#DC2626"/>
+  <path d="M26,44 Q44,38 80,36 L75,43 Q48,45 36,44 Z" fill="#DC2626"/>
 </svg>
 ''';
 
@@ -291,11 +290,8 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
               pw.Container(
                 padding: const pw.EdgeInsets.all(16),
                 decoration: pw.BoxDecoration(
-                  color:
-                      isBigWing ? PdfColor.fromHex('#0F172A') : PdfColors.white,
-                  border: isBigWing
-                      ? null
-                      : pw.Border.all(color: PdfColor.fromHex('#E2E8F0')),
+                  color: PdfColors.white,
+                  border: pw.Border.all(color: PdfColor.fromHex('#E2E8F0')),
                   borderRadius: pw.BorderRadius.circular(8),
                 ),
                 child: pw.Row(
@@ -307,33 +303,25 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                         pw.Text(
                           'YASH HONDA',
                           style: pw.TextStyle(
-                            color: isBigWing
-                                ? PdfColors.white
-                                : PdfColor.fromHex('#DC2626'),
+                            color: PdfColor.fromHex('#DC2626'),
                             fontSize: 20,
                             fontWeight: pw.FontWeight.bold,
                           ),
                         ),
                         pw.Text(
-                          isBigWing
-                              ? 'Authorised Honda BigWing Dealer'
-                              : 'Authorised Honda RedWing Dealer',
+                          'Authorised Honda Dealer',
                           style: pw.TextStyle(
-                            color: isBigWing
-                                ? PdfColor.fromHex('#F59E0B')
-                                : PdfColor.fromHex('#DC2626'),
+                            color: PdfColor.fromHex('#DC2626'),
                             fontSize: 10,
                             fontWeight: pw.FontWeight.bold,
                           ),
                         ),
                         pw.SizedBox(height: 4),
                         pw.Text(
-                          'Quotation #$quoteNo',
+                          'Branch: $branchName · $branchAddress',
                           style: pw.TextStyle(
-                            color: isBigWing
-                                ? PdfColor.fromHex('#CBD5E1')
-                                : PdfColor.fromHex('#475569'),
-                            fontSize: 10,
+                            color: PdfColor.fromHex('#475569'),
+                            fontSize: 9.5,
                           ),
                         ),
                       ],
@@ -398,9 +386,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
               pw.Container(
                 padding: const pw.EdgeInsets.all(12),
                 decoration: pw.BoxDecoration(
-                  color: isBigWing
-                      ? PdfColor.fromHex('#FFFBEB')
-                      : PdfColor.fromHex('#FEF2F2'),
+                  color: PdfColor.fromHex('#FEF2F2'),
                   borderRadius: pw.BorderRadius.circular(6),
                 ),
                 child: pw.Row(
@@ -415,9 +401,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                       style: pw.TextStyle(
                         fontSize: 16,
                         fontWeight: pw.FontWeight.bold,
-                        color: isBigWing
-                            ? PdfColor.fromHex('#D97706')
-                            : PdfColor.fromHex('#DC2626'),
+                        color: PdfColor.fromHex('#DC2626'),
                       ),
                     ),
                   ],

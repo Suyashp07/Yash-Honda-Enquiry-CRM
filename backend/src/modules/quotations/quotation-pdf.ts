@@ -1,6 +1,50 @@
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const PDFDocument = require('pdfkit');
 
+const HONDA_LOGO_URL =
+  'https://edge.sitecorecloud.io/hondamotorc388f-hmsi8ece-prodb777-e813/media/Project/HONDA2WI/logo/honda-new-redwing-logo.png';
+
+let cachedLogoBuffer: Buffer | null = null;
+
+async function fetchImageBuffer(url: string): Promise<Buffer | null> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const arr = await res.arrayBuffer();
+    return Buffer.from(arr);
+  } catch {
+    return null;
+  }
+}
+
+async function getHondaLogoBuffer(): Promise<Buffer | null> {
+  if (cachedLogoBuffer) return cachedLogoBuffer;
+  cachedLogoBuffer = await fetchImageBuffer(HONDA_LOGO_URL);
+  return cachedLogoBuffer;
+}
+
+async function getQrBuffer(settings: any): Promise<Buffer | null> {
+  const rawQr = (settings?.upiQrUrl || '').trim();
+  if (rawQr.startsWith('data:image/')) {
+    const idx = rawQr.indexOf('base64,');
+    if (idx !== -1) {
+      return Buffer.from(rawQr.slice(idx + 7), 'base64');
+    }
+  }
+  if (rawQr.startsWith('http://') || rawQr.startsWith('https://')) {
+    const buf = await fetchImageBuffer(rawQr);
+    if (buf) return buf;
+  }
+  if (settings?.upiId) {
+    const upiUri = `upi://pay?pa=${encodeURIComponent(settings.upiId)}&pn=${encodeURIComponent(
+      settings?.companyName || 'Yash Honda',
+    )}&cu=INR`;
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upiUri)}`;
+    return fetchImageBuffer(qrUrl);
+  }
+  return null;
+}
+
 function fmtINR(amount: unknown): string {
   const num = Math.round(Number((amount as any)?.toString?.() ?? amount) || 0);
   return 'Rs. ' + num.toLocaleString('en-IN');
@@ -11,6 +55,11 @@ export async function generateQuotationPdfBuffer(
   enquiry: any,
   settings: any,
 ): Promise<Buffer> {
+  const [logoBuf, qrBuf] = await Promise.all([
+    getHondaLogoBuffer(),
+    getQrBuffer(settings),
+  ]);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 40 });
     const chunks: Buffer[] = [];
@@ -18,101 +67,104 @@ export async function generateQuotationPdfBuffer(
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    const wing =
-      quotation?.vehicle?.modelGroup?.name ||
-      quotation?.branch?.wing ||
-      (String(quotation?.quoteNumber || '').startsWith('BW') ? 'BigWing' : 'RedWing');
-    const isBigWing = wing === 'BigWing';
-    const accent = isBigWing ? '#B45309' : '#CC0000';
+    const red = '#CC0000';
     const companyName = settings?.companyName || 'Yash Honda';
     const branchName = quotation?.branch?.name || enquiry?.branch?.name || 'Pune';
     const branchAddress =
       quotation?.branch?.address || settings?.address || 'Pune, Maharashtra';
-    const gstin = settings?.gstNumber || '-';
-    const quoteNumber = quotation?.quoteNumber || 'DRAFT';
     const quoteDate = new Date(quotation?.createdAt || Date.now()).toLocaleDateString('en-IN', {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
     });
 
-    // Header Banner
-    if (isBigWing) {
-      doc.roundedRect(40, 36, 515, 84, 8).fill('#0F172A');
-      doc.fillColor('#FDE68A').fontSize(20).font('Helvetica-Bold').text(companyName, 56, 50);
-      doc
-        .fillColor('#F59E0B')
-        .fontSize(9.5)
-        .font('Helvetica-Bold')
-        .text('Authorised Honda BigWing Dealer', 56, 74);
-      doc
-        .fillColor('#CBD5E1')
-        .fontSize(8.5)
-        .font('Helvetica')
-        .text(`Branch: ${branchName} | ${branchAddress} | GSTIN: ${gstin}`, 56, 90, {
-          width: 320,
-        });
-      doc
-        .fillColor('#CBD5E1')
-        .fontSize(8.5)
-        .font('Helvetica')
-        .text(`Date: ${quoteDate}`, 390, 56, { width: 150, align: 'right' });
-    } else {
-      doc.roundedRect(40, 36, 515, 84, 8).lineWidth(1).strokeColor('#E2E8F0').stroke();
-      doc.fillColor('#CC0000').fontSize(20).font('Helvetica-Bold').text(companyName, 56, 50);
-      doc
-        .fillColor('#CC0000')
-        .fontSize(9.5)
-        .font('Helvetica-Bold')
-        .text('Authorised Honda RedWing Dealer', 56, 74);
-      doc
-        .fillColor('#475569')
-        .fontSize(8.5)
-        .font('Helvetica')
-        .text(`Branch: ${branchName} | ${branchAddress} | GSTIN: ${gstin}`, 56, 90, {
-          width: 320,
-        });
-      doc
-        .fillColor('#475569')
-        .fontSize(8.5)
-        .font('Helvetica')
-        .text(`Date: ${quoteDate}`, 390, 56, { width: 150, align: 'right' });
+    // Clean Red & White Header
+    doc.roundedRect(40, 36, 515, 84, 8).fillAndStroke('#FFFFFF', '#E2E8F0');
+    doc.rect(40, 117, 515, 3).fill(red);
+
+    if (logoBuf) {
+      try {
+        doc.image(logoBuf, 54, 52, { height: 34 });
+      } catch {
+        // Ignore if image decode fails
+      }
     }
 
-    let y = 138;
-    const customer = enquiry?.customer || {};
-    doc.fillColor('#0F172A').fontSize(10.5).font('Helvetica-Bold').text('Customer & Vehicle Details', 40, y);
-    y += 16;
+    const textLeft = logoBuf ? 114 : 56;
+    doc.fillColor(red).fontSize(20).font('Helvetica-Bold').text(companyName, textLeft, 48);
+    doc
+      .fillColor(red)
+      .fontSize(9.5)
+      .font('Helvetica-Bold')
+      .text('Authorised Honda Dealer', textLeft, 72);
+    doc
+      .fillColor('#475569')
+      .fontSize(8.5)
+      .font('Helvetica')
+      .text(`Branch: ${branchName} · ${branchAddress}`, textLeft, 88, {
+        width: 310,
+      });
+
     doc
       .fillColor('#334155')
-      .fontSize(9.5)
-      .font('Helvetica')
-      .text(`Customer: ${customer.name || 'Valued Customer'}`, 40, y)
-      .text(`Mobile: ${customer.mobile || '-'}`, 300, y);
-    y += 15;
-    doc
-      .text(`Email: ${customer.email || '-'}`, 40, y)
-      .text(`Payment Mode: ${enquiry?.purchaseMode || 'Cash'}`, 300, y);
-    y += 15;
-    doc
+      .fontSize(9)
       .font('Helvetica-Bold')
+      .text(`Date: ${quoteDate}`, 410, 56, { width: 130, align: 'right' });
+
+    // Customer & Vehicle Details
+    let y = 140;
+    const customer = enquiry?.customer || {};
+    const cleanVehicleName = (quotation?.vehicle?.name || 'Honda Two-Wheeler')
+      .replace(/\s*\((BigWing|RedWing)\)/gi, '')
+      .trim();
+
+    doc.roundedRect(40, y, 250, 74, 6).fillAndStroke('#F8FAFC', '#E2E8F0');
+    doc
+      .fillColor('#64748B')
+      .fontSize(8)
+      .font('Helvetica-Bold')
+      .text('CUSTOMER DETAILS', 52, y + 10);
+    doc
       .fillColor('#0F172A')
-      .text(
-        `Vehicle: ${quotation?.vehicle?.name || 'Honda Two-Wheeler'} (${quotation?.colourName || 'Standard'})`,
-        40,
-        y,
-      );
-    y += 22;
+      .fontSize(11)
+      .font('Helvetica-Bold')
+      .text(customer.name || 'Valued Customer', 52, y + 24, { width: 226 });
+    doc
+      .fillColor('#334155')
+      .fontSize(9)
+      .font('Helvetica')
+      .text(`Mobile: ${customer.mobile ? `+91 ${customer.mobile}` : '-'}`, 52, y + 40, { width: 226 })
+      .text(customer.email ? `Email: ${customer.email}` : '', 52, y + 54, { width: 226 });
+
+    doc.roundedRect(305, y, 250, 74, 6).fillAndStroke('#F8FAFC', '#E2E8F0');
+    doc
+      .fillColor('#64748B')
+      .fontSize(8)
+      .font('Helvetica-Bold')
+      .text('VEHICLE DETAILS', 317, y + 10);
+    doc
+      .fillColor('#0F172A')
+      .fontSize(11)
+      .font('Helvetica-Bold')
+      .text(cleanVehicleName, 317, y + 24, { width: 226 });
+    doc
+      .fillColor('#334155')
+      .fontSize(9)
+      .font('Helvetica')
+      .text(`Colour: ${quotation?.colourName || 'Standard'}`, 317, y + 40, { width: 226 })
+      .text(`Payment Mode: ${enquiry?.purchaseMode || 'Cash'}`, 317, y + 54, { width: 226 });
+
+    y += 94;
 
     // Price Breakdown Table Header
-    doc.rect(40, y, 515, 22).fill('#F1F5F9');
+    doc.rect(40, y, 515, 24).fill('#F1F5F9');
     doc
       .fillColor('#0F172A')
       .fontSize(9)
       .font('Helvetica-Bold')
-      .text('Particulars', 50, y + 6)
-      .text('Amount', 420, y + 6, { width: 125, align: 'right' });
-    y += 26;
+      .text('Price Breakdown', 50, y + 7)
+      .text('Amount', 420, y + 7, { width: 125, align: 'right' });
+    y += 30;
 
     const addLine = (label: string, amount: unknown) => {
       doc.fillColor('#334155').fontSize(9.5).font('Helvetica').text(label, 50, y);
@@ -120,10 +172,10 @@ export async function generateQuotationPdfBuffer(
         .fillColor('#0F172A')
         .font('Helvetica-Bold')
         .text(fmtINR(amount), 420, y, { width: 125, align: 'right' });
-      y += 18;
+      y += 20;
       doc
-        .moveTo(40, y - 4)
-        .lineTo(555, y - 4)
+        .moveTo(40, y - 5)
+        .lineTo(555, y - 5)
         .lineWidth(0.5)
         .strokeColor('#E2E8F0')
         .stroke();
@@ -147,49 +199,47 @@ export async function generateQuotationPdfBuffer(
       addLine(acc.accessory?.name || 'Accessory', acc.amount);
     }
 
-    y += 6;
-    doc.rect(40, y, 515, 28).fill(isBigWing ? '#0F172A' : '#FEF2F2');
+    y += 8;
+    doc.roundedRect(40, y, 515, 30, 6).fillAndStroke('#FEF2F2', '#FECACA');
     doc
-      .fillColor(isBigWing ? '#FDE68A' : accent)
+      .fillColor('#991B1B')
       .fontSize(12)
       .font('Helvetica-Bold')
-      .text('Grand Total (On-Road)', 50, y + 8)
+      .text('Grand Total (On-Road)', 52, y + 9);
+    doc
+      .fillColor(red)
+      .fontSize(13)
+      .font('Helvetica-Bold')
       .text(fmtINR(quotation?.grandTotal || 0), 400, y + 8, {
-        width: 145,
+        width: 143,
         align: 'right',
       });
 
-    y += 44;
+    y += 50;
     if (settings?.bankName || settings?.upiId) {
+      doc.roundedRect(40, y, 515, 96, 6).fillAndStroke('#F8FAFC', '#E2E8F0');
+      doc
+        .fillColor('#64748B')
+        .fontSize(8)
+        .font('Helvetica-Bold')
+        .text('PAYMENT DETAILS', 52, y + 10);
       doc
         .fillColor('#0F172A')
-        .fontSize(9.5)
-        .font('Helvetica-Bold')
-        .text('Bank & Payment Details', 40, y);
-      y += 14;
-      doc
-        .fillColor('#475569')
-        .fontSize(8.5)
+        .fontSize(9)
         .font('Helvetica')
-        .text(
-          `Bank: ${settings?.bankName || '-'}  |  A/C: ${settings?.accountNumber || '-'}  |  IFSC: ${settings?.ifsc || '-'}  |  UPI: ${settings?.upiId || '-'}`,
-          40,
-          y,
-          { width: 515 },
-        );
-      y += 22;
-    }
+        .text(`Bank: ${settings?.bankName || '-'}`, 52, y + 26)
+        .text(`Account No: ${settings?.accountNumber || '-'}`, 52, y + 42)
+        .text(`IFSC Code: ${settings?.ifsc || '-'}`, 52, y + 58)
+        .text(`UPI ID: ${settings?.upiId || '-'}`, 52, y + 74);
 
-    doc
-      .fillColor('#64748B')
-      .fontSize(7.5)
-      .font('Helvetica')
-      .text(
-        'Prices indicative and subject to change without prior notice. Valid for 15 days from quotation date. E&OE.',
-        40,
-        y,
-        { width: 515 },
-      );
+      if (qrBuf) {
+        try {
+          doc.image(qrBuf, 464, y + 12, { width: 72, height: 72 });
+        } catch {
+          // Ignore invalid QR image bytes
+        }
+      }
+    }
 
     doc.end();
   });
