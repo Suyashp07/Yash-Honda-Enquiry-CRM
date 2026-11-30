@@ -130,14 +130,26 @@ export class QuotationsService {
       prefix = 'RWQ';
     }
 
-    // Count existing quotations for this branch
-    const count = await tx.quotation.count({
+    // Find highest existing sequence for this prefix + branchCode to avoid collisions after deletions
+    const basePrefix = `${prefix}-${branchCode}-`;
+    const existing = await tx.quotation.findMany({
       where: {
-        branch: { code: branchCode },
+        quoteNumber: { startsWith: basePrefix },
       },
+      select: { quoteNumber: true },
     });
-    const sequence = String(count + 1).padStart(5, '0');
-    return `${prefix}-${branchCode}-${sequence}`;
+
+    let maxSeq = 0;
+    for (const q of existing) {
+      const suffix = q.quoteNumber.slice(basePrefix.length);
+      const parsed = parseInt(suffix, 10);
+      if (Number.isFinite(parsed) && parsed > maxSeq) {
+        maxSeq = parsed;
+      }
+    }
+
+    const sequence = String(maxSeq + 1).padStart(5, '0');
+    return `${basePrefix}${sequence}`;
   }
 
   async create(dto: CreateQuotationDto, prismaTx?: any) {
