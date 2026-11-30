@@ -97,6 +97,31 @@ export class CreateEnquiryDto {
   @IsOptional()
   exchange?: string;
 
+  @ApiProperty({ example: 'Honda Activa 5G', required: false })
+  @IsString()
+  @IsOptional()
+  exchangeModel?: string;
+
+  @ApiProperty({ example: '2019', required: false })
+  @IsString()
+  @IsOptional()
+  exchangeYear?: string;
+
+  @ApiProperty({ example: '25000', required: false })
+  @IsString()
+  @IsOptional()
+  exchangeKms?: string;
+
+  @ApiProperty({ example: 50000, required: false })
+  @IsNumber()
+  @IsOptional()
+  exchangeExpectedPrice?: number;
+
+  @ApiProperty({ example: 45000, required: false })
+  @IsNumber()
+  @IsOptional()
+  exchangeOfferedPrice?: number;
+
   @ApiProperty({ example: 'Within 7 Days', required: false })
   @IsString()
   @IsOptional()

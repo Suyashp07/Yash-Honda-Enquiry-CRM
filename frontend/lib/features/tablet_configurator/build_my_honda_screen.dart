@@ -2853,15 +2853,15 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                                   ),
                                   const SizedBox(height: 8),
                                   Container(
-                                    height: 54,
+                                    height: 48,
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 14),
                                     decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(12),
+                                      color: const Color(0xFFF8FAFC),
+                                      borderRadius: BorderRadius.circular(10),
                                       border: Border.all(
                                           color: const Color(0xFFCBD5E1),
-                                          width: 1.2),
+                                          width: 1),
                                     ),
                                     child: DropdownButtonHideUnderline(
                                       child: DropdownButton<String>(
@@ -2869,8 +2869,11 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                                             ? _exchangeYear
                                             : 'Select Year',
                                         isExpanded: true,
+                                        icon: const Icon(
+                                            Icons.keyboard_arrow_down_rounded,
+                                            color: Color(0xFF64748B)),
                                         style: const TextStyle(
-                                            fontSize: 15,
+                                            fontSize: 14,
                                             fontWeight: FontWeight.w600,
                                             color: Color(0xFF0F172A)),
                                         items: years
@@ -2889,14 +2892,23 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                           ],
                         ),
                         const SizedBox(height: 14),
+                        _ExchangeTextField(
+                          label: 'Kms Driven',
+                          hint: 'e.g. 25,000',
+                          icon: Icons.speed_outlined,
+                          controller: _exchangeKmsController,
+                          keyboardType: TextInputType.number,
+                        ),
+                        const SizedBox(height: 14),
                         Row(
                           children: [
                             Expanded(
                               child: _ExchangeTextField(
-                                label: 'Kms Driven',
-                                hint: 'e.g. 25,000',
-                                icon: Icons.speed_outlined,
-                                controller: _exchangeKmsController,
+                                label: 'Your Expected Price',
+                                hint: '50,000',
+                                prefixText: '₹ ',
+                                icon: Icons.payments_outlined,
+                                controller: _exchangeExpectedPriceController,
                                 keyboardType: TextInputType.number,
                               ),
                             ),
@@ -2904,21 +2916,14 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                             Expanded(
                               child: _ExchangeTextField(
                                 label: 'Offered Price',
-                                hint: '₹ e.g. 45,000',
+                                hint: '45,000',
+                                prefixText: '₹ ',
                                 icon: Icons.sell_outlined,
                                 controller: _exchangeOfferedPriceController,
                                 keyboardType: TextInputType.number,
                               ),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 14),
-                        _ExchangeTextField(
-                          label: 'Your Expected Price',
-                          hint: '₹ e.g. 50,000',
-                          icon: Icons.payments_outlined,
-                          controller: _exchangeExpectedPriceController,
-                          keyboardType: TextInputType.number,
                         ),
                       ],
                     ),
@@ -4125,6 +4130,21 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
         if (_paymentMode == 'Finance' && _selectedFinancierId != null)
           'financierId': _selectedFinancierId,
         'exchange': _wantExchange ? 'Yes' : 'No',
+        if (_wantExchange) ...{
+          if (_exchangeModelController.text.trim().isNotEmpty)
+            'exchangeModel': _exchangeModelController.text.trim(),
+          if (_exchangeYear != 'Select Year') 'exchangeYear': _exchangeYear,
+          if (_exchangeKmsController.text.trim().isNotEmpty)
+            'exchangeKms': _exchangeKmsController.text.trim(),
+          if (double.tryParse(_exchangeExpectedPriceController.text.trim()) !=
+              null)
+            'exchangeExpectedPrice':
+                double.parse(_exchangeExpectedPriceController.text.trim()),
+          if (double.tryParse(_exchangeOfferedPriceController.text.trim()) !=
+              null)
+            'exchangeOfferedPrice':
+                double.parse(_exchangeOfferedPriceController.text.trim()),
+        },
         'buyingWhen': buyingWhen,
         'remarks': remarks,
         if (_selectedRepId != null) 'assignedToId': _selectedRepId,
@@ -4914,6 +4934,7 @@ class _ExchangeChoicePill extends StatelessWidget {
 class _ExchangeTextField extends StatelessWidget {
   final String label;
   final String hint;
+  final String? prefixText;
   final IconData icon;
   final TextEditingController controller;
   final TextInputType? keyboardType;
@@ -4921,6 +4942,7 @@ class _ExchangeTextField extends StatelessWidget {
   const _ExchangeTextField({
     required this.label,
     required this.hint,
+    this.prefixText,
     required this.icon,
     required this.controller,
     this.keyboardType,
@@ -4933,43 +4955,54 @@ class _ExchangeTextField extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icon, size: 16, color: const Color(0xFF64748B)),
+            Icon(icon, size: 15, color: const Color(0xFF64748B)),
             const SizedBox(width: 6),
             Text(
               label,
               style: const TextStyle(
-                fontSize: 13.5,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1E293B),
+                color: Color(0xFF334155),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        Container(
-          height: 54,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
+        const SizedBox(height: 6),
+        TextField(
+          controller: controller,
+          keyboardType: keyboardType,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF0F172A),
           ),
-          alignment: Alignment.centerLeft,
-          child: TextField(
-            controller: controller,
-            keyboardType: keyboardType,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF0F172A),
+          decoration: InputDecoration(
+            hintText: hint,
+            prefixText: prefixText,
+            prefixStyle: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF334155),
             ),
-            decoration: InputDecoration(
-              hintText: hint,
-              hintStyle:
-                  const TextStyle(fontSize: 14, color: Color(0xFF94A3B8)),
-              border: InputBorder.none,
-              isDense: true,
-              contentPadding: EdgeInsets.zero,
+            hintStyle:
+                const TextStyle(fontSize: 13.5, color: Color(0xFF94A3B8)),
+            filled: true,
+            fillColor: const Color(0xFFF8FAFC),
+            isDense: true,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide:
+                  const BorderSide(color: Color(0xFFCC0000), width: 1.5),
             ),
           ),
         ),

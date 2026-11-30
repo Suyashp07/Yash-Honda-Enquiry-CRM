@@ -189,6 +189,30 @@ export function renderCanonicalQuotationHtml(
       ? `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiPayUri)}`
       : '';
 
+  const hasExchange =
+    (enquiry?.exchange && String(enquiry.exchange).toLowerCase() !== 'no') ||
+    Boolean(enquiry?.exchangeModel) ||
+    enquiry?.exchangeExpectedPrice != null ||
+    enquiry?.exchangeOfferedPrice != null;
+
+  const exchangeSectionHtml = hasExchange
+    ? `
+      <div style="margin-bottom: 18px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 6px; padding: 12px 14px;">
+        <div style="font-size: 11px; font-weight: 700; color: #92400E; text-transform: uppercase; margin-bottom: 8px;">
+          Vehicle Exchange Details
+        </div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 12.5px; color: #334155;">
+          <tr>
+            <td style="padding: 4px 0; width: 25%;"><strong>Old Vehicle:</strong> ${escapeHtml(enquiry?.exchangeModel || '-')}</td>
+            <td style="padding: 4px 0; width: 20%;"><strong>Year:</strong> ${escapeHtml(enquiry?.exchangeYear || '-')}</td>
+            <td style="padding: 4px 0; width: 20%;"><strong>Kms Run:</strong> ${escapeHtml(enquiry?.exchangeKms || '-')}</td>
+            <td style="padding: 4px 0; width: 17.5%;"><strong>Expected:</strong> ${enquiry?.exchangeExpectedPrice != null ? formatINR(enquiry.exchangeExpectedPrice) : '-'}</td>
+            <td style="padding: 4px 0; width: 17.5%;"><strong>Offered:</strong> ${enquiry?.exchangeOfferedPrice != null ? formatINR(enquiry.exchangeOfferedPrice) : '-'}</td>
+          </tr>
+        </table>
+      </div>`
+    : '';
+
   const bankSectionHtml = verification.valid
     ? `
       <table style="width: 100%; margin-bottom: 16px; border-collapse: collapse; table-layout: fixed;">
@@ -391,6 +415,7 @@ export function renderCanonicalQuotationHtml(
       </table>
     </div>
 
+    ${exchangeSectionHtml}
     ${bankSectionHtml}
   </div>
   ${printScript}

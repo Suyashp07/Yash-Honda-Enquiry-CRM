@@ -2394,7 +2394,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                         ),
                       ),
 
-                      // 5. COLORS
+                      // 5. COLORS (Compact table-filter style)
                       if (allColours.isNotEmpty)
                         buildSectionCard(
                           'Colors (${selectedColourIds.length} selected)',
@@ -2404,102 +2404,285 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                             children: [
                               Row(
                                 children: [
-                                  SizedBox(
-                                    width: 240,
-                                    child: TextField(
-                                      decoration: InputDecoration(
-                                        hintText: 'Filter colours...',
-                                        prefixIcon: const Icon(Icons.search,
-                                            size: 16),
-                                        filled: true,
-                                        fillColor: Colors.white,
-                                        isDense: true,
-                                        contentPadding:
-                                            const EdgeInsets.symmetric(
-                                                horizontal: 10, vertical: 8),
-                                        border: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(8),
+                                  Expanded(
+                                    child: InkWell(
+                                      onTap: () async {
+                                      String searchTxt = colourSearchTxt;
+                                      final tempSelected =
+                                          Set<String>.from(selectedColourIds);
+                                      final confirmed = await showDialog<bool>(
+                                        context: context,
+                                        builder: (dCtx) => StatefulBuilder(
+                                          builder: (c, setDrawerState) {
+                                            final filteredCols =
+                                                allColours.where((col) {
+                                              if (searchTxt.isEmpty) {
+                                                return true;
+                                              }
+                                              return (col['name'] ?? '')
+                                                  .toString()
+                                                  .toLowerCase()
+                                                  .contains(
+                                                      searchTxt.toLowerCase());
+                                            }).toList();
+                                            return AlertDialog(
+                                              backgroundColor: Colors.white,
+                                              surfaceTintColor:
+                                                  Colors.transparent,
+                                              shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          12)),
+                                              titlePadding:
+                                                  const EdgeInsets.fromLTRB(
+                                                      18, 16, 18, 8),
+                                              title: Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment
+                                                        .spaceBetween,
+                                                children: [
+                                                  const Text(
+                                                      'Filter & Select Colours',
+                                                      style: TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          fontSize: 15)),
+                                                  Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      TextButton(
+                                                        onPressed: () =>
+                                                            setDrawerState(() {
+                                                          tempSelected.addAll(
+                                                              allColours.map(
+                                                                  (e) => e['id']
+                                                                      .toString()));
+                                                        }),
+                                                        child: const Text('All',
+                                                            style: TextStyle(
+                                                                fontSize: 12)),
+                                                      ),
+                                                      TextButton(
+                                                        onPressed: () =>
+                                                            setDrawerState(() =>
+                                                                tempSelected
+                                                                    .clear()),
+                                                        child: const Text(
+                                                            'Clear',
+                                                            style: TextStyle(
+                                                                fontSize: 12,
+                                                                color: Color(
+                                                                    0xFF64748B))),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                              content: SizedBox(
+                                                width: 380,
+                                                height: 360,
+                                                child: Column(
+                                                  children: [
+                                                    TextField(
+                                                      autofocus: true,
+                                                      decoration:
+                                                          InputDecoration(
+                                                        hintText:
+                                                            'Search colour name...',
+                                                        prefixIcon: const Icon(
+                                                            Icons.search,
+                                                            size: 18),
+                                                        isDense: true,
+                                                        contentPadding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                                horizontal: 10,
+                                                                vertical: 8),
+                                                        border:
+                                                            OutlineInputBorder(
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(8),
+                                                        ),
+                                                      ),
+                                                      onChanged: (v) =>
+                                                          setDrawerState(() =>
+                                                              searchTxt = v),
+                                                    ),
+                                                    const SizedBox(height: 8),
+                                                    Expanded(
+                                                      child: ListView.builder(
+                                                        itemCount:
+                                                            filteredCols.length,
+                                                        itemBuilder: (_, idx) {
+                                                          final col =
+                                                              filteredCols[idx];
+                                                          final cid = col['id']
+                                                              .toString();
+                                                          final isChecked =
+                                                              tempSelected
+                                                                  .contains(
+                                                                      cid);
+                                                          final hexStr =
+                                                              col['hex']
+                                                                      ?.toString() ??
+                                                                  '#111827';
+                                                          return CheckboxListTile(
+                                                            dense: true,
+                                                            controlAffinity:
+                                                                ListTileControlAffinity
+                                                                    .leading,
+                                                            activeColor:
+                                                                const Color(
+                                                                    0xFFDC2626),
+                                                            value: isChecked,
+                                                            onChanged: (val) =>
+                                                                setDrawerState(
+                                                                    () {
+                                                              if (val == true) {
+                                                                tempSelected
+                                                                    .add(cid);
+                                                              } else {
+                                                                tempSelected
+                                                                    .remove(
+                                                                        cid);
+                                                              }
+                                                            }),
+                                                            secondary:
+                                                                Container(
+                                                              width: 18,
+                                                              height: 18,
+                                                              decoration:
+                                                                  BoxDecoration(
+                                                                color: _parseColor(
+                                                                    hexStr),
+                                                                shape: BoxShape
+                                                                    .circle,
+                                                                border: Border.all(
+                                                                    color: const Color(
+                                                                        0xFFCBD5E1)),
+                                                              ),
+                                                            ),
+                                                            title: Text(
+                                                              col['name']
+                                                                      ?.toString() ??
+                                                                  '',
+                                                              style: const TextStyle(
+                                                                  fontSize: 13,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w600),
+                                                            ),
+                                                          );
+                                                        },
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () =>
+                                                      Navigator.pop(
+                                                          dCtx, false),
+                                                  child: const Text('Cancel'),
+                                                ),
+                                                ElevatedButton(
+                                                  style:
+                                                      ElevatedButton.styleFrom(
+                                                    backgroundColor:
+                                                        const Color(0xFFDC2626),
+                                                    foregroundColor:
+                                                        Colors.white,
+                                                  ),
+                                                  onPressed: () =>
+                                                      Navigator.pop(dCtx, true),
+                                                  child: Text(
+                                                      'Apply (${tempSelected.length})'),
+                                                ),
+                                              ],
+                                            );
+                                          },
                                         ),
+                                      );
+                                      if (confirmed == true) {
+                                        setDlgState(() {
+                                          selectedColourIds
+                                            ..clear()
+                                            ..addAll(tempSelected);
+                                        });
+                                      }
+                                    },
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 10),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                            color: const Color(0xFF94A3B8)),
                                       ),
-                                      onChanged: (v) => setDlgState(
-                                          () => colourSearchTxt = v),
+                                      child: Row(
+                                        children: [
+                                          if (selectedColourIds.isNotEmpty) ...[
+                                            ...allColours
+                                                .where((c) => selectedColourIds
+                                                    .contains(
+                                                        c['id'].toString()))
+                                                .take(5)
+                                                .map((c) => Container(
+                                                      width: 14,
+                                                      height: 14,
+                                                      margin:
+                                                          const EdgeInsets.only(
+                                                              right: 5),
+                                                      decoration: BoxDecoration(
+                                                        color: _parseColor(
+                                                            c['hex']
+                                                                    ?.toString() ??
+                                                                '#111827'),
+                                                        shape: BoxShape.circle,
+                                                        border: Border.all(
+                                                            color: const Color(
+                                                                0xFFCBD5E1)),
+                                                      ),
+                                                    )),
+                                            const SizedBox(width: 6),
+                                          ],
+                                          Expanded(
+                                            child: Text(
+                                              selectedColourIds.isEmpty
+                                                  ? 'Select colours from list...'
+                                                  : '${selectedColourIds.length} selected: ${allColours.where((c) => selectedColourIds.contains(c['id'].toString())).map((c) => c['name']?.toString() ?? '').where((n) => n.isNotEmpty).take(4).join(', ')}${selectedColourIds.length > 4 ? ' (+${selectedColourIds.length - 4} more)' : ''}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight:
+                                                    selectedColourIds.isEmpty
+                                                        ? FontWeight.w400
+                                                        : FontWeight.w600,
+                                                color: selectedColourIds.isEmpty
+                                                    ? const Color(0xFF64748B)
+                                                    : const Color(0xFF0F172A),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          const Icon(
+                                              Icons
+                                                  .keyboard_arrow_down_rounded,
+                                              size: 20,
+                                              color: Color(0xFF64748B)),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                  const Spacer(),
-                                  TextButton(
-                                    onPressed: () => setDlgState(() {
-                                      selectedColourIds.addAll(allColours
-                                          .map((e) => e['id'].toString()));
-                                    }),
-                                    child: const Text('Select All',
-                                        style: TextStyle(fontSize: 12)),
-                                  ),
-                                  TextButton(
-                                    onPressed: () => setDlgState(
-                                        () => selectedColourIds.clear()),
-                                    child: const Text('Clear',
-                                        style: TextStyle(
-                                            fontSize: 12,
-                                            color: Color(0xFF64748B))),
                                   ),
                                 ],
-                              ),
-                              const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: allColours.where((col) {
-                                  if (colourSearchTxt.isEmpty) return true;
-                                  return (col['name'] ?? '')
-                                      .toString()
-                                      .toLowerCase()
-                                      .contains(colourSearchTxt.toLowerCase());
-                                }).map((col) {
-                                  final cid = col['id'].toString();
-                                  final isSelected =
-                                      selectedColourIds.contains(cid);
-                                  final hexStr =
-                                      col['hex']?.toString() ?? '#111827';
-                                  return FilterChip(
-                                    selected: isSelected,
-                                    onSelected: (val) => setDlgState(() {
-                                      if (val) {
-                                        selectedColourIds.add(cid);
-                                      } else {
-                                        selectedColourIds.remove(cid);
-                                      }
-                                    }),
-                                    backgroundColor: Colors.white,
-                                    selectedColor: const Color(0xFFFEF2F2),
-                                    checkmarkColor: const Color(0xFFDC2626),
-                                    side: BorderSide(
-                                      color: isSelected
-                                          ? const Color(0xFFDC2626)
-                                          : const Color(0xFFCBD5E1),
-                                    ),
-                                    avatar: Container(
-                                      width: 14,
-                                      height: 14,
-                                      decoration: BoxDecoration(
-                                        color: _parseColor(hexStr),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                            color: const Color(0xFFCBD5E1)),
-                                      ),
-                                    ),
-                                    label: Text(
-                                      col['name']?.toString() ?? '',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: isSelected
-                                            ? FontWeight.w700
-                                            : FontWeight.w500,
-                                        color: const Color(0xFF0F172A),
-                                      ),
-                                    ),
-                                  );
-                                }).toList(),
                               ),
                             ],
                           ),
@@ -5683,8 +5866,6 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                         children: [
                           _buildCard1CompanyDetails(),
                           const SizedBox(height: 20),
-                          _buildCard3FinanceDefaults(),
-                          const SizedBox(height: 20),
                           _buildCard5OfficeHours(),
                         ],
                       ),
@@ -5709,8 +5890,6 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                     _buildCard1CompanyDetails(),
                     const SizedBox(height: 20),
                     _buildCard2BankDetails(),
-                    const SizedBox(height: 20),
-                    _buildCard3FinanceDefaults(),
                     const SizedBox(height: 20),
                     _buildCard4Branding(),
                     const SizedBox(height: 20),

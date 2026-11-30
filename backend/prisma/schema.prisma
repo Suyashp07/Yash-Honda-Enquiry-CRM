@@ -185,7 +185,12 @@ model Enquiry {
   enquiryType    String // Walk-in | Tele | Online etc.
   purchaseMode   String // Cash | Finance
   financierId    String?
-  exchange       String                 @default("No") // No | Yes | Yes & Print
+  exchange              String                 @default("No") // No | Yes | Yes & Print
+  exchangeModel         String?
+  exchangeYear          String?
+  exchangeKms           String?
+  exchangeExpectedPrice Decimal?
+  exchangeOfferedPrice  Decimal?
   buyingWhen     String?
   remarks        String?
   status         EnquiryStatus          @default(ACTIVE)

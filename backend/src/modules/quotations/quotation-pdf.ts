@@ -216,6 +216,38 @@ export async function generateQuotationPdfBuffer(
       });
 
     y += 50;
+    const hasExchange =
+      (enquiry?.exchange && String(enquiry.exchange).toLowerCase() !== 'no') ||
+      Boolean(enquiry?.exchangeModel) ||
+      enquiry?.exchangeExpectedPrice != null ||
+      enquiry?.exchangeOfferedPrice != null;
+
+    if (hasExchange) {
+      doc.roundedRect(40, y, 515, 56, 6).fillAndStroke('#FFFBEB', '#FDE68A');
+      doc
+        .fillColor('#92400E')
+        .fontSize(8)
+        .font('Helvetica-Bold')
+        .text('VEHICLE EXCHANGE DETAILS', 52, y + 10);
+      doc
+        .fillColor('#0F172A')
+        .fontSize(9)
+        .font('Helvetica')
+        .text(
+          `Model: ${enquiry?.exchangeModel || '-'}   |   Year: ${enquiry?.exchangeYear || '-'}   |   Kms: ${enquiry?.exchangeKms || '-'}`,
+          52,
+          y + 24,
+          { width: 490 },
+        )
+        .text(
+          `Expected Price: ${enquiry?.exchangeExpectedPrice != null ? fmtINR(enquiry.exchangeExpectedPrice) : '-'}   |   Offered Price: ${enquiry?.exchangeOfferedPrice != null ? fmtINR(enquiry.exchangeOfferedPrice) : '-'}`,
+          52,
+          y + 38,
+          { width: 490 },
+        );
+      y += 68;
+    }
+
     if (settings?.bankName || settings?.upiId) {
       doc.roundedRect(40, y, 515, 96, 6).fillAndStroke('#F8FAFC', '#E2E8F0');
       doc

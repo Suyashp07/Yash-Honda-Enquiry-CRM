@@ -35,6 +35,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
   final _exchangeYearController = TextEditingController();
   final _exchangeKmsController = TextEditingController();
   final _exchangeExpectedController = TextEditingController();
+  final _exchangeOfferedController = TextEditingController();
 
   // Master Data Lists
   List<dynamic> _vehicles = [];
@@ -181,6 +182,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
     _exchangeYearController.dispose();
     _exchangeKmsController.dispose();
     _exchangeExpectedController.dispose();
+    _exchangeOfferedController.dispose();
     super.dispose();
   }
 
@@ -414,10 +416,12 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         final yr = _exchangeYearController.text.trim();
         final kms = _exchangeKmsController.text.trim();
         final exp = _exchangeExpectedController.text.trim();
+        final off = _exchangeOfferedController.text.trim();
         if (mm.isNotEmpty) exchParts.add(mm);
         if (yr.isNotEmpty) exchParts.add('Year: $yr');
         if (kms.isNotEmpty) exchParts.add('Kms: $kms');
         if (exp.isNotEmpty) exchParts.add('Expected: ₹$exp');
+        if (off.isNotEmpty) exchParts.add('Offered: ₹$off');
       }
       final financeParts = <String>[];
       if (_purchaseMode == 'Finance') {
@@ -456,6 +460,20 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         'exchange': _exchange == 'yes_print'
             ? 'Yes & Print'
             : (_exchange == 'yes' ? 'Yes' : 'No'),
+        if (_exchange != 'no') ...{
+          if (_exchangeMakeModelController.text.trim().isNotEmpty)
+            'exchangeModel': _exchangeMakeModelController.text.trim(),
+          if (_exchangeYearController.text.trim().isNotEmpty)
+            'exchangeYear': _exchangeYearController.text.trim(),
+          if (_exchangeKmsController.text.trim().isNotEmpty)
+            'exchangeKms': _exchangeKmsController.text.trim(),
+          if (double.tryParse(_exchangeExpectedController.text.trim()) != null)
+            'exchangeExpectedPrice':
+                double.parse(_exchangeExpectedController.text.trim()),
+          if (double.tryParse(_exchangeOfferedController.text.trim()) != null)
+            'exchangeOfferedPrice':
+                double.parse(_exchangeOfferedController.text.trim()),
+        },
         'buyingWhen': _buyingWhen,
         'remarks': combinedRemarks.isEmpty ? null : combinedRemarks,
         'quotation': {
@@ -1075,6 +1093,15 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                   keyboardType: TextInputType.number,
                 ),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildInputField(
+                  label: 'Offered ₹',
+                  controller: _exchangeOfferedController,
+                  hint: 'e.g. 22000',
+                  keyboardType: TextInputType.number,
+                ),
+              ),
             ],
           ),
         ],
@@ -1566,6 +1593,80 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                                             _emi48Controller.text.trim()) ??
                                         ((grandTotal * 0.80 * 1.24) / 48)))),
                           ],
+                        ),
+                      ],
+
+                      // Exchange Details Box (If Exchange selected)
+                      if (_exchange != 'no') ...[
+                        const Divider(height: 20, color: Color(0xFFE2E8F0)),
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFBEB),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: const Color(0xFFFDE68A)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Vehicle Exchange Details',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF92400E),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildEmiBox(
+                                      'Old Vehicle',
+                                      _exchangeMakeModelController.text
+                                              .trim()
+                                              .isEmpty
+                                          ? '—'
+                                          : _exchangeMakeModelController.text
+                                              .trim(),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: _buildEmiBox(
+                                      'Year / Kms',
+                                      '${_exchangeYearController.text.trim().isEmpty ? '—' : _exchangeYearController.text.trim()} · ${_exchangeKmsController.text.trim().isEmpty ? '—' : '${_exchangeKmsController.text.trim()} km'}',
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: _buildEmiBox(
+                                      'Expected ₹',
+                                      double.tryParse(_exchangeExpectedController
+                                                  .text
+                                                  .trim()) !=
+                                              null
+                                          ? CurrencyFormatter.format(double.parse(
+                                              _exchangeExpectedController.text
+                                                  .trim()))
+                                          : '—',
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: _buildEmiBox(
+                                      'Offered ₹',
+                                      double.tryParse(_exchangeOfferedController
+                                                  .text
+                                                  .trim()) !=
+                                              null
+                                          ? CurrencyFormatter.format(double.parse(
+                                              _exchangeOfferedController.text
+                                                  .trim()))
+                                          : '—',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ],
 
