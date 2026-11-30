@@ -88,6 +88,91 @@ export class CreateVehicleDto {
   @IsNumber()
   onRoadPrice: number;
 
+  @ApiProperty({ required: false, example: 1 })
+  @IsNumber()
+  @IsOptional()
+  tcsPercent?: number | null;
+
+  @ApiProperty({ required: false, example: 6500 })
+  @IsNumber()
+  @IsOptional()
+  insurancePrice?: number | null;
+
+  @ApiProperty({ required: false, example: 12000 })
+  @IsNumber()
+  @IsOptional()
+  rtoIndividual?: number | null;
+
+  @ApiProperty({ required: false, example: 36000 })
+  @IsNumber()
+  @IsOptional()
+  rtoCompany?: number | null;
+
+  @ApiProperty({ required: false, example: 4000 })
+  @IsNumber()
+  @IsOptional()
+  rtoBhPassing?: number | null;
+
+  @ApiProperty({ required: false, example: 2400 })
+  @IsNumber()
+  @IsOptional()
+  accStandard?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  accOptional?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  accExtendedWarranty?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  accCeramic?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  accRsa?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  accHelmets?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  accHypothecation?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  financeDownpayment?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  financeEmi24?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  financeEmi36?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  financeEmi48?: number | null;
+
+  @ApiProperty({ required: false, example: 'Active' })
+  @IsString()
+  @IsOptional()
+  status?: string;
+
   @ApiProperty({ type: [String], example: ['colourId1', 'colourId2'], required: false })
   @IsArray()
   @IsOptional()
@@ -123,6 +208,11 @@ export class UpdateVehicleDto {
   @ApiProperty({ required: false })
   @IsString()
   @IsOptional()
+  code?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
   name?: string;
 
   @ApiProperty({ required: false })
@@ -144,6 +234,86 @@ export class UpdateVehicleDto {
   @IsNumber()
   @IsOptional()
   onRoadPrice?: number;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  tcsPercent?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  insurancePrice?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  rtoIndividual?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  rtoCompany?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  rtoBhPassing?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  accStandard?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  accOptional?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  accExtendedWarranty?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  accCeramic?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  accRsa?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  accHelmets?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  accHypothecation?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  financeDownpayment?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  financeEmi24?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  financeEmi36?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  financeEmi48?: number | null;
 
   @ApiProperty({ required: false })
   @IsString()

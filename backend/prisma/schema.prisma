@@ -94,9 +94,25 @@ model Vehicle {
   category         String // MC | Scooter | BigBike (tablet UI filter)
   modelGroupId     String
   modelGroup       ModelGroup      @relation(fields: [modelGroupId], references: [id])
-  exShowroomPrice  Decimal
-  onRoadPrice      Decimal // stored & manually edited, no formula (RESOLVED)
-  brochureUrl      String?
+  exShowroomPrice     Decimal
+  onRoadPrice         Decimal // stored & manually edited, no formula (RESOLVED)
+  tcsPercent          Decimal? // null/0 = NA, 1 = 1%
+  insurancePrice      Decimal?
+  rtoIndividual       Decimal?
+  rtoCompany          Decimal?
+  rtoBhPassing        Decimal?
+  accStandard         Decimal?
+  accOptional         Decimal?
+  accExtendedWarranty Decimal?
+  accCeramic          Decimal?
+  accRsa              Decimal?
+  accHelmets          Decimal?
+  accHypothecation    Decimal?
+  financeDownpayment  Decimal?
+  financeEmi24        Decimal?
+  financeEmi36        Decimal?
+  financeEmi48        Decimal?
+  brochureUrl         String?
   listingImageUrl  String? // Step 2 card image (4:3 landscape)
   detailImageUrl   String? // Step 3-7 large left panel (default colour image)
   wordmarkImageUrl String? // Stylized Honda model name wordmark (PNG/WebP)

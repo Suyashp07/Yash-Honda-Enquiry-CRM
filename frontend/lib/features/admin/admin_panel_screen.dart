@@ -1734,6 +1734,43 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
     final ccCtrl = TextEditingController(
       text: editingItem?['ccDisplacement']?.toString() ?? '',
     );
+    String numText(dynamic v) => v == null ? '' : v.toString();
+    String tcsMode = (num.tryParse(editingItem?['tcsPercent']?.toString() ?? '') ?? 0) > 0
+        ? '1%'
+        : 'NA';
+    final insuranceCtrl =
+        TextEditingController(text: numText(editingItem?['insurancePrice']));
+    final rtoIndividualCtrl =
+        TextEditingController(text: numText(editingItem?['rtoIndividual']));
+    final rtoCompanyCtrl =
+        TextEditingController(text: numText(editingItem?['rtoCompany']));
+    final rtoBhPassingCtrl =
+        TextEditingController(text: numText(editingItem?['rtoBhPassing']));
+    final accStandardCtrl =
+        TextEditingController(text: numText(editingItem?['accStandard']));
+    final accOptionalCtrl =
+        TextEditingController(text: numText(editingItem?['accOptional']));
+    final accExtendedWarrantyCtrl = TextEditingController(
+        text: numText(editingItem?['accExtendedWarranty']));
+    final accCeramicCtrl =
+        TextEditingController(text: numText(editingItem?['accCeramic']));
+    final accRsaCtrl =
+        TextEditingController(text: numText(editingItem?['accRsa']));
+    final accHelmetsCtrl =
+        TextEditingController(text: numText(editingItem?['accHelmets']));
+    final accHypothecationCtrl =
+        TextEditingController(text: numText(editingItem?['accHypothecation']));
+    final financeDownpaymentCtrl = TextEditingController(
+        text: numText(editingItem?['financeDownpayment']));
+    final financeEmi24Ctrl =
+        TextEditingController(text: numText(editingItem?['financeEmi24']));
+    final financeEmi36Ctrl =
+        TextEditingController(text: numText(editingItem?['financeEmi36']));
+    final financeEmi48Ctrl =
+        TextEditingController(text: numText(editingItem?['financeEmi48']));
+    bool isVehicleActive =
+        (editingItem?['status']?.toString() ?? 'Active') == 'Active';
+    String colourSearchTxt = '';
     final hexCtrl =
         TextEditingController(text: editingItem?['hex'] ?? '#CC0000');
     final letterheadCtrl = TextEditingController(
@@ -1821,12 +1858,124 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
               }
             }).catchError((_) {});
           }
+          final isVehicleDlg = _currentSection == 'vehicles';
+          final screenSize = MediaQuery.of(context).size;
+          final dlgWidth = isVehicleDlg
+              ? (screenSize.width * 0.92).clamp(640.0, 1220.0)
+              : 440.0;
+
+          Widget buildVehicleField(
+            String label,
+            TextEditingController ctrl, {
+            String? hint,
+            String? suffix,
+            bool numeric = true,
+            bool highlightOrange = false,
+            ValueChanged<String>? onChanged,
+          }) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 11.5,
+                    color: highlightOrange
+                        ? const Color(0xFFC2410C)
+                        : const Color(0xFF334155),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                TextField(
+                  controller: ctrl,
+                  keyboardType: numeric
+                      ? const TextInputType.numberWithOptions(decimal: true)
+                      : TextInputType.text,
+                  onChanged: onChanged,
+                  style: const TextStyle(fontSize: 13),
+                  decoration: InputDecoration(
+                    hintText: hint,
+                    hintStyle: const TextStyle(
+                        fontSize: 12, color: Color(0xFF94A3B8)),
+                    suffixText: suffix,
+                    filled: highlightOrange,
+                    fillColor: highlightOrange
+                        ? const Color(0xFFFFF7ED)
+                        : Colors.white,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 11, vertical: 10),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(
+                        color: highlightOrange
+                            ? const Color(0xFFFB923C)
+                            : const Color(0xFFCBD5E1),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }
+
+          Widget buildSectionCard(String title, IconData icon, Widget child) {
+            return Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(icon, size: 16, color: const Color(0xFFDC2626)),
+                      const SizedBox(width: 7),
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  child,
+                ],
+              ),
+            );
+          }
+
+          void recomputeOnRoadIfNeeded() {
+            final ex = num.tryParse(exShowroomCtrl.text.trim()) ?? 0;
+            final ins = num.tryParse(insuranceCtrl.text.trim()) ?? 0;
+            final rto = num.tryParse(rtoIndividualCtrl.text.trim()) ?? 0;
+            final tcs = tcsMode == '1%' ? (ex * 0.01).round() : 0;
+            if (ex > 0) {
+              priceCtrl.text = (ex + ins + rto + tcs).round().toString();
+            }
+          }
+
           return AlertDialog(
             backgroundColor: Colors.white,
             surfaceTintColor: Colors.transparent,
+            insetPadding: isVehicleDlg
+                ? const EdgeInsets.symmetric(horizontal: 24, vertical: 20)
+                : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+            contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
             title: Row(
               children: [
                 Expanded(
@@ -1841,20 +1990,28 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.close,
+                      size: 20, color: Color(0xFF64748B)),
                   tooltip: 'Close',
                   onPressed: () => Navigator.pop(ctx),
                 ),
               ],
             ),
             content: SizedBox(
-              width: 440,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (_currentSection != 'colours' &&
+              width: dlgWidth,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: isVehicleDlg
+                      ? screenSize.height * 0.78
+                      : screenSize.height * 0.75,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                    if (!isVehicleDlg &&
+                        _currentSection != 'colours' &&
                         _currentSection != 'financiers' &&
                         _currentSection != 'areas' &&
                         _currentSection != 'lead-sources') ...[
@@ -1874,568 +2031,761 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                       ),
                       const SizedBox(height: 12),
                     ],
-                    const Text('Name',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 12)),
-                    const SizedBox(height: 4),
-                    TextField(
-                      controller: nameCtrl,
-                      decoration: InputDecoration(
-                        hintText:
-                            'Enter ${_getSectionTitle().toLowerCase()} name',
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        border: const OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (_currentSection == 'vehicles') ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: 3,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text('Vehicle Category / Division',
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 12)),
-                                const SizedBox(height: 4),
-                                DropdownButtonFormField<String>(
-                                  value: ['MC', 'Scooter', 'BigBike']
-                                          .contains(vehicleType)
-                                      ? vehicleType
-                                      : 'MC',
-                                  items: const [
-                                    DropdownMenuItem(
-                                        value: 'MC',
-                                        child: Text('Motorcycles (MC)')),
-                                    DropdownMenuItem(
-                                        value: 'Scooter',
-                                        child: Text('Scooter')),
-                                    DropdownMenuItem(
-                                        value: 'BigBike',
-                                        child: Text('Big Bike (BigWing)')),
-                                  ],
-                                  onChanged: (val) => setDlgState(() {
-                                    vehicleType = val ?? 'MC';
-                                    if (allModelGroups.isNotEmpty) {
-                                      selectedModelGroupId =
-                                          pickDefaultModelGroupId(
-                                              vehicleType, allModelGroups);
-                                    }
-                                  }),
-                                  decoration: const InputDecoration(
-                                    isDense: true,
-                                    contentPadding: EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 10),
-                                    border: OutlineInputBorder(),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            flex: 2,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text('Engine CC',
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 12)),
-                                const SizedBox(height: 4),
-                                TextField(
-                                  controller: ccCtrl,
-                                  keyboardType: TextInputType.number,
-                                  decoration: const InputDecoration(
-                                    hintText: 'e.g. 125',
-                                    suffixText: 'CC',
-                                    isDense: true,
-                                    contentPadding: EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 10),
-                                    border: OutlineInputBorder(),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      const Text('Honda Wing (Showroom Division)',
+                    if (!isVehicleDlg) ...[
+                      const Text('Name',
                           style: TextStyle(
                               fontWeight: FontWeight.w600, fontSize: 12)),
                       const SizedBox(height: 4),
-                      DropdownButtonFormField<String>(
-                        value: allModelGroups.any((m) =>
-                                m['id']?.toString() == selectedModelGroupId)
-                            ? selectedModelGroupId
-                            : null,
-                        hint: const Text('Loading Honda Wings...'),
-                        items: allModelGroups.map((mg) {
-                          final mgName = mg['name']?.toString() ?? 'Wing';
-                          final isBig = mgName.toLowerCase().contains('big');
-                          return DropdownMenuItem<String>(
-                            value: mg['id']?.toString(),
-                            child: Text(isBig
-                                ? '$mgName (Premium & Big Bikes · ${mg['quotePrefix'] ?? 'BWQ'})'
-                                : '$mgName (Commuter & Scooters · ${mg['quotePrefix'] ?? 'RWQ'})'),
-                          );
-                        }).toList(),
-                        onChanged: (val) =>
-                            setDlgState(() => selectedModelGroupId = val),
-                        decoration: const InputDecoration(
+                      TextField(
+                        controller: nameCtrl,
+                        decoration: InputDecoration(
+                          hintText:
+                              'Enter ${_getSectionTitle().toLowerCase()} name',
                           isDense: true,
-                          contentPadding: EdgeInsets.symmetric(
+                          contentPadding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 10),
-                          border: OutlineInputBorder(),
+                          border: const OutlineInputBorder(),
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text('Ex-Showroom (₹)',
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 12)),
-                                const SizedBox(height: 4),
-                                TextField(
-                                  controller: exShowroomCtrl,
-                                  keyboardType: TextInputType.number,
-                                  decoration: const InputDecoration(
-                                    hintText: 'e.g. 82450',
-                                    isDense: true,
-                                    contentPadding: EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 10),
-                                    border: OutlineInputBorder(),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text('On-road Price (₹ Pune)',
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 12)),
-                                const SizedBox(height: 4),
-                                TextField(
-                                  controller: priceCtrl,
-                                  keyboardType: TextInputType.number,
-                                  decoration: const InputDecoration(
-                                    hintText: 'e.g. 100380',
-                                    isDense: true,
-                                    contentPadding: EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 10),
-                                    border: OutlineInputBorder(),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      if (allColours.isNotEmpty) ...[
-                        const Text('Available Factory Colours',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w600, fontSize: 12)),
-                        const SizedBox(height: 6),
-                        InkWell(
-                          onTap: () async {
-                            String searchTxt = '';
-                            final tempSelected =
-                                Set<String>.from(selectedColourIds);
-                            final confirmed = await showDialog<bool>(
-                              context: context,
-                              builder: (dCtx) => StatefulBuilder(
-                                builder: (c, setDrawerState) {
-                                  final filteredCols = allColours.where((col) {
-                                    if (searchTxt.isEmpty) return true;
-                                    return (col['name'] ?? '')
-                                        .toString()
-                                        .toLowerCase()
-                                        .contains(searchTxt.toLowerCase());
-                                  }).toList();
-                                  return AlertDialog(
-                                    backgroundColor: Colors.white,
-                                    surfaceTintColor: Colors.transparent,
-                                    shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(14)),
-                                    titlePadding: const EdgeInsets.fromLTRB(
-                                        20, 18, 20, 8),
-                                    title: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        const Text('Select Factory Colours',
-                                            style: TextStyle(
-                                                fontWeight: FontWeight.w800,
-                                                fontSize: 16)),
-                                        Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            TextButton(
-                                              onPressed: () =>
-                                                  setDrawerState(() {
-                                                tempSelected.addAll(
-                                                    allColours.map((e) =>
-                                                        e['id'].toString()));
-                                              }),
-                                              child: const Text('All',
-                                                  style:
-                                                      TextStyle(fontSize: 12)),
-                                            ),
-                                            TextButton(
-                                              onPressed: () => setDrawerState(
-                                                  () => tempSelected.clear()),
-                                              child: const Text('Clear',
-                                                  style: TextStyle(
-                                                      fontSize: 12,
-                                                      color:
-                                                          Color(0xFF64748B))),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                    content: SizedBox(
-                                      width: 360,
-                                      height: 340,
-                                      child: Column(
-                                        children: [
-                                          TextField(
-                                            decoration: InputDecoration(
-                                              hintText: 'Search colours...',
-                                              prefixIcon: const Icon(
-                                                  Icons.search,
-                                                  size: 18),
-                                              isDense: true,
-                                              contentPadding:
-                                                  const EdgeInsets.symmetric(
-                                                      horizontal: 10,
-                                                      vertical: 8),
-                                              border: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                            ),
-                                            onChanged: (v) => setDrawerState(
-                                                () => searchTxt = v),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Expanded(
-                                            child: ListView.builder(
-                                              itemCount: filteredCols.length,
-                                              itemBuilder: (_, idx) {
-                                                final col = filteredCols[idx];
-                                                final cid =
-                                                    col['id'].toString();
-                                                final isChecked =
-                                                    tempSelected.contains(cid);
-                                                final hexStr =
-                                                    col['hex']?.toString() ??
-                                                        '#111827';
-                                                return CheckboxListTile(
-                                                  dense: true,
-                                                  controlAffinity:
-                                                      ListTileControlAffinity
-                                                          .leading,
-                                                  activeColor:
-                                                      const Color(0xFFDC2626),
-                                                  value: isChecked,
-                                                  onChanged: (val) =>
-                                                      setDrawerState(() {
-                                                    if (val == true) {
-                                                      tempSelected.add(cid);
-                                                    } else {
-                                                      tempSelected.remove(cid);
-                                                    }
-                                                  }),
-                                                  secondary: Container(
-                                                    width: 18,
-                                                    height: 18,
-                                                    decoration: BoxDecoration(
-                                                      color:
-                                                          _parseColor(hexStr),
-                                                      shape: BoxShape.circle,
-                                                      border: Border.all(
-                                                          color: const Color(
-                                                              0xFFCBD5E1)),
-                                                    ),
-                                                  ),
-                                                  title: Text(
-                                                    col['name']?.toString() ??
-                                                        '',
-                                                    style: const TextStyle(
-                                                        fontSize: 13,
-                                                        fontWeight:
-                                                            FontWeight.w600),
-                                                  ),
-                                                );
-                                              },
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.pop(dCtx, false),
-                                        child: const Text('Cancel'),
-                                      ),
-                                      ElevatedButton(
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor:
-                                              const Color(0xFFDC2626),
-                                          foregroundColor: Colors.white,
-                                        ),
-                                        onPressed: () =>
-                                            Navigator.pop(dCtx, true),
-                                        child: Text(
-                                            'Done (${tempSelected.length})'),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              ),
-                            );
-                            if (confirmed == true) {
-                              setDlgState(() {
-                                selectedColourIds
-                                  ..clear()
-                                  ..addAll(tempSelected);
-                              });
-                            }
-                          },
-                          borderRadius: BorderRadius.circular(8),
-                          child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(6),
-                              border:
-                                  Border.all(color: const Color(0xFF94A3B8)),
-                            ),
-                            child: Row(
-                              children: [
-                                if (selectedColourIds.isNotEmpty) ...[
-                                  ...allColours
-                                      .where((c) => selectedColourIds
-                                          .contains(c['id'].toString()))
-                                      .take(5)
-                                      .map((c) => Container(
-                                            width: 14,
-                                            height: 14,
-                                            margin:
-                                                const EdgeInsets.only(right: 4),
-                                            decoration: BoxDecoration(
-                                              color: _parseColor(
-                                                  c['hex']?.toString() ??
-                                                      '#111827'),
-                                              shape: BoxShape.circle,
-                                              border: Border.all(
-                                                  color:
-                                                      const Color(0xFFCBD5E1)),
-                                            ),
-                                          )),
-                                  const SizedBox(width: 6),
-                                ],
-                                Expanded(
-                                  child: Text(
-                                    selectedColourIds.isEmpty
-                                        ? 'Select factory colours...'
-                                        : '${selectedColourIds.length} colour${selectedColourIds.length == 1 ? '' : 's'} selected',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: selectedColourIds.isEmpty
-                                          ? const Color(0xFF64748B)
-                                          : const Color(0xFF0F172A),
-                                      fontWeight: selectedColourIds.isEmpty
-                                          ? FontWeight.w400
-                                          : FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                                const Icon(Icons.keyboard_arrow_down_rounded,
-                                    size: 20, color: Color(0xFF64748B)),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      const Text('Brochure (PDF Only · Optional)',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 12)),
-                      const SizedBox(height: 6),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: Row(
+                    ],
+                    if (_currentSection == 'vehicles') ...[
+                      // 1. MODEL
+                      buildSectionCard(
+                        'Model',
+                        Icons.two_wheeler_rounded,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              Icons.picture_as_pdf_rounded,
-                              size: 20,
-                              color: (pickedBrochurePdf != null ||
-                                      brochureUrlCtrl.text.trim().isNotEmpty)
-                                  ? const Color(0xFFDC2626)
-                                  : const Color(0xFF94A3B8),
-                            ),
-                            const SizedBox(width: 10),
                             Expanded(
-                              child: Text(
-                                pickedBrochurePdf != null
-                                    ? pickedBrochurePdf!.name
-                                    : (brochureUrlCtrl.text.trim().isNotEmpty
-                                        ? 'Brochure PDF attached'
-                                        : 'No PDF selected'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: (pickedBrochurePdf != null ||
-                                          brochureUrlCtrl.text
-                                              .trim()
-                                              .isNotEmpty)
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                                  color: (pickedBrochurePdf != null ||
-                                          brochureUrlCtrl.text
-                                              .trim()
-                                              .isNotEmpty)
-                                      ? const Color(0xFF0F172A)
-                                      : const Color(0xFF64748B),
-                                ),
+                              flex: 2,
+                              child: buildVehicleField(
+                                'Model Code',
+                                codeCtrl,
+                                hint: 'e.g. Act110',
+                                numeric: false,
                               ),
                             ),
-                            if (pickedBrochurePdf != null ||
-                                brochureUrlCtrl.text.trim().isNotEmpty)
-                              IconButton(
-                                tooltip: 'Remove PDF',
-                                icon: const Icon(Icons.close,
-                                    size: 16, color: Color(0xFF64748B)),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(
-                                    minWidth: 28, minHeight: 28),
-                                onPressed: () => setDlgState(() {
-                                  pickedBrochurePdf = null;
-                                  brochureUrlCtrl.clear();
-                                }),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              flex: 3,
+                              child: buildVehicleField(
+                                'Model Name',
+                                nameCtrl,
+                                hint: 'e.g. Activa 110',
+                                numeric: false,
                               ),
-                            const SizedBox(width: 4),
-                            OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 6),
-                                side:
-                                    const BorderSide(color: Color(0xFFCBD5E1)),
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(6)),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              flex: 2,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('Group',
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 11.5,
+                                          color: Color(0xFF334155))),
+                                  const SizedBox(height: 4),
+                                  DropdownButtonFormField<String>(
+                                    value: ['MC', 'Scooter', 'BigBike']
+                                            .contains(vehicleType)
+                                        ? vehicleType
+                                        : 'MC',
+                                    items: const [
+                                      DropdownMenuItem(
+                                          value: 'Scooter',
+                                          child: Text('Scooters',
+                                              style: TextStyle(fontSize: 13))),
+                                      DropdownMenuItem(
+                                          value: 'MC',
+                                          child: Text('Motorcycles (MC)',
+                                              style: TextStyle(fontSize: 13))),
+                                      DropdownMenuItem(
+                                          value: 'BigBike',
+                                          child: Text('Big Bike',
+                                              style: TextStyle(fontSize: 13))),
+                                    ],
+                                    onChanged: (val) => setDlgState(() {
+                                      vehicleType = val ?? 'MC';
+                                      if (allModelGroups.isNotEmpty) {
+                                        selectedModelGroupId =
+                                            pickDefaultModelGroupId(
+                                                vehicleType, allModelGroups);
+                                      }
+                                    }),
+                                    decoration: InputDecoration(
+                                      filled: true,
+                                      fillColor: Colors.white,
+                                      isDense: true,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                              horizontal: 11, vertical: 10),
+                                      border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(8)),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              onPressed: () async {
-                                final res = await FilePicker.platform.pickFiles(
-                                  type: FileType.custom,
-                                  allowedExtensions: ['pdf'],
-                                  withData: true,
-                                );
-                                if (res != null && res.files.isNotEmpty) {
-                                  final f = res.files.first;
-                                  if (!f.name.toLowerCase().endsWith('.pdf')) {
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        const SnackBar(
-                                            content: Text(
-                                                'Only PDF (.pdf) files are allowed.')),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              flex: 2,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('Segment',
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 11.5,
+                                          color: Color(0xFF334155))),
+                                  const SizedBox(height: 4),
+                                  DropdownButtonFormField<String>(
+                                    value: allModelGroups.any((m) =>
+                                            m['id']?.toString() ==
+                                            selectedModelGroupId)
+                                        ? selectedModelGroupId
+                                        : null,
+                                    hint: const Text('Loading...',
+                                        style: TextStyle(fontSize: 12)),
+                                    items: allModelGroups.map((mg) {
+                                      final mgName =
+                                          mg['name']?.toString() ?? 'Wing';
+                                      return DropdownMenuItem<String>(
+                                        value: mg['id']?.toString(),
+                                        child: Text(mgName,
+                                            style:
+                                                const TextStyle(fontSize: 13)),
                                       );
-                                    }
-                                    return;
-                                  }
-                                  setDlgState(() => pickedBrochurePdf = f);
-                                }
-                              },
-                              icon: const Icon(Icons.upload_file_rounded,
-                                  size: 15, color: Color(0xFFDC2626)),
-                              label: Text(
-                                (pickedBrochurePdf != null ||
-                                        brochureUrlCtrl.text.trim().isNotEmpty)
-                                    ? 'Replace PDF'
-                                    : 'Upload PDF',
-                                style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF0F172A)),
+                                    }).toList(),
+                                    onChanged: (val) => setDlgState(
+                                        () => selectedModelGroupId = val),
+                                    decoration: InputDecoration(
+                                      filled: true,
+                                      fillColor: Colors.white,
+                                      isDense: true,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                              horizontal: 11, vertical: 10),
+                                      border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(8)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              flex: 2,
+                              child: buildVehicleField(
+                                'CC Category',
+                                ccCtrl,
+                                hint: 'e.g. 110',
+                                suffix: 'cc',
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: wordmarkUrlCtrl,
-                        decoration: InputDecoration(
-                          labelText: 'Stylized Name Wordmark (PNG / URL)',
-                          hintText:
-                              'Optional PNG/WebP URL or data URI for model font logo',
-                          prefixIcon: const Icon(Icons.title_rounded),
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8)),
-                        ),
-                      ),
-                      if (editingItem != null) ...[
-                        const SizedBox(height: 14),
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: Color(0xFFDC2626)),
-                              foregroundColor: const Color(0xFFDC2626),
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8)),
-                            ),
-                            onPressed: () {
-                              Navigator.pop(ctx);
-                              showVehicleMediaManagerDialog(
-                                context: context,
-                                dio: ref.read(dioProvider),
-                                vehicle: editingItem,
-                                onUpdated: _loadSectionData,
-                              );
-                            },
-                            icon: const Icon(Icons.photo_library_outlined,
-                                size: 16),
-                            label: const Text(
-                              'Manage Listing, Studio & Colour Photos →',
-                              style: TextStyle(
-                                  fontSize: 12.5, fontWeight: FontWeight.w700),
+
+                      // 2. PRICE & 3. RTO (Side-by-side)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 4,
+                            child: buildSectionCard(
+                              'Price',
+                              Icons.currency_rupee_rounded,
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: buildVehicleField(
+                                      'Ex-Showroom (₹)',
+                                      exShowroomCtrl,
+                                      hint: 'e.g. 75000',
+                                      onChanged: (_) => recomputeOnRoadIfNeeded(),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Text('TCS',
+                                            style: TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 11.5,
+                                                color: Color(0xFF334155))),
+                                        const SizedBox(height: 4),
+                                        DropdownButtonFormField<String>(
+                                          value: tcsMode,
+                                          items: const [
+                                            DropdownMenuItem(
+                                                value: 'NA',
+                                                child: Text('NA',
+                                                    style: TextStyle(
+                                                        fontSize: 13))),
+                                            DropdownMenuItem(
+                                                value: '1%',
+                                                child: Text('1%',
+                                                    style: TextStyle(
+                                                        fontSize: 13))),
+                                          ],
+                                          onChanged: (v) => setDlgState(() {
+                                            tcsMode = v ?? 'NA';
+                                            recomputeOnRoadIfNeeded();
+                                          }),
+                                          decoration: InputDecoration(
+                                            filled: true,
+                                            fillColor: Colors.white,
+                                            isDense: true,
+                                            contentPadding:
+                                                const EdgeInsets.symmetric(
+                                                    horizontal: 11,
+                                                    vertical: 10),
+                                            border: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(8)),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: buildVehicleField(
+                                      'Insurance (₹)',
+                                      insuranceCtrl,
+                                      hint: 'e.g. 6500',
+                                      onChanged: (_) => recomputeOnRoadIfNeeded(),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: buildVehicleField(
+                                      'On-Road (₹ Pune)',
+                                      priceCtrl,
+                                      hint: 'Auto / Manual',
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            flex: 3,
+                            child: buildSectionCard(
+                              'RTO',
+                              Icons.assignment_ind_outlined,
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: buildVehicleField(
+                                      'Individual RTO (₹)',
+                                      rtoIndividualCtrl,
+                                      hint: 'e.g. 12000',
+                                      onChanged: (_) => recomputeOnRoadIfNeeded(),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: buildVehicleField(
+                                      'RTO Company Name (₹)',
+                                      rtoCompanyCtrl,
+                                      hint: 'e.g. 36000',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: buildVehicleField(
+                                      'RTO BH Passing (₹)',
+                                      rtoBhPassingCtrl,
+                                      hint: 'e.g. 4000',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      // 4. ACCESSORIES
+                      buildSectionCard(
+                        'Accessories',
+                        Icons.handyman_outlined,
+                        Column(
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: buildVehicleField(
+                                    'Standard (₹)',
+                                    accStandardCtrl,
+                                    hint: 'e.g. 2400',
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: buildVehicleField(
+                                    'Optional (₹)',
+                                    accOptionalCtrl,
+                                    hint: '0',
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: buildVehicleField(
+                                    'Extended Warranty (₹)',
+                                    accExtendedWarrantyCtrl,
+                                    hint: '0',
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: buildVehicleField(
+                                    'Ceramic (₹)',
+                                    accCeramicCtrl,
+                                    hint: '0',
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: buildVehicleField(
+                                    'Road Side Assistance (₹)',
+                                    accRsaCtrl,
+                                    hint: '0',
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: buildVehicleField(
+                                    'Helmets (₹)',
+                                    accHelmetsCtrl,
+                                    hint: '0',
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: buildVehicleField(
+                                    'Hypothecation (₹)',
+                                    accHypothecationCtrl,
+                                    hint: '0',
+                                    highlightOrange: true,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                const Expanded(child: SizedBox()),
+                              ],
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
+
+                      // 5. COLORS
+                      if (allColours.isNotEmpty)
+                        buildSectionCard(
+                          'Colors (${selectedColourIds.length} selected)',
+                          Icons.palette_outlined,
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  SizedBox(
+                                    width: 240,
+                                    child: TextField(
+                                      decoration: InputDecoration(
+                                        hintText: 'Filter colours...',
+                                        prefixIcon: const Icon(Icons.search,
+                                            size: 16),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        isDense: true,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                                horizontal: 10, vertical: 8),
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                      ),
+                                      onChanged: (v) => setDlgState(
+                                          () => colourSearchTxt = v),
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  TextButton(
+                                    onPressed: () => setDlgState(() {
+                                      selectedColourIds.addAll(allColours
+                                          .map((e) => e['id'].toString()));
+                                    }),
+                                    child: const Text('Select All',
+                                        style: TextStyle(fontSize: 12)),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => setDlgState(
+                                        () => selectedColourIds.clear()),
+                                    child: const Text('Clear',
+                                        style: TextStyle(
+                                            fontSize: 12,
+                                            color: Color(0xFF64748B))),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: allColours.where((col) {
+                                  if (colourSearchTxt.isEmpty) return true;
+                                  return (col['name'] ?? '')
+                                      .toString()
+                                      .toLowerCase()
+                                      .contains(colourSearchTxt.toLowerCase());
+                                }).map((col) {
+                                  final cid = col['id'].toString();
+                                  final isSelected =
+                                      selectedColourIds.contains(cid);
+                                  final hexStr =
+                                      col['hex']?.toString() ?? '#111827';
+                                  return FilterChip(
+                                    selected: isSelected,
+                                    onSelected: (val) => setDlgState(() {
+                                      if (val) {
+                                        selectedColourIds.add(cid);
+                                      } else {
+                                        selectedColourIds.remove(cid);
+                                      }
+                                    }),
+                                    backgroundColor: Colors.white,
+                                    selectedColor: const Color(0xFFFEF2F2),
+                                    checkmarkColor: const Color(0xFFDC2626),
+                                    side: BorderSide(
+                                      color: isSelected
+                                          ? const Color(0xFFDC2626)
+                                          : const Color(0xFFCBD5E1),
+                                    ),
+                                    avatar: Container(
+                                      width: 14,
+                                      height: 14,
+                                      decoration: BoxDecoration(
+                                        color: _parseColor(hexStr),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                            color: const Color(0xFFCBD5E1)),
+                                      ),
+                                    ),
+                                    label: Text(
+                                      col['name']?.toString() ?? '',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                        color: const Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                      // 6. FINANCE & 7. PDF / ACTIVE
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 5,
+                            child: buildSectionCard(
+                              'Finance',
+                              Icons.account_balance_outlined,
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: buildVehicleField(
+                                      'Downpayment (₹)',
+                                      financeDownpaymentCtrl,
+                                      hint: '0',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: buildVehicleField(
+                                      '24 Months (₹)',
+                                      financeEmi24Ctrl,
+                                      hint: '0',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: buildVehicleField(
+                                      '36 Months (₹)',
+                                      financeEmi36Ctrl,
+                                      hint: '0',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: buildVehicleField(
+                                      '48 Months (₹)',
+                                      financeEmi48Ctrl,
+                                      hint: '0',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            flex: 4,
+                            child: buildSectionCard(
+                              'PDF & Status',
+                              Icons.picture_as_pdf_rounded,
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 12, vertical: 8),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            borderRadius:
+                                                BorderRadius.circular(8),
+                                            border: Border.all(
+                                                color:
+                                                    const Color(0xFFE2E8F0)),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                Icons.picture_as_pdf_rounded,
+                                                size: 18,
+                                                color: (pickedBrochurePdf !=
+                                                            null ||
+                                                        brochureUrlCtrl.text
+                                                            .trim()
+                                                            .isNotEmpty)
+                                                    ? const Color(0xFFDC2626)
+                                                    : const Color(0xFF94A3B8),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: Text(
+                                                  pickedBrochurePdf != null
+                                                      ? pickedBrochurePdf!.name
+                                                      : (brochureUrlCtrl.text
+                                                              .trim()
+                                                              .isNotEmpty
+                                                          ? 'Brochure PDF attached'
+                                                          : 'No PDF selected'),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                      fontSize: 12),
+                                                ),
+                                              ),
+                                              if (pickedBrochurePdf != null ||
+                                                  brochureUrlCtrl.text
+                                                      .trim()
+                                                      .isNotEmpty)
+                                                IconButton(
+                                                  tooltip: 'Remove PDF',
+                                                  icon: const Icon(Icons.close,
+                                                      size: 15,
+                                                      color: Color(0xFF64748B)),
+                                                  padding: EdgeInsets.zero,
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                          minWidth: 24,
+                                                          minHeight: 24),
+                                                  onPressed: () =>
+                                                      setDlgState(() {
+                                                    pickedBrochurePdf = null;
+                                                    brochureUrlCtrl.clear();
+                                                  }),
+                                                ),
+                                              const SizedBox(width: 4),
+                                              OutlinedButton.icon(
+                                                style: OutlinedButton.styleFrom(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 6),
+                                                  side: const BorderSide(
+                                                      color: Color(0xFFCBD5E1)),
+                                                  shape: RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              6)),
+                                                ),
+                                                onPressed: () async {
+                                                  final res = await FilePicker
+                                                      .platform
+                                                      .pickFiles(
+                                                    type: FileType.custom,
+                                                    allowedExtensions: ['pdf'],
+                                                    withData: true,
+                                                  );
+                                                  if (res != null &&
+                                                      res.files.isNotEmpty) {
+                                                    final f = res.files.first;
+                                                    if (!f.name
+                                                        .toLowerCase()
+                                                        .endsWith('.pdf')) {
+                                                      if (context.mounted) {
+                                                        ScaffoldMessenger.of(
+                                                                context)
+                                                            .showSnackBar(
+                                                          const SnackBar(
+                                                              content: Text(
+                                                                  'Only PDF (.pdf) files are allowed.')),
+                                                        );
+                                                      }
+                                                      return;
+                                                    }
+                                                    setDlgState(() =>
+                                                        pickedBrochurePdf = f);
+                                                  }
+                                                },
+                                                icon: const Icon(
+                                                    Icons.upload_file_rounded,
+                                                    size: 14,
+                                                    color: Color(0xFFDC2626)),
+                                                label: Text(
+                                                  (pickedBrochurePdf != null ||
+                                                          brochureUrlCtrl.text
+                                                              .trim()
+                                                              .isNotEmpty)
+                                                      ? 'Replace'
+                                                      : 'Upload PDF',
+                                                  style: const TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: Color(0xFF0F172A)),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                              color: const Color(0xFFE2E8F0)),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Text('Active',
+                                                style: TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: Color(0xFF0F172A))),
+                                            const SizedBox(width: 6),
+                                            Switch(
+                                              value: isVehicleActive,
+                                              activeColor:
+                                                  const Color(0xFF16A34A),
+                                              onChanged: (v) => setDlgState(
+                                                  () => isVehicleActive = v),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: TextField(
+                                          controller: wordmarkUrlCtrl,
+                                          style: const TextStyle(fontSize: 12.5),
+                                          decoration: InputDecoration(
+                                            labelText:
+                                                'Stylized Name Wordmark (PNG / URL)',
+                                            hintText: 'Optional PNG/WebP URL',
+                                            filled: true,
+                                            fillColor: Colors.white,
+                                            isDense: true,
+                                            prefixIcon: const Icon(
+                                                Icons.title_rounded,
+                                                size: 17),
+                                            border: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(8)),
+                                          ),
+                                        ),
+                                      ),
+                                      if (editingItem != null) ...[
+                                        const SizedBox(width: 10),
+                                        OutlinedButton.icon(
+                                          style: OutlinedButton.styleFrom(
+                                            side: const BorderSide(
+                                                color: Color(0xFFDC2626)),
+                                            foregroundColor:
+                                                const Color(0xFFDC2626),
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 12, vertical: 12),
+                                            shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(8)),
+                                          ),
+                                          onPressed: () {
+                                            Navigator.pop(ctx);
+                                            showVehicleMediaManagerDialog(
+                                              context: context,
+                                              dio: ref.read(dioProvider),
+                                              vehicle: editingItem,
+                                              onUpdated: _loadSectionData,
+                                            );
+                                          },
+                                          icon: const Icon(
+                                              Icons.photo_library_outlined,
+                                              size: 16),
+                                          label: const Text(
+                                            'Photos',
+                                            style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                     if (_currentSection == 'model-groups') ...[
                       const Text('Quotation Letterhead',
@@ -2643,6 +2993,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                   ],
                 ),
               ),
+              ),
             ),
             actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
             actions: [
@@ -2675,9 +3026,22 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                   final dio = ref.read(dioProvider);
                   try {
                     if (_currentSection == 'vehicles') {
-                      final onRoad = num.tryParse(priceCtrl.text) ?? 85000;
-                      final exShowroom = num.tryParse(exShowroomCtrl.text) ??
-                          (onRoad * 0.85).round();
+                      num? optNum(TextEditingController c) {
+                        final t = c.text.trim();
+                        return t.isEmpty ? null : num.tryParse(t);
+                      }
+
+                      final exShowroom =
+                          num.tryParse(exShowroomCtrl.text.trim()) ?? 0;
+                      final insuranceVal = optNum(insuranceCtrl);
+                      final rtoIndVal = optNum(rtoIndividualCtrl);
+                      final tcsVal = tcsMode == '1%' ? 1 : null;
+                      final computedOnRoad = exShowroom +
+                          (insuranceVal ?? 0) +
+                          (rtoIndVal ?? 0) +
+                          (tcsVal == 1 ? (exShowroom * 0.01).round() : 0);
+                      final onRoad = num.tryParse(priceCtrl.text.trim()) ??
+                          (computedOnRoad > 0 ? computedOnRoad : 85000);
                       final ccVal = int.tryParse(ccCtrl.text.trim());
                       final bUrl = brochureUrlCtrl.text.trim().isNotEmpty
                           ? brochureUrlCtrl.text.trim()
@@ -2685,21 +3049,47 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                       final wUrl = wordmarkUrlCtrl.text.trim().isNotEmpty
                           ? wordmarkUrlCtrl.text.trim()
                           : null;
+
+                      final commonPayload = <String, dynamic>{
+                        'name': nameCtrl.text.trim(),
+                        'category': vehicleType,
+                        'exShowroomPrice': exShowroom > 0
+                            ? exShowroom
+                            : (onRoad * 0.85).round(),
+                        'onRoadPrice': onRoad,
+                        'tcsPercent': tcsVal,
+                        'insurancePrice': insuranceVal,
+                        'rtoIndividual': rtoIndVal,
+                        'rtoCompany': optNum(rtoCompanyCtrl),
+                        'rtoBhPassing': optNum(rtoBhPassingCtrl),
+                        'accStandard': optNum(accStandardCtrl),
+                        'accOptional': optNum(accOptionalCtrl),
+                        'accExtendedWarranty': optNum(accExtendedWarrantyCtrl),
+                        'accCeramic': optNum(accCeramicCtrl),
+                        'accRsa': optNum(accRsaCtrl),
+                        'accHelmets': optNum(accHelmetsCtrl),
+                        'accHypothecation': optNum(accHypothecationCtrl),
+                        'financeDownpayment': optNum(financeDownpaymentCtrl),
+                        'financeEmi24': optNum(financeEmi24Ctrl),
+                        'financeEmi36': optNum(financeEmi36Ctrl),
+                        'financeEmi48': optNum(financeEmi48Ctrl),
+                        'status': isVehicleActive ? 'Active' : 'Inactive',
+                        if (ccVal != null) 'ccDisplacement': ccVal,
+                        'brochureUrl': bUrl,
+                        'wordmarkImageUrl': wUrl,
+                        'colourIds': selectedColourIds.toList(),
+                      };
+
                       String? savedVehicleId;
                       if (editingItem != null) {
                         savedVehicleId = editingItem['id']?.toString();
                         await dio.put('/vehicles/${editingItem['id']}', data: {
-                          'name': nameCtrl.text.trim(),
-                          'category': vehicleType,
+                          if (codeCtrl.text.trim().isNotEmpty)
+                            'code': codeCtrl.text.trim(),
                           if (selectedModelGroupId != null &&
                               selectedModelGroupId != initialModelGroupId)
                             'modelGroupId': selectedModelGroupId,
-                          'exShowroomPrice': exShowroom,
-                          'onRoadPrice': onRoad,
-                          if (ccVal != null) 'ccDisplacement': ccVal,
-                          'brochureUrl': bUrl,
-                          'wordmarkImageUrl': wUrl,
-                          'colourIds': selectedColourIds.toList(),
+                          ...commonPayload,
                         });
                       } else {
                         String? mgId = selectedModelGroupId;
@@ -2714,15 +3104,8 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                           'code': codeCtrl.text.trim().isEmpty
                               ? 'MOD-${DateTime.now().millisecondsSinceEpoch}'
                               : codeCtrl.text.trim(),
-                          'name': nameCtrl.text.trim(),
-                          'category': vehicleType,
                           'modelGroupId': mgId,
-                          'exShowroomPrice': exShowroom,
-                          'onRoadPrice': onRoad,
-                          if (ccVal != null) 'ccDisplacement': ccVal,
-                          'brochureUrl': bUrl,
-                          'wordmarkImageUrl': wUrl,
-                          'colourIds': selectedColourIds.toList(),
+                          ...commonPayload,
                         });
                         savedVehicleId = createRes.data?['id']?.toString();
                       }
