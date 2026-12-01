@@ -1864,6 +1864,40 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
               ? (screenSize.width * 0.92).clamp(640.0, 1220.0)
               : 440.0;
 
+          InputDecoration uniformVehicleInputDecoration({
+            String? hint,
+            String? suffix,
+            String? label,
+            Widget? prefixIcon,
+          }) {
+            return InputDecoration(
+              labelText: label,
+              hintText: hint,
+              hintStyle:
+                  const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+              suffixText: suffix,
+              prefixIcon: prefixIcon,
+              filled: true,
+              fillColor: Colors.white,
+              isDense: true,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 11, vertical: 11),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide:
+                    const BorderSide(color: Color(0xFFDC2626), width: 1.4),
+              ),
+            );
+          }
+
           Widget buildVehicleField(
             String label,
             TextEditingController ctrl, {
@@ -1878,44 +1912,28 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
               children: [
                 Text(
                   label,
-                  style: TextStyle(
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 11.5,
-                    color: highlightOrange
-                        ? const Color(0xFFC2410C)
-                        : const Color(0xFF334155),
+                    color: Color(0xFF334155),
                   ),
                 ),
-                const SizedBox(height: 4),
-                TextField(
-                  controller: ctrl,
-                  keyboardType: numeric
-                      ? const TextInputType.numberWithOptions(decimal: true)
-                      : TextInputType.text,
-                  onChanged: onChanged,
-                  style: const TextStyle(fontSize: 13),
-                  decoration: InputDecoration(
-                    hintText: hint,
-                    hintStyle: const TextStyle(
-                        fontSize: 12, color: Color(0xFF94A3B8)),
-                    suffixText: suffix,
-                    filled: highlightOrange,
-                    fillColor: highlightOrange
-                        ? const Color(0xFFFFF7ED)
-                        : Colors.white,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 11, vertical: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(
-                        color: highlightOrange
-                            ? const Color(0xFFFB923C)
-                            : const Color(0xFFCBD5E1),
-                      ),
+                const SizedBox(height: 5),
+                SizedBox(
+                  height: 40,
+                  child: TextField(
+                    controller: ctrl,
+                    keyboardType: numeric
+                        ? const TextInputType.numberWithOptions(decimal: true)
+                        : TextInputType.text,
+                    onChanged: onChanged,
+                    style: const TextStyle(
+                        fontSize: 13, color: Color(0xFF0F172A)),
+                    decoration: uniformVehicleInputDecoration(
+                      hint: hint,
+                      suffix: suffix,
                     ),
                   ),
                 ),
@@ -1923,10 +1941,15 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
             );
           }
 
-          Widget buildSectionCard(String title, IconData icon, Widget child) {
+          Widget buildSectionCard(
+            String title,
+            IconData icon,
+            Widget child, {
+            double bottomMargin = 12,
+          }) {
             return Container(
               width: double.infinity,
-              margin: const EdgeInsets.only(bottom: 14),
+              margin: EdgeInsets.only(bottom: bottomMargin),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: const Color(0xFFF8FAFC),
@@ -1935,6 +1958,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.max,
                 children: [
                   Row(
                     children: [
@@ -1950,7 +1974,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   child,
                 ],
               ),
@@ -1980,9 +2004,13 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    editingItem != null
-                        ? 'Edit ${_getSectionTitle()}'
-                        : '${_getAddButtonText()} ${_getSectionTitle()}',
+                    isVehicleDlg
+                        ? (editingItem != null
+                            ? 'Edit Vehicle Model'
+                            : 'Add Vehicle Model')
+                        : (editingItem != null
+                            ? 'Edit ${_getSectionTitle()}'
+                            : '${_getAddButtonText()} ${_getSectionTitle()}'),
                     style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 18,
@@ -2087,44 +2115,41 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                           fontWeight: FontWeight.w600,
                                           fontSize: 11.5,
                                           color: Color(0xFF334155))),
-                                  const SizedBox(height: 4),
-                                  DropdownButtonFormField<String>(
-                                    value: ['MC', 'Scooter', 'BigBike']
-                                            .contains(vehicleType)
-                                        ? vehicleType
-                                        : 'MC',
-                                    items: const [
-                                      DropdownMenuItem(
-                                          value: 'Scooter',
-                                          child: Text('Scooters',
-                                              style: TextStyle(fontSize: 13))),
-                                      DropdownMenuItem(
-                                          value: 'MC',
-                                          child: Text('Motorcycles (MC)',
-                                              style: TextStyle(fontSize: 13))),
-                                      DropdownMenuItem(
-                                          value: 'BigBike',
-                                          child: Text('Big Bike',
-                                              style: TextStyle(fontSize: 13))),
-                                    ],
-                                    onChanged: (val) => setDlgState(() {
-                                      vehicleType = val ?? 'MC';
-                                      if (allModelGroups.isNotEmpty) {
-                                        selectedModelGroupId =
-                                            pickDefaultModelGroupId(
-                                                vehicleType, allModelGroups);
-                                      }
-                                    }),
-                                    decoration: InputDecoration(
-                                      filled: true,
-                                      fillColor: Colors.white,
-                                      isDense: true,
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                              horizontal: 11, vertical: 10),
-                                      border: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(8)),
+                                  const SizedBox(height: 5),
+                                  SizedBox(
+                                    height: 40,
+                                    child: DropdownButtonFormField<String>(
+                                      value: ['MC', 'Scooter', 'BigBike']
+                                              .contains(vehicleType)
+                                          ? vehicleType
+                                          : 'MC',
+                                      items: const [
+                                        DropdownMenuItem(
+                                            value: 'Scooter',
+                                            child: Text('Scooters',
+                                                style:
+                                                    TextStyle(fontSize: 13))),
+                                        DropdownMenuItem(
+                                            value: 'MC',
+                                            child: Text('Motorcycles (MC)',
+                                                style:
+                                                    TextStyle(fontSize: 13))),
+                                        DropdownMenuItem(
+                                            value: 'BigBike',
+                                            child: Text('Big Bike',
+                                                style:
+                                                    TextStyle(fontSize: 13))),
+                                      ],
+                                      onChanged: (val) => setDlgState(() {
+                                        vehicleType = val ?? 'MC';
+                                        if (allModelGroups.isNotEmpty) {
+                                          selectedModelGroupId =
+                                              pickDefaultModelGroupId(
+                                                  vehicleType, allModelGroups);
+                                        }
+                                      }),
+                                      decoration:
+                                          uniformVehicleInputDecoration(),
                                     ),
                                   ),
                                 ],
@@ -2141,37 +2166,31 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                           fontWeight: FontWeight.w600,
                                           fontSize: 11.5,
                                           color: Color(0xFF334155))),
-                                  const SizedBox(height: 4),
-                                  DropdownButtonFormField<String>(
-                                    value: allModelGroups.any((m) =>
-                                            m['id']?.toString() ==
-                                            selectedModelGroupId)
-                                        ? selectedModelGroupId
-                                        : null,
-                                    hint: const Text('Loading...',
-                                        style: TextStyle(fontSize: 12)),
-                                    items: allModelGroups.map((mg) {
-                                      final mgName =
-                                          mg['name']?.toString() ?? 'Wing';
-                                      return DropdownMenuItem<String>(
-                                        value: mg['id']?.toString(),
-                                        child: Text(mgName,
-                                            style:
-                                                const TextStyle(fontSize: 13)),
-                                      );
-                                    }).toList(),
-                                    onChanged: (val) => setDlgState(
-                                        () => selectedModelGroupId = val),
-                                    decoration: InputDecoration(
-                                      filled: true,
-                                      fillColor: Colors.white,
-                                      isDense: true,
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                              horizontal: 11, vertical: 10),
-                                      border: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(8)),
+                                  const SizedBox(height: 5),
+                                  SizedBox(
+                                    height: 40,
+                                    child: DropdownButtonFormField<String>(
+                                      value: allModelGroups.any((m) =>
+                                              m['id']?.toString() ==
+                                              selectedModelGroupId)
+                                          ? selectedModelGroupId
+                                          : null,
+                                      hint: const Text('Loading...',
+                                          style: TextStyle(fontSize: 12)),
+                                      items: allModelGroups.map((mg) {
+                                        final mgName =
+                                            mg['name']?.toString() ?? 'Wing';
+                                        return DropdownMenuItem<String>(
+                                          value: mg['id']?.toString(),
+                                          child: Text(mgName,
+                                              style: const TextStyle(
+                                                  fontSize: 13)),
+                                        );
+                                      }).toList(),
+                                      onChanged: (val) => setDlgState(
+                                          () => selectedModelGroupId = val),
+                                      decoration:
+                                          uniformVehicleInputDecoration(),
                                     ),
                                   ),
                                 ],
@@ -2191,132 +2210,134 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                         ),
                       ),
 
-                      // 2. PRICE & 3. RTO (Side-by-side)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            flex: 4,
-                            child: buildSectionCard(
-                              'Price',
-                              Icons.currency_rupee_rounded,
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: buildVehicleField(
-                                      'Ex-Showroom (₹)',
-                                      exShowroomCtrl,
-                                      hint: 'e.g. 75000',
-                                      onChanged: (_) => recomputeOnRoadIfNeeded(),
+                      // 2. PRICE & 3. RTO (Side-by-side equal height)
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              flex: 4,
+                              child: buildSectionCard(
+                                'Price',
+                                Icons.currency_rupee_rounded,
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: buildVehicleField(
+                                        'Ex-Showroom (₹)',
+                                        exShowroomCtrl,
+                                        hint: 'e.g. 75000',
+                                        onChanged: (_) =>
+                                            recomputeOnRoadIfNeeded(),
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        const Text('TCS',
-                                            style: TextStyle(
-                                                fontWeight: FontWeight.w600,
-                                                fontSize: 11.5,
-                                                color: Color(0xFF334155))),
-                                        const SizedBox(height: 4),
-                                        DropdownButtonFormField<String>(
-                                          value: tcsMode,
-                                          items: const [
-                                            DropdownMenuItem(
-                                                value: 'NA',
-                                                child: Text('NA',
-                                                    style: TextStyle(
-                                                        fontSize: 13))),
-                                            DropdownMenuItem(
-                                                value: '1%',
-                                                child: Text('1%',
-                                                    style: TextStyle(
-                                                        fontSize: 13))),
-                                          ],
-                                          onChanged: (v) => setDlgState(() {
-                                            tcsMode = v ?? 'NA';
-                                            recomputeOnRoadIfNeeded();
-                                          }),
-                                          decoration: InputDecoration(
-                                            filled: true,
-                                            fillColor: Colors.white,
-                                            isDense: true,
-                                            contentPadding:
-                                                const EdgeInsets.symmetric(
-                                                    horizontal: 11,
-                                                    vertical: 10),
-                                            border: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8)),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text('TCS',
+                                              style: TextStyle(
+                                                  fontWeight: FontWeight.w600,
+                                                  fontSize: 11.5,
+                                                  color: Color(0xFF334155))),
+                                          const SizedBox(height: 5),
+                                          SizedBox(
+                                            height: 40,
+                                            child:
+                                                DropdownButtonFormField<String>(
+                                              value: tcsMode,
+                                              items: const [
+                                                DropdownMenuItem(
+                                                    value: 'NA',
+                                                    child: Text('NA',
+                                                        style: TextStyle(
+                                                            fontSize: 13))),
+                                                DropdownMenuItem(
+                                                    value: '1%',
+                                                    child: Text('1%',
+                                                        style: TextStyle(
+                                                            fontSize: 13))),
+                                              ],
+                                              onChanged: (v) => setDlgState(() {
+                                                tcsMode = v ?? 'NA';
+                                                recomputeOnRoadIfNeeded();
+                                              }),
+                                              decoration:
+                                                  uniformVehicleInputDecoration(),
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: buildVehicleField(
-                                      'Insurance (₹)',
-                                      insuranceCtrl,
-                                      hint: 'e.g. 6500',
-                                      onChanged: (_) => recomputeOnRoadIfNeeded(),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: buildVehicleField(
+                                        'Insurance (₹)',
+                                        insuranceCtrl,
+                                        hint: 'e.g. 6500',
+                                        onChanged: (_) =>
+                                            recomputeOnRoadIfNeeded(),
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: buildVehicleField(
-                                      'On-Road (₹ Pune)',
-                                      priceCtrl,
-                                      hint: 'Auto / Manual',
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: buildVehicleField(
+                                        'On-Road (₹ Pune)',
+                                        priceCtrl,
+                                        hint: 'Auto / Manual',
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
+                                bottomMargin: 0,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            flex: 3,
-                            child: buildSectionCard(
-                              'RTO',
-                              Icons.assignment_ind_outlined,
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: buildVehicleField(
-                                      'Individual RTO (₹)',
-                                      rtoIndividualCtrl,
-                                      hint: 'e.g. 12000',
-                                      onChanged: (_) => recomputeOnRoadIfNeeded(),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              flex: 3,
+                              child: buildSectionCard(
+                                'RTO',
+                                Icons.assignment_ind_outlined,
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: buildVehicleField(
+                                        'Individual RTO (₹)',
+                                        rtoIndividualCtrl,
+                                        hint: 'e.g. 12000',
+                                        onChanged: (_) =>
+                                            recomputeOnRoadIfNeeded(),
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: buildVehicleField(
-                                      'RTO Company Name (₹)',
-                                      rtoCompanyCtrl,
-                                      hint: 'e.g. 36000',
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: buildVehicleField(
+                                        'RTO Company Name (₹)',
+                                        rtoCompanyCtrl,
+                                        hint: 'e.g. 36000',
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: buildVehicleField(
-                                      'RTO BH Passing (₹)',
-                                      rtoBhPassingCtrl,
-                                      hint: 'e.g. 4000',
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: buildVehicleField(
+                                        'RTO BH Passing (₹)',
+                                        rtoBhPassingCtrl,
+                                        hint: 'e.g. 4000',
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
+                                bottomMargin: 0,
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      const SizedBox(height: 12),
 
                       // 4. ACCESSORIES
                       buildSectionCard(
@@ -2383,11 +2404,8 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                     'Hypothecation (₹)',
                                     accHypothecationCtrl,
                                     hint: '0',
-                                    highlightOrange: true,
                                   ),
                                 ),
-                                const SizedBox(width: 12),
-                                const Expanded(child: SizedBox()),
                               ],
                             ),
                           ],
@@ -2617,13 +2635,14 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                     borderRadius: BorderRadius.circular(8),
                                     child: Container(
                                       width: double.infinity,
+                                      height: 40,
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 12, vertical: 10),
+                                          horizontal: 12),
                                       decoration: BoxDecoration(
                                         color: Colors.white,
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
-                                            color: const Color(0xFF94A3B8)),
+                                            color: const Color(0xFFCBD5E1)),
                                       ),
                                       child: Row(
                                         children: [
@@ -2688,61 +2707,63 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                           ),
                         ),
 
-                      // 6. FINANCE & 7. PDF / ACTIVE
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            flex: 5,
-                            child: buildSectionCard(
-                              'Finance',
-                              Icons.account_balance_outlined,
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: buildVehicleField(
-                                      'Downpayment (₹)',
-                                      financeDownpaymentCtrl,
-                                      hint: '0',
+                      // 6. FINANCE & 7. PDF / ACTIVE (Equal height)
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: buildSectionCard(
+                                'Finance',
+                                Icons.account_balance_outlined,
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: buildVehicleField(
+                                        'Downpayment (₹)',
+                                        financeDownpaymentCtrl,
+                                        hint: '0',
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: buildVehicleField(
-                                      '24 Months (₹)',
-                                      financeEmi24Ctrl,
-                                      hint: '0',
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: buildVehicleField(
+                                        '24 Months (₹)',
+                                        financeEmi24Ctrl,
+                                        hint: '0',
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: buildVehicleField(
-                                      '36 Months (₹)',
-                                      financeEmi36Ctrl,
-                                      hint: '0',
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: buildVehicleField(
+                                        '36 Months (₹)',
+                                        financeEmi36Ctrl,
+                                        hint: '0',
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: buildVehicleField(
-                                      '48 Months (₹)',
-                                      financeEmi48Ctrl,
-                                      hint: '0',
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: buildVehicleField(
+                                        '48 Months (₹)',
+                                        financeEmi48Ctrl,
+                                        hint: '0',
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
+                                bottomMargin: 0,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            flex: 4,
-                            child: buildSectionCard(
-                              'PDF & Status',
-                              Icons.picture_as_pdf_rounded,
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
+                            const SizedBox(width: 12),
+                            Expanded(
+                              flex: 4,
+                              child: buildSectionCard(
+                                'PDF & Status',
+                                Icons.picture_as_pdf_rounded,
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
                                   Row(
                                     children: [
                                       Expanded(
@@ -2908,22 +2929,21 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                   Row(
                                     children: [
                                       Expanded(
-                                        child: TextField(
-                                          controller: wordmarkUrlCtrl,
-                                          style: const TextStyle(fontSize: 12.5),
-                                          decoration: InputDecoration(
-                                            labelText:
-                                                'Stylized Name Wordmark (PNG / URL)',
-                                            hintText: 'Optional PNG/WebP URL',
-                                            filled: true,
-                                            fillColor: Colors.white,
-                                            isDense: true,
-                                            prefixIcon: const Icon(
-                                                Icons.title_rounded,
-                                                size: 17),
-                                            border: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8)),
+                                        child: SizedBox(
+                                          height: 40,
+                                          child: TextField(
+                                            controller: wordmarkUrlCtrl,
+                                            style: const TextStyle(
+                                                fontSize: 12.5,
+                                                color: Color(0xFF0F172A)),
+                                            decoration:
+                                                uniformVehicleInputDecoration(
+                                              hint:
+                                                  'Stylized Name Wordmark (PNG / URL)',
+                                              prefixIcon: const Icon(
+                                                  Icons.title_rounded,
+                                                  size: 16),
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -2965,9 +2985,11 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                   ),
                                 ],
                               ),
+                              bottomMargin: 0,
                             ),
                           ),
                         ],
+                        ),
                       ),
                     ],
                     if (_currentSection == 'model-groups') ...[

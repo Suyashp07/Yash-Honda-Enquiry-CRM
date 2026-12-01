@@ -109,7 +109,10 @@ export async function generateQuotationPdfBuffer(
       .fillColor('#334155')
       .fontSize(9)
       .font('Helvetica-Bold')
-      .text(`Date: ${quoteDate}`, 410, 56, { width: 130, align: 'right' });
+      .text(`Quote No: ${quotation?.quoteNumber || 'DRAFT'}`, 380, 48, { width: 160, align: 'right' })
+      .font('Helvetica')
+      .text(`Date: ${quoteDate}`, 380, 64, { width: 160, align: 'right' })
+      .text(`GSTIN: ${settings?.gstNumber || 'Not configured'}`, 380, 80, { width: 160, align: 'right' });
 
     // Customer & Vehicle Details
     let y = 140;
@@ -271,7 +274,19 @@ export async function generateQuotationPdfBuffer(
           // Ignore invalid QR image bytes
         }
       }
+      y += 108;
     }
+
+    doc
+      .fillColor('#94A3B8')
+      .fontSize(7.5)
+      .font('Helvetica')
+      .text(
+        'Prices indicative and subject to change. Insurance as applicable. Delivery subject to availability. Exchange value declared by customer and recorded for reference only. E&OE.',
+        40,
+        y,
+        { width: 515 },
+      );
 
     doc.end();
   });

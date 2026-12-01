@@ -43,6 +43,7 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
   String _filterType = 'All';
   String _filterPurchaseMode = 'All';
   String _filterBranchName = 'All';
+  Map<String, dynamic>? _companySettings;
 
   final TextEditingController _searchCtrl = TextEditingController();
   final ScrollController _verticalScrollCtrl = ScrollController();
@@ -52,6 +53,7 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
     'All',
     'Open',
     'Booked',
+    'Invoiced',
     'Closed',
   ];
 
@@ -161,6 +163,8 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
         if (status != 'ACTIVE') return false;
       } else if (_activeTab == 'Booked') {
         if (status != 'CUSTOMER_BOUGHT' && status != 'RESOLVED') return false;
+      } else if (_activeTab == 'Invoiced') {
+        if (status != 'INVOICED') return false;
       } else if (_activeTab == 'Closed') {
         if (status != 'CLOSED') return false;
       }
@@ -416,6 +420,8 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
       case 'CUSTOMER_BOUGHT':
       case 'RESOLVED':
         return 'Booked';
+      case 'INVOICED':
+        return 'Invoiced';
       case 'CLOSED':
         return 'Closed';
       case 'OTHER_DEALER':
@@ -430,6 +436,8 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
     switch (display) {
       case 'Booked':
         return 'CUSTOMER_BOUGHT';
+      case 'Invoiced':
+        return 'INVOICED';
       case 'Closed':
         return 'CLOSED';
       case 'Other Dealer':
@@ -647,149 +655,540 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
 
   void _showQuotationModal(
       Map<String, dynamic> enquiry, Map<String, dynamic> quote) {
-    final quoteNumber = quote['quoteNumber'] ?? 'QUOTE';
-    final vehicle = quote['vehicle'] ?? {};
-    final vName = vehicle['name'] ?? 'Honda Vehicle';
-    final colour = quote['colourName'] ?? '-';
-    final customer = enquiry['customer'] ?? {};
-    final grandTotal = CurrencyFormatter.format(quote['grandTotal']);
+    final quoteNumber = (quote['quoteNumber'] ?? 'QUOTE').toString();
+    final vehicle = (quote['vehicle'] as Map?) ?? {};
+    final vName = (vehicle['name'] ?? 'Honda Vehicle').toString();
+    final colour = (quote['colourName'] ?? '-').toString();
+    final customer = (enquiry['customer'] as Map?) ?? {};
+    final grandTotalNum = double.tryParse(
+            (quote['grandTotal'] ?? 0).toString()) ??
+        0.0;
+    final grandTotal = CurrencyFormatter.format(grandTotalNum);
     final items = (quote['items'] as List?) ?? [];
     final accessories = (quote['accessories'] as List?) ?? [];
+    final purchaseMode = (enquiry['purchaseMode'] ?? 'Cash').toString();
 
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final mgName = (vehicle['modelGroup']?['name'] ?? '').toString().toLowerCase();
+    final catName = (vehicle['category'] ?? '').toString().toLowerCase();
+    final isBigWing = mgName.contains('big') ||
+        catName.contains('big') ||
+        quoteNumber.startsWith('BW');
+    final accentColor =
+        isBigWing ? const Color(0xFFD97706) : const Color(0xFFCC0000);
+
+    final hasExchange =
+        (enquiry['exchange'] != null &&
+            enquiry['exchange'].toString().toLowerCase() != 'no') ||
+        (enquiry['exchangeModel']?.toString().isNotEmpty ?? false) ||
+        enquiry['exchangeExpectedPrice'] != null ||
+        enquiry['exchangeOfferedPrice'] != null;
+
+    bool settingsRequested = _companySettings != null;
+
+    Widget buildMetaCell(String label, String value) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label,
+              style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B))),
+          const SizedBox(height: 1),
+          Text(
+            value,
+            style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF0F172A)),
+          ),
+        ],
+      );
+    }
+
+    Widget buildBankRow(String label, String value) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 1.5),
+        child: Row(
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Quotation #$quoteNumber',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w800, fontSize: 17)),
-                Text(
-                    '${customer['name'] ?? ''} • ${MaskUtil.maskMobile(customer['mobile']?.toString())}',
-                    style: const TextStyle(
-                        fontSize: 12, color: Color(0xFF64748B))),
-              ],
+            SizedBox(
+              width: 56,
+              child: Text(label,
+                  style: const TextStyle(
+                      fontSize: 10.5, color: Color(0xFF64748B))),
             ),
-            IconButton(
-              icon: const Icon(Icons.close, size: 20),
-              onPressed: () => Navigator.pop(ctx),
+            Expanded(
+              child: Text(
+                value,
+                style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F172A)),
+              ),
             ),
           ],
         ),
-        content: SizedBox(
-          width: 500,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(vName,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w700, fontSize: 15)),
-                          const SizedBox(height: 2),
-                          Text('Colour: $colour',
-                              style: const TextStyle(
-                                  fontSize: 12, color: Color(0xFF64748B))),
-                        ],
-                      ),
-                      Text(grandTotal,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 18,
-                              color: Color(0xFFDC2626))),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const Text('Price Breakdown',
-                    style:
-                        TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                const SizedBox(height: 8),
-                if (quote['exShowroom'] != null)
-                  _buildPriceRow('Ex-Showroom Price',
-                      CurrencyFormatter.format(quote['exShowroom'])),
-                if (quote['roadTax'] != null)
-                  _buildPriceRow('RTO / Road Tax',
-                      CurrencyFormatter.format(quote['roadTax'])),
-                if (quote['insurance'] != null)
-                  _buildPriceRow('Comprehensive Insurance',
-                      CurrencyFormatter.format(quote['insurance'])),
-                ...items.map((it) => _buildPriceRow(it['label'] ?? 'Charge',
-                    CurrencyFormatter.format(it['amount']))),
-                if (accessories.isNotEmpty) ...[
-                  const Divider(height: 16),
-                  const Text('Accessories Included',
-                      style:
-                          TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                  const SizedBox(height: 6),
-                  ...accessories.map((acc) => _buildPriceRow(
-                        acc['accessory']?['name'] ?? acc['name'] ?? 'Accessory',
-                        CurrencyFormatter.format(acc['amount']),
-                      )),
-                ],
-                const Divider(height: 20),
-                _buildPriceRow('Grand Total Quotation', grandTotal,
-                    isBold: true, color: const Color(0xFFDC2626)),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          OutlinedButton.icon(
-            onPressed: () async {
-              final idOrNum =
-                  quoteNumber.isNotEmpty ? quoteNumber : (quote['id'] ?? '');
-              if (idOrNum.toString().isNotEmpty) {
-                final uri = Uri.parse(
-                    '${ApiConstants.baseUrl}/quotations/$idOrNum/print');
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              }
-            },
-            icon: const Icon(Icons.print_outlined, size: 16),
-            label: const Text('Print Quotation'),
-          ),
-          OutlinedButton.icon(
-            onPressed: () async {
-              final mobile = (customer['mobile'] ?? '')
-                  .toString()
-                  .replaceAll(RegExp(r'[^0-9]'), '');
-              final text = Uri.encodeComponent(
-                'Namaste ${customer['name'] ?? ''}, here is your quotation for $vName ($colour):\n'
-                'Quote No: $quoteNumber\nGrand Total: $grandTotal\nYash Honda Pune.',
-              );
-              await launchUrl(Uri.parse('https://wa.me/91$mobile?text=$text'),
-                  mode: LaunchMode.externalApplication);
-            },
-            icon: const Icon(Icons.chat_outlined,
-                size: 16, color: Color(0xFF16A34A)),
-            label: const Text('WhatsApp',
-                style: TextStyle(color: Color(0xFF16A34A))),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFDC2626),
-                foregroundColor: Colors.white),
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
+      );
+    }
+
+    Widget buildMiniBox(String label, String value) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label,
+              style: const TextStyle(fontSize: 9, color: Color(0xFF64748B))),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF0F172A)),
           ),
         ],
+      );
+    }
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) {
+          if (!settingsRequested) {
+            settingsRequested = true;
+            ref.read(dioProvider).get('/settings').then((res) {
+              if (res.data is Map && mounted) {
+                setState(() {
+                  _companySettings = Map<String, dynamic>.from(res.data as Map);
+                });
+                if (context.mounted) {
+                  setModalState(() {});
+                }
+              }
+            }).catchError((_) {});
+          }
+
+          final s = _companySettings ?? {};
+          final branchAddress =
+              (enquiry['branch']?['address'] ?? s['address'] ?? 'Pune, Maharashtra')
+                  .toString();
+          final gstin = (s['gstNumber'] ?? '').toString().trim().isNotEmpty
+              ? s['gstNumber'].toString()
+              : 'Not configured';
+          final bankName = (s['bankName'] ?? '-').toString();
+          final accountNo = (s['accountNumber'] ?? '-').toString();
+          final ifsc = (s['ifsc'] ?? '-').toString();
+          final upiId = (s['upiId'] ?? '-').toString();
+          final upiQrUrl = (s['upiQrUrl'] ?? '').toString().trim();
+          final qrSrc = upiQrUrl.isNotEmpty
+              ? upiQrUrl
+              : (upiId != '-' && upiId.isNotEmpty
+                  ? 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${Uri.encodeComponent('upi://pay?pa=$upiId&pn=Yash%20Honda&am=$grandTotalNum')}'
+                  : '');
+
+          return AlertDialog(
+            backgroundColor: const Color(0xFFF8FAFC),
+            surfaceTintColor: Colors.transparent,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            contentPadding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            title: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Quotation #$quoteNumber',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                        color: Color(0xFF0F172A))),
+                IconButton(
+                  icon: const Icon(Icons.close, size: 20),
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+              ],
+            ),
+            content: SizedBox(
+              width: 620,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.74,
+                ),
+                child: SingleChildScrollView(
+                  child: Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Official Yash Honda Header
+                        Container(
+                          padding: isBigWing
+                              ? const EdgeInsets.all(14)
+                              : EdgeInsets.zero,
+                          decoration: isBigWing
+                              ? BoxDecoration(
+                                  color: const Color(0xFF0B0D12),
+                                  borderRadius: BorderRadius.circular(6),
+                                )
+                              : null,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      (s['companyName'] ?? 'Yash Honda')
+                                          .toString(),
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w900,
+                                        color: isBigWing
+                                            ? const Color(0xFFFDE68A)
+                                            : const Color(0xFFCC0000),
+                                        letterSpacing: -0.5,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      branchAddress,
+                                      style: TextStyle(
+                                          fontSize: 9.5,
+                                          color: isBigWing
+                                              ? const Color(0xFFCBD5E1)
+                                              : const Color(0xFF64748B)),
+                                    ),
+                                    Text(
+                                      'GSTIN: $gstin',
+                                      style: TextStyle(
+                                          fontSize: 9.5,
+                                          color: isBigWing
+                                              ? const Color(0xFFCBD5E1)
+                                              : const Color(0xFF64748B)),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      isBigWing
+                                          ? 'Authorised BigWing Dealer · Pune'
+                                          : 'Authorised Dealer · Pune',
+                                      style: TextStyle(
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: isBigWing
+                                              ? const Color(0xFFF59E0B)
+                                              : const Color(0xFFCC0000)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Image.network(
+                                'https://edge.sitecorecloud.io/hondamotorc388f-hmsi8ece-prodb777-e813/media/Project/HONDA2WI/logo/honda-new-redwing-logo.png',
+                                height: 38,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                    Icons.two_wheeler,
+                                    color: Color(0xFFCC0000),
+                                    size: 30),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Divider(height: 20, color: Color(0xFFE2E8F0)),
+
+                        // Metadata Grid
+                        Row(
+                          children: [
+                            Expanded(
+                                child: buildMetaCell('Quote No.', quoteNumber)),
+                            Expanded(
+                                child: buildMetaCell(
+                                    'Date',
+                                    DateFormatter.formatDate(
+                                        quote['createdAt'] ??
+                                            enquiry['createdAt']))),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                                child: buildMetaCell(
+                                    'Customer',
+                                    (customer['name'] ?? '-')
+                                        .toString()
+                                        .toUpperCase())),
+                            Expanded(
+                                child: buildMetaCell(
+                                    'Mobile',
+                                    MaskUtil.maskMobile(
+                                        customer['mobile']?.toString()))),
+                          ],
+                        ),
+                        const Divider(height: 20, color: Color(0xFFE2E8F0)),
+
+                        // Model, Colour & Mode
+                        Row(
+                          children: [
+                            Text(
+                              vName,
+                              style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF0F172A)),
+                            ),
+                            const SizedBox(width: 8),
+                            Text('Color: $colour',
+                                style: const TextStyle(
+                                    fontSize: 10.5, color: Color(0xFF64748B))),
+                            const SizedBox(width: 8),
+                            Text('Mode: $purchaseMode',
+                                style: const TextStyle(
+                                    fontSize: 10.5, color: Color(0xFF64748B))),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+
+                        // Non-duplicated Price Breakdown
+                        if (items.isNotEmpty)
+                          ...items.map((it) => _buildPriceRow(
+                              (it['label'] ?? 'Charge').toString(),
+                              CurrencyFormatter.format(it['amount'])))
+                        else ...[
+                          if (quote['exShowroom'] != null)
+                            _buildPriceRow('Ex-showroom',
+                                CurrencyFormatter.format(quote['exShowroom'])),
+                          if (quote['roadTax'] != null)
+                            _buildPriceRow('Road Tax',
+                                CurrencyFormatter.format(quote['roadTax'])),
+                          if (quote['insurance'] != null)
+                            _buildPriceRow('Insurance',
+                                CurrencyFormatter.format(quote['insurance'])),
+                        ],
+                        if (accessories.isNotEmpty) ...[
+                          const Divider(height: 14, color: Color(0xFFF1F5F9)),
+                          ...accessories.map((acc) => _buildPriceRow(
+                                (acc['accessory']?['name'] ??
+                                        acc['name'] ??
+                                        'Accessory')
+                                    .toString(),
+                                CurrencyFormatter.format(acc['amount']),
+                              )),
+                        ],
+                        const Divider(height: 20, color: Color(0xFFE2E8F0)),
+
+                        // Grand Total
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Grand Total',
+                              style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: accentColor),
+                            ),
+                            Text(
+                              grandTotal,
+                              style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w900,
+                                  color: accentColor),
+                            ),
+                          ],
+                        ),
+
+                        // Exchange Details Box
+                        if (hasExchange) ...[
+                          const Divider(height: 20, color: Color(0xFFE2E8F0)),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFFBEB),
+                              borderRadius: BorderRadius.circular(6),
+                              border:
+                                  Border.all(color: const Color(0xFFFDE68A)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Vehicle Exchange Details',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF92400E),
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: buildMiniBox(
+                                        'Old Vehicle',
+                                        (enquiry['exchangeModel'] ?? '-')
+                                            .toString(),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: buildMiniBox(
+                                        'Year / Kms',
+                                        '${enquiry['exchangeYear'] ?? '-'} · ${enquiry['exchangeKms'] ?? '-'} km',
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: buildMiniBox(
+                                        'Expected ₹',
+                                        enquiry['exchangeExpectedPrice'] != null
+                                            ? CurrencyFormatter.format(
+                                                enquiry['exchangeExpectedPrice'])
+                                            : '-',
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: buildMiniBox(
+                                        'Offered ₹',
+                                        enquiry['exchangeOfferedPrice'] != null
+                                            ? CurrencyFormatter.format(
+                                                enquiry['exchangeOfferedPrice'])
+                                            : '-',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        const Divider(height: 20, color: Color(0xFFE2E8F0)),
+
+                        // Payment & QR
+                        const Text(
+                          'Payment',
+                          style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF1E293B)),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  buildBankRow('Bank', bankName),
+                                  buildBankRow('Account', accountNo),
+                                  buildBankRow('IFSC', ifsc),
+                                  buildBankRow('UPI', upiId),
+                                ],
+                              ),
+                            ),
+                            if (qrSrc.isNotEmpty)
+                              Container(
+                                width: 58,
+                                height: 58,
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(
+                                      color: const Color(0xFFCBD5E1)),
+                                ),
+                                child: qrSrc.startsWith('data:image/')
+                                    ? Image.memory(
+                                        base64Decode(qrSrc.split(',').last),
+                                        fit: BoxFit.contain,
+                                        errorBuilder: (_, __, ___) =>
+                                            const Icon(Icons.qr_code_2_rounded,
+                                                size: 32),
+                                      )
+                                    : Image.network(
+                                        qrSrc,
+                                        fit: BoxFit.contain,
+                                        errorBuilder: (_, __, ___) =>
+                                            const Icon(Icons.qr_code_2_rounded,
+                                                size: 32),
+                                      ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Prices indicative and subject to change. Insurance as applicable. Delivery subject to availability. Exchange value declared by customer and recorded for reference only. E&OE.',
+                          style: TextStyle(
+                              fontSize: 8.5, color: Color(0xFF94A3B8)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            actions: [
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final qId = quote['id']?.toString() ?? '';
+                  if (qId.isNotEmpty) {
+                    try {
+                      final res = await ref
+                          .read(dioProvider)
+                          .get('/quotations/$qId/signed-print-url');
+                      final relUrl = res.data?['url']?.toString() ?? '';
+                      if (relUrl.isNotEmpty) {
+                        final root = ApiConstants.baseUrl
+                            .replaceFirst(RegExp(r'/api/?$'), '');
+                        await launchUrl(Uri.parse('$root$relUrl'),
+                            mode: LaunchMode.externalApplication);
+                        return;
+                      }
+                    } catch (_) {}
+                  }
+                  final idOrNum =
+                      quoteNumber.isNotEmpty ? quoteNumber : qId;
+                  if (idOrNum.isNotEmpty) {
+                    await launchUrl(
+                        Uri.parse(
+                            '${ApiConstants.baseUrl}/quotations/$idOrNum/print'),
+                        mode: LaunchMode.externalApplication);
+                  }
+                },
+                icon: const Icon(Icons.print_outlined, size: 16),
+                label: const Text('Print / PDF'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final mobile = (customer['mobile'] ?? '')
+                      .toString()
+                      .replaceAll(RegExp(r'[^0-9]'), '');
+                  final exchLine = hasExchange
+                      ? '\nExchange: ${enquiry['exchangeModel'] ?? '-'} (Expected: ₹${enquiry['exchangeExpectedPrice'] ?? '-'}, Offered: ₹${enquiry['exchangeOfferedPrice'] ?? '-'})'
+                      : '';
+                  final text = Uri.encodeComponent(
+                    'Namaste ${customer['name'] ?? ''}, here is your official quotation for $vName ($colour):\n'
+                    'Quote No: $quoteNumber\nGrand Total: $grandTotal$exchLine\nYash Honda Pune.',
+                  );
+                  await launchUrl(
+                      Uri.parse('https://wa.me/91$mobile?text=$text'),
+                      mode: LaunchMode.externalApplication);
+                },
+                icon: const Icon(Icons.chat_outlined,
+                    size: 16, color: Color(0xFF16A34A)),
+                label: const Text('WhatsApp',
+                    style: TextStyle(color: Color(0xFF16A34A))),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFDC2626),
+                    foregroundColor: Colors.white),
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Close'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1294,6 +1693,11 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
         fg = const Color(0xFF059669);
         dot = const Color(0xFF059669);
         break;
+      case 'Invoiced':
+        bg = const Color(0xFFF5F3FF);
+        fg = const Color(0xFF7C3AED);
+        dot = const Color(0xFF7C3AED);
+        break;
       case 'Closed':
         bg = const Color(0xFFFEF2F2);
         fg = const Color(0xFFDC2626);
@@ -1337,29 +1741,46 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
   Widget _buildStatusDropdown(Map<String, dynamic> enquiry) {
     final curStatus = _mapStatusToDisplay(enquiry['status'] ?? 'ACTIVE');
 
+    final Color bg;
+    final Color border;
+    final Color fg;
+    switch (curStatus) {
+      case 'Booked':
+        bg = const Color(0xFFECFDF5);
+        border = const Color(0xFFA7F3D0);
+        fg = const Color(0xFF059669);
+        break;
+      case 'Invoiced':
+        bg = const Color(0xFFF5F3FF);
+        border = const Color(0xFFDDD6FE);
+        fg = const Color(0xFF7C3AED);
+        break;
+      case 'Closed':
+        bg = const Color(0xFFFEF2F2);
+        border = const Color(0xFFFECACA);
+        fg = const Color(0xFFDC2626);
+        break;
+      case 'Other Dealer':
+        bg = const Color(0xFFF1F5F9);
+        border = const Color(0xFFE2E8F0);
+        fg = const Color(0xFF64748B);
+        break;
+      case 'Open':
+      default:
+        bg = const Color(0xFFEFF6FF);
+        border = const Color(0xFFBFDBFE);
+        fg = const Color(0xFF2563EB);
+    }
+
     return PopupMenuButton<String>(
       tooltip: 'Change Status',
       onSelected: (val) => _updateStatus(enquiry['id'], val),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: curStatus == 'Booked'
-              ? const Color(0xFFECFDF5)
-              : (curStatus == 'Closed'
-                  ? const Color(0xFFFEF2F2)
-                  : (curStatus == 'Other Dealer'
-                      ? const Color(0xFFF1F5F9)
-                      : const Color(0xFFEFF6FF))),
+          color: bg,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: curStatus == 'Booked'
-                ? const Color(0xFFA7F3D0)
-                : (curStatus == 'Closed'
-                    ? const Color(0xFFFECACA)
-                    : (curStatus == 'Other Dealer'
-                        ? const Color(0xFFE2E8F0)
-                        : const Color(0xFFBFDBFE))),
-          ),
+          border: Border.all(color: border),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1369,13 +1790,7 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
               height: 5,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: curStatus == 'Booked'
-                    ? const Color(0xFF059669)
-                    : (curStatus == 'Closed'
-                        ? const Color(0xFFDC2626)
-                        : (curStatus == 'Other Dealer'
-                            ? const Color(0xFF64748B)
-                            : const Color(0xFF2563EB))),
+                color: fg,
               ),
             ),
             const SizedBox(width: 4),
@@ -1384,26 +1799,14 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: curStatus == 'Booked'
-                    ? const Color(0xFF059669)
-                    : (curStatus == 'Closed'
-                        ? const Color(0xFFDC2626)
-                        : (curStatus == 'Other Dealer'
-                            ? const Color(0xFF64748B)
-                            : const Color(0xFF2563EB))),
+                color: fg,
               ),
             ),
             const SizedBox(width: 2),
             Icon(
               Icons.keyboard_arrow_down,
               size: 14,
-              color: curStatus == 'Booked'
-                  ? const Color(0xFF059669)
-                  : (curStatus == 'Closed'
-                      ? const Color(0xFFDC2626)
-                      : (curStatus == 'Other Dealer'
-                          ? const Color(0xFF64748B)
-                          : const Color(0xFF2563EB))),
+              color: fg,
             ),
           ],
         ),
@@ -1411,6 +1814,7 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
       itemBuilder: (context) => [
         _buildPopupItem('Open', const Color(0xFF2563EB)),
         _buildPopupItem('Booked', const Color(0xFF059669)),
+        _buildPopupItem('Invoiced', const Color(0xFF7C3AED)),
         _buildPopupItem('Closed', const Color(0xFFDC2626)),
         _buildPopupItem('Other Dealer', const Color(0xFF64748B)),
       ],
@@ -2507,6 +2911,20 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                                     _showScheduleFollowUp(e),
                                               ),
 
+                                              // Edit icon
+                                              IconButton(
+                                                icon: const Icon(
+                                                    Icons.edit_outlined,
+                                                    size: 15,
+                                                    color: Color(0xFF475569)),
+                                                tooltip: 'Edit Enquiry',
+                                                splashRadius: 14,
+                                                visualDensity:
+                                                    VisualDensity.compact,
+                                                onPressed: () =>
+                                                    _showEditEnquiryDialog(e),
+                                              ),
+
                                               // Delete icon
                                               IconButton(
                                                 icon: const Icon(
@@ -2538,6 +2956,661 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Future<void> _showEditEnquiryDialog(Map<String, dynamic> enquiry) async {
+    final customer = (enquiry['customer'] as Map?) ?? {};
+    final nameCtrl =
+        TextEditingController(text: customer['name']?.toString() ?? '');
+    final mobileCtrl =
+        TextEditingController(text: customer['mobile']?.toString() ?? '');
+    final emailCtrl =
+        TextEditingController(text: customer['email']?.toString() ?? '');
+    final remarksCtrl =
+        TextEditingController(text: enquiry['remarks']?.toString() ?? '');
+
+    final exchModelCtrl = TextEditingController(
+        text: enquiry['exchangeModel']?.toString() ?? '');
+    final exchYearCtrl =
+        TextEditingController(text: enquiry['exchangeYear']?.toString() ?? '');
+    final exchKmsCtrl =
+        TextEditingController(text: enquiry['exchangeKms']?.toString() ?? '');
+    final exchExpectedCtrl = TextEditingController(
+        text: enquiry['exchangeExpectedPrice']?.toString() ?? '');
+    final exchOfferedCtrl = TextEditingController(
+        text: enquiry['exchangeOfferedPrice']?.toString() ?? '');
+
+    String enquiryType = enquiry['enquiryType']?.toString() ?? 'Walk-in';
+    if (!['Walk-in', 'Tele', 'Online'].contains(enquiryType)) {
+      enquiryType = 'Walk-in';
+    }
+    String purchaseMode = enquiry['purchaseMode']?.toString() ?? 'Cash';
+    if (!['Cash', 'Finance'].contains(purchaseMode)) {
+      purchaseMode = 'Cash';
+    }
+    String exchange = enquiry['exchange']?.toString() ?? 'No';
+    if (!['No', 'Yes', 'Yes & Print'].contains(exchange)) {
+      exchange = 'No';
+    }
+    String buyingWhen = enquiry['buyingWhen']?.toString() ?? 'Within 7 Days';
+    final buyingOptions = [
+      'Immediate',
+      'Within 3 Days',
+      'Within 7 Days',
+      'Within 15 Days',
+      'This Month',
+      'Next Month',
+    ];
+    if (!buyingOptions.contains(buyingWhen)) {
+      buyingOptions.insert(0, buyingWhen);
+    }
+    String status = enquiry['status']?.toString() ?? 'ACTIVE';
+    String? selectedSourceId = enquiry['leadSourceId']?.toString();
+    String? selectedFinancierId = enquiry['financierId']?.toString();
+    String? selectedRepId = enquiry['assignedToId']?.toString();
+
+    List<Map<String, dynamic>> leadSources = [];
+    List<Map<String, dynamic>> financiers = [];
+    List<Map<String, dynamic>> salesReps = [];
+    bool mastersLoaded = false;
+    bool isSaving = false;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDlgState) {
+          if (!mastersLoaded) {
+            mastersLoaded = true;
+            final dio = ref.read(dioProvider);
+            Future.wait([
+              dio.get('/vehicles/lead-sources').catchError((_) => Response(
+                  requestOptions: RequestOptions(path: ''), data: [])),
+              dio.get('/vehicles/financiers').catchError((_) => Response(
+                  requestOptions: RequestOptions(path: ''), data: [])),
+              dio.get('/users').catchError((_) => Response(
+                  requestOptions: RequestOptions(path: ''), data: [])),
+            ]).then((results) {
+              if (!context.mounted) return;
+              setDlgState(() {
+                if (results[0].data is List) {
+                  leadSources = (results[0].data as List)
+                      .map((e) => Map<String, dynamic>.from(e as Map))
+                      .toList();
+                }
+                if (results[1].data is List) {
+                  financiers = (results[1].data as List)
+                      .map((e) => Map<String, dynamic>.from(e as Map))
+                      .toList();
+                }
+                if (results[2].data is List) {
+                  salesReps = (results[2].data as List)
+                      .map((e) => Map<String, dynamic>.from(e as Map))
+                      .toList();
+                }
+              });
+            });
+          }
+
+          InputDecoration fieldDeco(String? hint) => InputDecoration(
+                hintText: hint,
+                hintStyle:
+                    const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                filled: true,
+                fillColor: Colors.white,
+                isDense: true,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide:
+                      const BorderSide(color: Color(0xFFDC2626), width: 1.4),
+                ),
+              );
+
+          Widget buildField(String label, TextEditingController ctrl,
+              {String? hint, TextInputType type = TextInputType.text}) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label,
+                    style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF334155))),
+                const SizedBox(height: 4),
+                SizedBox(
+                  height: 40,
+                  child: TextField(
+                    controller: ctrl,
+                    keyboardType: type,
+                    style: const TextStyle(fontSize: 13),
+                    decoration: fieldDeco(hint),
+                  ),
+                ),
+              ],
+            );
+          }
+
+          return AlertDialog(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            title: Row(
+              children: [
+                const Icon(Icons.edit_outlined,
+                    size: 20, color: Color(0xFFDC2626)),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text('Edit Enquiry',
+                      style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F172A))),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close,
+                      size: 20, color: Color(0xFF64748B)),
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+              ],
+            ),
+            content: SizedBox(
+              width: 780,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.74,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Customer Details
+                      Row(
+                        children: [
+                          Expanded(
+                              child: buildField('Customer Name *', nameCtrl)),
+                          const SizedBox(width: 12),
+                          Expanded(
+                              child: buildField('Mobile *', mobileCtrl,
+                                  type: TextInputType.phone)),
+                          const SizedBox(width: 12),
+                          Expanded(
+                              child: buildField('Email', emailCtrl,
+                                  hint: 'Optional',
+                                  type: TextInputType.emailAddress)),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Enquiry Classification
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Enquiry Type',
+                                    style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF334155))),
+                                const SizedBox(height: 4),
+                                SizedBox(
+                                  height: 40,
+                                  child: DropdownButtonFormField<String>(
+                                    value: enquiryType,
+                                    items: const [
+                                      DropdownMenuItem(
+                                          value: 'Walk-in',
+                                          child: Text('Walk-in',
+                                              style: TextStyle(fontSize: 13))),
+                                      DropdownMenuItem(
+                                          value: 'Tele',
+                                          child: Text('Tele',
+                                              style: TextStyle(fontSize: 13))),
+                                      DropdownMenuItem(
+                                          value: 'Online',
+                                          child: Text('Online',
+                                              style: TextStyle(fontSize: 13))),
+                                    ],
+                                    onChanged: (v) => setDlgState(
+                                        () => enquiryType = v ?? 'Walk-in'),
+                                    decoration: fieldDeco(null),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Buying When',
+                                    style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF334155))),
+                                const SizedBox(height: 4),
+                                SizedBox(
+                                  height: 40,
+                                  child: DropdownButtonFormField<String>(
+                                    value: buyingWhen,
+                                    items: buyingOptions
+                                        .map((b) => DropdownMenuItem(
+                                            value: b,
+                                            child: Text(b,
+                                                style: const TextStyle(
+                                                    fontSize: 13))))
+                                        .toList(),
+                                    onChanged: (v) => setDlgState(
+                                        () => buyingWhen = v ?? buyingWhen),
+                                    decoration: fieldDeco(null),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Status',
+                                    style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF334155))),
+                                const SizedBox(height: 4),
+                                SizedBox(
+                                  height: 40,
+                                  child: DropdownButtonFormField<String>(
+                                    value: [
+                                      'ACTIVE',
+                                      'CUSTOMER_BOUGHT',
+                                      'INVOICED',
+                                      'RESOLVED',
+                                      'CLOSED'
+                                    ].contains(status)
+                                        ? status
+                                        : 'ACTIVE',
+                                    items: const [
+                                      DropdownMenuItem(
+                                          value: 'ACTIVE',
+                                          child: Text('Open',
+                                              style: TextStyle(fontSize: 13))),
+                                      DropdownMenuItem(
+                                          value: 'CUSTOMER_BOUGHT',
+                                          child: Text('Booked',
+                                              style: TextStyle(fontSize: 13))),
+                                      DropdownMenuItem(
+                                          value: 'INVOICED',
+                                          child: Text('Invoiced',
+                                              style: TextStyle(fontSize: 13))),
+                                      DropdownMenuItem(
+                                          value: 'RESOLVED',
+                                          child: Text('Resolved',
+                                              style: TextStyle(fontSize: 13))),
+                                      DropdownMenuItem(
+                                          value: 'CLOSED',
+                                          child: Text('Closed',
+                                              style: TextStyle(fontSize: 13))),
+                                    ],
+                                    onChanged: (v) => setDlgState(
+                                        () => status = v ?? 'ACTIVE'),
+                                    decoration: fieldDeco(null),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Source, Sales Exec, Payment Mode, Financier
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Lead Source',
+                                    style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF334155))),
+                                const SizedBox(height: 4),
+                                SizedBox(
+                                  height: 40,
+                                  child: DropdownButtonFormField<String>(
+                                    value: leadSources.any((s) =>
+                                            s['id']?.toString() ==
+                                            selectedSourceId)
+                                        ? selectedSourceId
+                                        : null,
+                                    hint: const Text('Select source',
+                                        style: TextStyle(fontSize: 12)),
+                                    items: leadSources
+                                        .map((s) => DropdownMenuItem<String>(
+                                            value: s['id']?.toString(),
+                                            child: Text(
+                                                s['name']?.toString() ?? '',
+                                                style: const TextStyle(
+                                                    fontSize: 13))))
+                                        .toList(),
+                                    onChanged: (v) => setDlgState(
+                                        () => selectedSourceId = v),
+                                    decoration: fieldDeco(null),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Sales Exec',
+                                    style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF334155))),
+                                const SizedBox(height: 4),
+                                SizedBox(
+                                  height: 40,
+                                  child: DropdownButtonFormField<String>(
+                                    value: salesReps.any((r) =>
+                                            r['id']?.toString() ==
+                                            selectedRepId)
+                                        ? selectedRepId
+                                        : null,
+                                    hint: const Text('Select executive',
+                                        style: TextStyle(fontSize: 12)),
+                                    items: salesReps
+                                        .map((r) => DropdownMenuItem<String>(
+                                            value: r['id']?.toString(),
+                                            child: Text(
+                                                r['name']?.toString() ?? '',
+                                                style: const TextStyle(
+                                                    fontSize: 13))))
+                                        .toList(),
+                                    onChanged: (v) =>
+                                        setDlgState(() => selectedRepId = v),
+                                    decoration: fieldDeco(null),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Purchase Mode',
+                                    style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF334155))),
+                                const SizedBox(height: 4),
+                                SizedBox(
+                                  height: 40,
+                                  child: DropdownButtonFormField<String>(
+                                    value: purchaseMode,
+                                    items: const [
+                                      DropdownMenuItem(
+                                          value: 'Cash',
+                                          child: Text('Cash',
+                                              style: TextStyle(fontSize: 13))),
+                                      DropdownMenuItem(
+                                          value: 'Finance',
+                                          child: Text('Finance',
+                                              style: TextStyle(fontSize: 13))),
+                                    ],
+                                    onChanged: (v) => setDlgState(() {
+                                      purchaseMode = v ?? 'Cash';
+                                      if (purchaseMode == 'Cash') {
+                                        selectedFinancierId = null;
+                                      }
+                                    }),
+                                    decoration: fieldDeco(null),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Financier',
+                                    style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF334155))),
+                                const SizedBox(height: 4),
+                                SizedBox(
+                                  height: 40,
+                                  child: DropdownButtonFormField<String>(
+                                    value: purchaseMode == 'Finance' &&
+                                            financiers.any((f) =>
+                                                f['id']?.toString() ==
+                                                selectedFinancierId)
+                                        ? selectedFinancierId
+                                        : null,
+                                    hint: Text(
+                                        purchaseMode == 'Cash'
+                                            ? 'N/A (Cash)'
+                                            : 'Select financier',
+                                        style: const TextStyle(fontSize: 12)),
+                                    items: financiers
+                                        .map((f) => DropdownMenuItem<String>(
+                                            value: f['id']?.toString(),
+                                            child: Text(
+                                                f['name']?.toString() ?? '',
+                                                style: const TextStyle(
+                                                    fontSize: 13))))
+                                        .toList(),
+                                    onChanged: purchaseMode == 'Finance'
+                                        ? (v) => setDlgState(
+                                            () => selectedFinancierId = v)
+                                        : null,
+                                    decoration: fieldDeco(null),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Exchange Section
+                      Row(
+                        children: [
+                          const Text('Exchange:',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF334155))),
+                          const SizedBox(width: 12),
+                          for (final opt in ['No', 'Yes', 'Yes & Print']) ...[
+                            ChoiceChip(
+                              label: Text(opt,
+                                  style: const TextStyle(fontSize: 12)),
+                              selected: exchange == opt,
+                              selectedColor: const Color(0xFFFEF2F2),
+                              onSelected: (_) =>
+                                  setDlgState(() => exchange = opt),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                        ],
+                      ),
+                      if (exchange != 'No') ...[
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                                child: buildField(
+                                    'Make & Model', exchModelCtrl,
+                                    hint: 'e.g. Hero Splendor')),
+                            const SizedBox(width: 10),
+                            Expanded(
+                                child: buildField('Year', exchYearCtrl,
+                                    hint: 'e.g. 2018',
+                                    type: TextInputType.number)),
+                            const SizedBox(width: 10),
+                            Expanded(
+                                child: buildField('Kms Run', exchKmsCtrl,
+                                    hint: 'e.g. 18000',
+                                    type: TextInputType.number)),
+                            const SizedBox(width: 10),
+                            Expanded(
+                                child: buildField(
+                                    'Expected ₹', exchExpectedCtrl,
+                                    hint: 'e.g. 25000',
+                                    type: TextInputType.number)),
+                            const SizedBox(width: 10),
+                            Expanded(
+                                child: buildField('Offered ₹', exchOfferedCtrl,
+                                    hint: 'e.g. 22000',
+                                    type: TextInputType.number)),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+
+                      // Remarks
+                      const Text('Remarks',
+                          style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF334155))),
+                      const SizedBox(height: 4),
+                      TextField(
+                        controller: remarksCtrl,
+                        maxLines: 2,
+                        style: const TextStyle(fontSize: 13),
+                        decoration:
+                            fieldDeco('Notes about customer preferences...'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            actions: [
+              OutlinedButton(
+                onPressed: isSaving ? null : () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFDC2626),
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        final n = nameCtrl.text.trim();
+                        final m = mobileCtrl.text.trim();
+                        if (n.isEmpty || m.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content:
+                                    Text('Customer name and mobile required')),
+                          );
+                          return;
+                        }
+                        setDlgState(() => isSaving = true);
+                        try {
+                          await ref.read(dioProvider).patch(
+                            '/enquiries/${enquiry['id']}',
+                            data: {
+                              'customerName': n,
+                              'customerMobile': m,
+                              'customerEmail': emailCtrl.text.trim().isEmpty
+                                  ? null
+                                  : emailCtrl.text.trim(),
+                              'enquiryType': enquiryType,
+                              'leadSourceId': selectedSourceId,
+                              'assignedToId': selectedRepId,
+                              'buyingWhen': buyingWhen,
+                              'status': status,
+                              'purchaseMode': purchaseMode,
+                              'financierId': purchaseMode == 'Finance'
+                                  ? selectedFinancierId
+                                  : null,
+                              'exchange': exchange,
+                              'exchangeModel': exchange == 'No' ||
+                                      exchModelCtrl.text.trim().isEmpty
+                                  ? null
+                                  : exchModelCtrl.text.trim(),
+                              'exchangeYear': exchange == 'No' ||
+                                      exchYearCtrl.text.trim().isEmpty
+                                  ? null
+                                  : exchYearCtrl.text.trim(),
+                              'exchangeKms': exchange == 'No' ||
+                                      exchKmsCtrl.text.trim().isEmpty
+                                  ? null
+                                  : exchKmsCtrl.text.trim(),
+                              'exchangeExpectedPrice': exchange == 'No'
+                                  ? null
+                                  : double.tryParse(
+                                      exchExpectedCtrl.text.trim()),
+                              'exchangeOfferedPrice': exchange == 'No'
+                                  ? null
+                                  : double.tryParse(
+                                      exchOfferedCtrl.text.trim()),
+                              'remarks': remarksCtrl.text.trim().isEmpty
+                                  ? null
+                                  : remarksCtrl.text.trim(),
+                            },
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          if (mounted) {
+                            ScaffoldMessenger.of(this.context).showSnackBar(
+                              const SnackBar(
+                                  content: Text('Enquiry updated successfully')),
+                            );
+                            _loadEnquiries();
+                          }
+                        } catch (err) {
+                          setDlgState(() => isSaving = false);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Update failed: $err')),
+                            );
+                          }
+                        }
+                      },
+                child: isSaving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Text('Save Changes'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -21,6 +21,7 @@ enum EnquiryStatus {
   ACTIVE
   RESOLVED
   CUSTOMER_BOUGHT
+  INVOICED
   CLOSED
 }
 

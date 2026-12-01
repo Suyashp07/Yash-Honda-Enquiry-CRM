@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { QuotationsService } from '../quotations/quotations.service';
-import { CreateEnquiryDto, UpdateEnquiryStatusDto, AssignEnquiryDto } from './dto/enquiry.dto';
+import { CreateEnquiryDto, UpdateEnquiryStatusDto, AssignEnquiryDto, UpdateEnquiryDto } from './dto/enquiry.dto';
 import { EnquiryStatus, Role } from '@prisma/client';
 
 @Injectable()
@@ -307,6 +307,76 @@ export class EnquiriesService {
       include: {
         assignedTo: { select: { id: true, name: true, mobile: true } },
       },
+    });
+  }
+
+  async update(id: string, dto: UpdateEnquiryDto, user: any) {
+    const existing = await this.findOne(id, user);
+
+    return this.prisma.$transaction(async (tx) => {
+      if (
+        dto.customerName !== undefined ||
+        dto.customerMobile !== undefined ||
+        dto.customerEmail !== undefined
+      ) {
+        await tx.customer.update({
+          where: { id: existing.customerId },
+          data: {
+            ...(dto.customerName !== undefined && { name: dto.customerName }),
+            ...(dto.customerMobile !== undefined && { mobile: dto.customerMobile }),
+            ...(dto.customerEmail !== undefined && { email: dto.customerEmail }),
+          },
+        });
+      }
+
+      if (dto.status && dto.status !== existing.status) {
+        await tx.enquiryStatusHistory.create({
+          data: {
+            enquiryId: id,
+            fromStatus: existing.status,
+            toStatus: dto.status,
+          },
+        });
+      }
+
+      return tx.enquiry.update({
+        where: { id },
+        data: {
+          ...(dto.enquiryType !== undefined && { enquiryType: dto.enquiryType }),
+          ...(dto.leadSourceId !== undefined && { leadSourceId: dto.leadSourceId }),
+          ...(dto.assignedToId !== undefined && { assignedToId: dto.assignedToId }),
+          ...(dto.purchaseMode !== undefined && { purchaseMode: dto.purchaseMode }),
+          ...(dto.financierId !== undefined && { financierId: dto.financierId }),
+          ...(dto.exchange !== undefined && { exchange: dto.exchange }),
+          ...(dto.exchangeModel !== undefined && { exchangeModel: dto.exchangeModel }),
+          ...(dto.exchangeYear !== undefined && { exchangeYear: dto.exchangeYear }),
+          ...(dto.exchangeKms !== undefined && { exchangeKms: dto.exchangeKms }),
+          ...(dto.exchangeExpectedPrice !== undefined && {
+            exchangeExpectedPrice: dto.exchangeExpectedPrice,
+          }),
+          ...(dto.exchangeOfferedPrice !== undefined && {
+            exchangeOfferedPrice: dto.exchangeOfferedPrice,
+          }),
+          ...(dto.buyingWhen !== undefined && { buyingWhen: dto.buyingWhen }),
+          ...(dto.remarks !== undefined && { remarks: dto.remarks }),
+          ...(dto.status !== undefined && { status: dto.status }),
+        },
+        include: {
+          customer: true,
+          branch: true,
+          createdBy: { select: { id: true, name: true, mobile: true } },
+          assignedTo: { select: { id: true, name: true, mobile: true } },
+          leadSource: true,
+          financier: true,
+          quotations: {
+            include: {
+              vehicle: true,
+              items: true,
+              accessories: { include: { accessory: true } },
+            },
+          },
+        },
+      });
     });
   }
 }

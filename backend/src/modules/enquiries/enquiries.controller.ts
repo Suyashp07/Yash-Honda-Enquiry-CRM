@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { EnquiriesService } from './enquiries.service';
-import { CreateEnquiryDto, UpdateEnquiryStatusDto, AssignEnquiryDto } from './dto/enquiry.dto';
+import { CreateEnquiryDto, UpdateEnquiryStatusDto, AssignEnquiryDto, UpdateEnquiryDto } from './dto/enquiry.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { EnquiryStatus } from '@prisma/client';
@@ -43,6 +43,16 @@ export class EnquiriesController {
   @ApiOperation({ summary: 'Get full enquiry details, timeline history, quotations, and calls' })
   findOne(@Param('id') id: string, @CurrentUser() user: any) {
     return this.enquiriesService.findOne(id, user);
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: 'Update enquiry details, customer info, and exchange fields' })
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateEnquiryDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.enquiriesService.update(id, dto, user);
   }
 
   @Patch(':id/status')

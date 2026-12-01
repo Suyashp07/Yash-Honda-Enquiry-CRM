@@ -163,3 +163,90 @@ export class AssignEnquiryDto {
   assignedToId: string;
 }
 
+export class UpdateEnquiryDto {
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  customerName?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  customerMobile?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  customerEmail?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  enquiryType?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  leadSourceId?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  assignedToId?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  purchaseMode?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  financierId?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  exchange?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  exchangeModel?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  exchangeYear?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  exchangeKms?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  exchangeExpectedPrice?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsNumber()
+  @IsOptional()
+  exchangeOfferedPrice?: number | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  buyingWhen?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  remarks?: string | null;
+
+  @ApiProperty({ enum: EnquiryStatus, required: false })
+  @IsEnum(EnquiryStatus)
+  @IsOptional()
+  status?: EnquiryStatus;
+}
+

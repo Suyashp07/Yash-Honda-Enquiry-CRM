@@ -351,8 +351,10 @@ export function renderCanonicalQuotationHtml(
           </table>
         </td>
         <td style="vertical-align: middle; text-align: right;">
-          <div style="font-size: 12.5px; color: #334155;">
-            <strong>Date:</strong> ${escapeHtml(quoteDateStr)}
+          <div style="font-size: 12px; color: #334155; line-height: 1.5;">
+            <strong>Quote No:</strong> ${quoteNumber}<br>
+            <strong>Date:</strong> ${escapeHtml(quoteDateStr)}<br>
+            <strong>GSTIN:</strong> ${gstNumber}
           </div>
         </td>
       </tr>
@@ -376,7 +378,7 @@ export function renderCanonicalQuotationHtml(
             <div style="font-size: 14px; font-weight: 700; color: #0F172A; margin-bottom: 4px; word-break: break-word;">${escapeHtml(cleanVehicleName)}</div>
             <div style="font-size: 12.5px; color: #334155; line-height: 1.5; word-break: break-word;">
               <strong>Model:</strong> ${escapeHtml(cleanVehicleName)}<br>
-              <strong>Colour:</strong> ${escapeHtml(quote?.colourName || '-')}
+              <strong>Colour:</strong> ${escapeHtml(quote?.colourName || '-')} &nbsp;&bull;&nbsp; <strong>Mode:</strong> ${escapeHtml(enquiry?.purchaseMode || 'Cash')}
             </div>
           </div>
         </td>
@@ -417,6 +419,9 @@ export function renderCanonicalQuotationHtml(
 
     ${exchangeSectionHtml}
     ${bankSectionHtml}
+    <div style="margin-top: 10px; font-size: 10.5px; color: #94A3B8; line-height: 1.4;">
+      Prices indicative and subject to change. Insurance as applicable. Delivery subject to availability. Exchange value declared by customer and recorded for reference only. E&amp;OE.
+    </div>
   </div>
   ${printScript}
 </body>

@@ -49,6 +49,14 @@ class AppStatus {
           border: AppColors.successBorder,
           icon: AppIcons.success,
         );
+      case 'INVOICED':
+        return const StatusStyle(
+          label: 'Invoiced',
+          foreground: Color(0xFF7C3AED),
+          background: Color(0xFFF5F3FF),
+          border: Color(0xFFDDD6FE),
+          icon: AppIcons.success,
+        );
       case 'CLOSED':
       case 'LOST':
         return const StatusStyle(
