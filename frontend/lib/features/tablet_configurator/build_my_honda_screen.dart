@@ -554,14 +554,14 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
 
   double get _estimatedTotal {
     if (_selectedVehicle == null) return 0;
-    double rtoDelta = 0;
-    if (_showOnRoadPrice) {
-      final enteredRto = double.tryParse(_rtoAmountController.text.trim());
-      if (enteredRto != null) {
+    double rtoAdjustment = 0;
+    final enteredRto = double.tryParse(_rtoAmountController.text.trim());
+    if (enteredRto != null) {
+      if (_showOnRoadPrice) {
         final baseInd =
             num.tryParse(_selectedVehicle!['rtoIndividual']?.toString() ?? '');
         if (baseInd != null && baseInd > 0) {
-          rtoDelta = enteredRto - baseInd.toDouble();
+          rtoAdjustment = enteredRto - baseInd.toDouble();
         } else {
           final ex =
               ((_selectedVehicle!['exShowroomPrice'] ?? 0) as num).toDouble();
@@ -569,11 +569,13 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
               ((_selectedVehicle!['onRoadPrice'] ?? 0) as num).toDouble();
           final diff = (onRoad - ex - 1800).clamp(0, double.infinity);
           final approxRto = (diff * 0.613143).roundToDouble();
-          rtoDelta = enteredRto - approxRto;
+          rtoAdjustment = enteredRto - approxRto;
         }
+      } else {
+        rtoAdjustment = enteredRto;
       }
     }
-    return (_vehicleBasePrice + rtoDelta + _selectedOptionalAccessoriesTotal)
+    return (_vehicleBasePrice + rtoAdjustment + _selectedOptionalAccessoriesTotal)
         .clamp(0, double.infinity);
   }
 
@@ -3772,8 +3774,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                               children: selectedOptionals.map((acc) {
                                 final accName =
                                     acc['name']?.toString() ?? 'Accessory';
-                                final accPrice =
-                                    ((acc['price'] ?? 0) as num).toDouble();
+                                final accPrice = _resolveAccessoryPrice(acc);
                                 return Padding(
                                   padding: const EdgeInsets.only(bottom: 4),
                                   child: _buildSidebarSubRow(
@@ -3787,6 +3788,26 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                           ),
                         ],
                       ],
+                    );
+                  }),
+                  const SizedBox(height: 14),
+                  Builder(builder: (context) {
+                    final rtoAmt =
+                        double.tryParse(_rtoAmountController.text.trim());
+                    return _buildSidebarPriceRow(
+                      icon: Icons.assignment_ind_outlined,
+                      label: 'RTO',
+                      subtitle: _selectedVehicle != null ? _rtoType : null,
+                      valueText: _selectedVehicle == null
+                          ? '—'
+                          : (rtoAmt != null
+                              ? (_showOnRoadPrice
+                                  ? CurrencyFormatter.format(rtoAmt)
+                                  : '+${CurrencyFormatter.format(rtoAmt)}')
+                              : '—'),
+                      valueColor: rtoAmt != null
+                          ? const Color(0xFF0F172A)
+                          : const Color(0xFF94A3B8),
                     );
                   }),
                   const SizedBox(height: 14),
@@ -5017,7 +5038,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                         pw.Padding(
                           padding: const pw.EdgeInsets.all(8),
                           child: pw.Text(
-                              _pdfRs(((acc['price'] ?? 0) as num).toDouble()),
+                              _pdfRs(_resolveAccessoryPrice(acc)),
                               textAlign: pw.TextAlign.right,
                               style: const pw.TextStyle(fontSize: 10)),
                         ),

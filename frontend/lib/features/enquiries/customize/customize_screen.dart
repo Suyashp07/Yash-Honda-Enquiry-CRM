@@ -1162,135 +1162,183 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
               letterSpacing: 0.5),
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _accessories.map((acc) {
-            final id = acc['id'].toString();
-            final isChecked = _selectedAccessoryIds.contains(id);
-            final priceCtrl = _accPriceControllers.putIfAbsent(
-              id,
-              () => TextEditingController(
-                text: _resolveAccessoryPriceForVehicle(
-                  _selectedVehicle,
-                  Map<String, dynamic>.from(acc as Map),
-                ).round().toString(),
-              ),
-            );
-
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-              decoration: BoxDecoration(
-                color: isChecked ? const Color(0xFFFEF2F2) : Colors.white,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color:
-                      isChecked ? AppColors.primary : const Color(0xFFE2E8F0),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+        Column(
+          children: [
+            for (int i = 0; i < _accessories.length; i += 2) ...[
+              Row(
                 children: [
-                  InkWell(
-                    onTap: () {
-                      setState(() {
-                        if (isChecked) {
-                          _selectedAccessoryIds.remove(id);
-                        } else {
-                          _selectedAccessoryIds.add(id);
-                        }
-                      });
-                      _calculateQuote();
-                    },
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: Checkbox(
-                            value: isChecked,
-                            activeColor: AppColors.primary,
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(3)),
-                            onChanged: (val) {
-                              setState(() {
-                                if (val == true) {
-                                  _selectedAccessoryIds.add(id);
-                                } else {
-                                  _selectedAccessoryIds.remove(id);
-                                }
-                              });
-                              _calculateQuote();
-                            },
-                          ),
+                  for (int j = 0; j < 2; j++) ...[
+                    if (j > 0) const SizedBox(width: 10),
+                    if (i + j < _accessories.length)
+                      Expanded(
+                        child: Builder(
+                          builder: (context) {
+                            final acc = _accessories[i + j];
+                            final id = acc['id'].toString();
+                            final isChecked =
+                                _selectedAccessoryIds.contains(id);
+                            final priceCtrl = _accPriceControllers.putIfAbsent(
+                              id,
+                              () => TextEditingController(
+                                text: _resolveAccessoryPriceForVehicle(
+                                  _selectedVehicle,
+                                  Map<String, dynamic>.from(acc as Map),
+                                ).round().toString(),
+                              ),
+                            );
+
+                            return AnimatedContainer(
+                              duration: const Duration(milliseconds: 140),
+                              height: 46,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: isChecked
+                                    ? const Color(0xFFFEF2F2)
+                                    : Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isChecked
+                                      ? AppColors.primary
+                                      : const Color(0xFFE2E8F0),
+                                  width: isChecked ? 1.4 : 1.0,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: InkWell(
+                                      onTap: () {
+                                        setState(() {
+                                          if (isChecked) {
+                                            _selectedAccessoryIds.remove(id);
+                                          } else {
+                                            _selectedAccessoryIds.add(id);
+                                          }
+                                        });
+                                        _calculateQuote();
+                                      },
+                                      child: Row(
+                                        children: [
+                                          SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: Checkbox(
+                                              value: isChecked,
+                                              activeColor: AppColors.primary,
+                                              shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(4)),
+                                              onChanged: (val) {
+                                                setState(() {
+                                                  if (val == true) {
+                                                    _selectedAccessoryIds
+                                                        .add(id);
+                                                  } else {
+                                                    _selectedAccessoryIds
+                                                        .remove(id);
+                                                  }
+                                                });
+                                                _calculateQuote();
+                                              },
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              acc['name'] ?? '',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: isChecked
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w600,
+                                                color: isChecked
+                                                    ? AppColors.primary
+                                                    : const Color(0xFF1E293B),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  SizedBox(
+                                    width: 82,
+                                    height: 32,
+                                    child: TextField(
+                                      controller: priceCtrl,
+                                      keyboardType: TextInputType.number,
+                                      textAlign: TextAlign.right,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: isChecked
+                                            ? const Color(0xFF0F172A)
+                                            : const Color(0xFF475569),
+                                      ),
+                                      onChanged: (_) {
+                                        if (isChecked) {
+                                          _accDebounceTimer?.cancel();
+                                          _accDebounceTimer = Timer(
+                                            const Duration(milliseconds: 400),
+                                            _calculateQuote,
+                                          );
+                                        }
+                                      },
+                                      decoration: InputDecoration(
+                                        prefixText: '₹ ',
+                                        prefixStyle: const TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: Color(0xFF64748B)),
+                                        filled: true,
+                                        fillColor: isChecked
+                                            ? Colors.white
+                                            : const Color(0xFFF8FAFC),
+                                        isDense: true,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 7),
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(7),
+                                          borderSide: const BorderSide(
+                                              color: Color(0xFFCBD5E1)),
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(7),
+                                          borderSide: BorderSide(
+                                              color: isChecked
+                                                  ? const Color(0xFFFCA5A5)
+                                                  : const Color(0xFFE2E8F0)),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(7),
+                                          borderSide: const BorderSide(
+                                              color: AppColors.primary),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          acc['name'] ?? '',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isChecked
-                                ? AppColors.primary
-                                : const Color(0xFF334155),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 72,
-                    height: 28,
-                    child: TextField(
-                      controller: priceCtrl,
-                      keyboardType: TextInputType.number,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
-                      ),
-                      onChanged: (_) {
-                        if (isChecked) {
-                          _accDebounceTimer?.cancel();
-                          _accDebounceTimer = Timer(
-                            const Duration(milliseconds: 400),
-                            _calculateQuote,
-                          );
-                        }
-                      },
-                      decoration: InputDecoration(
-                        prefixText: '₹',
-                        prefixStyle: const TextStyle(
-                            fontSize: 11, color: Color(0xFF64748B)),
-                        filled: true,
-                        fillColor: Colors.white,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 6),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(6),
-                          borderSide:
-                              const BorderSide(color: Color(0xFFCBD5E1)),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(6),
-                          borderSide:
-                              const BorderSide(color: Color(0xFFCBD5E1)),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(6),
-                          borderSide:
-                              const BorderSide(color: AppColors.primary),
-                        ),
-                      ),
-                    ),
-                  ),
+                      )
+                    else
+                      const Expanded(child: SizedBox()),
+                  ],
                 ],
               ),
-            );
-          }).toList(),
+              if (i + 2 < _accessories.length) const SizedBox(height: 8),
+            ],
+          ],
         ),
         const SizedBox(height: 18),
 
