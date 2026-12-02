@@ -1024,56 +1024,85 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            for (final opt in [
-              ('Individual', 'Individual RTO'),
-              ('Company', 'Company Name'),
-              ('BH Passing', 'BH Passing'),
-            ]) ...[
-              InkWell(
-                onTap: () {
-                  setState(() {
-                    _rtoType = opt.$1;
-                    _prefillRtoForVehicle(_selectedVehicle, _rtoType);
-                  });
-                  _calculateQuote();
-                },
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color:
-                        _rtoType == opt.$1 ? AppColors.primary : Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: _rtoType == opt.$1
-                          ? AppColors.primary
-                          : const Color(0xFFE2E8F0),
-                    ),
-                  ),
-                  child: Text(
-                    opt.$2,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: _rtoType == opt.$1
-                          ? Colors.white
-                          : const Color(0xFF334155),
-                    ),
-                  ),
+            Expanded(
+              flex: 3,
+              child: Container(
+                height: 48,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Row(
+                  children: [
+                    for (final opt in [
+                      ('Individual', 'Individual RTO'),
+                      ('Company', 'Company Name'),
+                      ('BH Passing', 'BH Passing'),
+                    ])
+                      Expanded(
+                        child: InkWell(
+                          onTap: () {
+                            setState(() {
+                              _rtoType = opt.$1;
+                              _prefillRtoForVehicle(_selectedVehicle, _rtoType);
+                            });
+                            _calculateQuote();
+                          },
+                          borderRadius: BorderRadius.circular(6),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 140),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: _rtoType == opt.$1
+                                  ? Colors.white
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(6),
+                              border: _rtoType == opt.$1
+                                  ? Border.all(color: AppColors.primary)
+                                  : null,
+                              boxShadow: _rtoType == opt.$1
+                                  ? const [
+                                      BoxShadow(
+                                        color: Color(0x0D000000),
+                                        blurRadius: 4,
+                                        offset: Offset(0, 1),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Text(
+                              opt.$2,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: _rtoType == opt.$1
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                color: _rtoType == opt.$1
+                                    ? AppColors.primary
+                                    : const Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
-            ],
-            const SizedBox(width: 4),
+            ),
+            const SizedBox(width: 10),
             Expanded(
+              flex: 2,
               child: SizedBox(
-                height: 40,
+                height: 48,
                 child: TextField(
                   controller: _rtoAmountController,
                   keyboardType: TextInputType.number,
                   style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w600),
+                      fontSize: 14, fontWeight: FontWeight.w600),
                   onChanged: (_) {
                     _rtoDebounceTimer?.cancel();
                     _rtoDebounceTimer = Timer(
@@ -1083,14 +1112,17 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                   },
                   decoration: InputDecoration(
                     prefixText: '₹ ',
-                    hintText: 'Enter RTO ₹',
+                    prefixStyle: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF475569)),
+                    hintText: 'Enter RTO amount',
                     hintStyle: const TextStyle(
-                        fontSize: 12, color: AppColors.secondary),
+                        fontSize: 13, color: AppColors.secondary),
                     filled: true,
                     fillColor: AppColors.background,
-                    isDense: true,
                     contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
+                        horizontal: 12, vertical: 12),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
@@ -1169,9 +1201,9 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
           const SizedBox(height: 16),
         ],
 
-        // ADD-ONS Section
+        // ACCESSORIES Section
         const Text(
-          'ADD-ONS',
+          'ACCESSORIES',
           style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -1541,14 +1573,8 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
     final vOnRoad =
         double.tryParse(_selectedVehicle?['onRoadPrice']?.toString() ?? '') ??
             0.0;
-    final vStd =
-        double.tryParse(_selectedVehicle?['accStandard']?.toString() ?? '') ??
-            1800.0;
-    final vDiff = (vOnRoad - vEx - vStd).clamp(0.0, double.infinity);
+    final vDiff = (vOnRoad - vEx).clamp(0.0, double.infinity);
     final vDefaultTax = (vDiff * 0.613143).roundToDouble();
-    final vIns = double.tryParse(
-            _selectedVehicle?['insurancePrice']?.toString() ?? '') ??
-        (vDiff - vDefaultTax).clamp(0.0, double.infinity);
     final typedRto = double.tryParse(_rtoAmountController.text.trim());
 
     final rawEx = _liveCalculation?['exShowroom'];
@@ -1566,19 +1592,8 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                 : (double.tryParse(rawTax?.toString() ?? '') ?? vDefaultTax)))
         : 0.0;
 
-    final rawIns = _liveCalculation?['insurance'];
-    final insurance = _selectedVehicle != null
-        ? (rawIns is num
-            ? rawIns.toDouble()
-            : (double.tryParse(rawIns?.toString() ?? '') ?? vIns))
-        : 0.0;
-
-    final rawStd = _liveCalculation?['stdAccessories'];
-    final stdAccessories = _selectedVehicle != null
-        ? (rawStd is num
-            ? rawStd.toDouble()
-            : (double.tryParse(rawStd?.toString() ?? '') ?? vStd))
-        : 0.0;
+    final insurance = 0.0;
+    final stdAccessories = 0.0;
 
     final serverAccs = (_liveCalculation?['accessories'] as List?) ?? [];
     final List<Map<String, dynamic>> calcAccessories = serverAccs.isNotEmpty
@@ -1619,7 +1634,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
 
     final grandTotal = _selectedVehicle != null
         ? (exShowroom + roadTax + insurance + stdAccessories + accSum + hypoVal)
-        : 0.0;
+        : accSum;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1899,21 +1914,12 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                             CurrencyFormatter.format(exShowroom)),
                         _buildPriceRow(
                             'Road Tax', CurrencyFormatter.format(roadTax)),
-                        _buildPriceRow(
-                            'Insurance', CurrencyFormatter.format(insurance)),
-                        _buildPriceRow('Standard Accessories',
-                            CurrencyFormatter.format(stdAccessories)),
-
-                        // Add-on Accessories List
-                        ...calcAccessories.map((acc) {
-                          final rawAmt = acc['amount'];
-                          final amt = rawAmt is num
-                              ? rawAmt.toDouble()
-                              : (double.tryParse(rawAmt?.toString() ?? '') ??
-                                  0.0);
-                          return _buildPriceRow(acc['name'] ?? 'Accessory',
-                              CurrencyFormatter.format(amt));
-                        }),
+                        if (insurance > 0)
+                          _buildPriceRow(
+                              'Insurance', CurrencyFormatter.format(insurance)),
+                        if (stdAccessories > 0)
+                          _buildPriceRow('Standard Accessories',
+                              CurrencyFormatter.format(stdAccessories)),
 
                         // Hypothecation Charge if Finance
                         if (_purchaseMode == 'Finance')
@@ -1926,6 +1932,17 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                             ),
                           ),
                       ],
+
+                      // Selected Accessories List (always visible even before vehicle pick)
+                      ...calcAccessories.map((acc) {
+                        final rawAmt = acc['amount'];
+                        final amt = rawAmt is num
+                            ? rawAmt.toDouble()
+                            : (double.tryParse(rawAmt?.toString() ?? '') ??
+                                0.0);
+                        return _buildPriceRow(acc['name'] ?? 'Accessory',
+                            CurrencyFormatter.format(amt));
+                      }),
 
                       const Divider(height: 20, color: Color(0xFFE2E8F0)),
 

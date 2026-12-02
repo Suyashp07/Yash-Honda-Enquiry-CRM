@@ -29,19 +29,15 @@ export class QuotationsService {
 
     const settings = await this.prisma.companySettings.findFirst();
 
-    // Line items breakdown
+    // Line items breakdown (do not add Insurance or Standard Accessories by default)
     const exShowroom = Number(vehicle.exShowroomPrice);
     const onRoad = Number(vehicle.onRoadPrice);
-    const stdAccessories =
-      vehicle.accStandard != null ? Number(vehicle.accStandard) : 1800;
+    const stdAccessories = 0;
 
-    // Approximate RTO Road Tax & Insurance distribution from stored onRoad delta
-    const diff = Math.max(0, onRoad - exShowroom - stdAccessories);
+    // Approximate RTO Road Tax fallback from stored onRoad delta if no explicit RTO is set
+    const diff = Math.max(0, onRoad - exShowroom);
     const defaultRoadTax = Math.round(diff * 0.613143);
-    const insurance =
-      vehicle.insurancePrice != null
-        ? Number(vehicle.insurancePrice)
-        : Math.max(0, diff - defaultRoadTax);
+    const insurance = 0;
 
     let roadTax = defaultRoadTax;
     if (dto.rtoAmount !== undefined && dto.rtoAmount !== null) {
@@ -61,8 +57,6 @@ export class QuotationsService {
     const items: Array<{ label: string; amount: number }> = [
       { label: 'Ex-Showroom Price', amount: exShowroom },
       { label: rtoLabel, amount: roadTax },
-      { label: 'Comprehensive Insurance', amount: insurance },
-      { label: 'Standard Accessories', amount: stdAccessories },
     ];
 
     // Hypothecation charge if Finance
