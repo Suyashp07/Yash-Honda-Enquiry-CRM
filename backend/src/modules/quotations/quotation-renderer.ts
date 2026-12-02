@@ -199,11 +199,12 @@ export function renderCanonicalQuotationHtml(
         </div>
         <table style="width: 100%; border-collapse: collapse; font-size: 12.5px; color: #334155;">
           <tr>
-            <td style="padding: 4px 0; width: 25%;"><strong>Old Vehicle:</strong> ${escapeHtml(enquiry?.exchangeModel || '-')}</td>
-            <td style="padding: 4px 0; width: 20%;"><strong>Year:</strong> ${escapeHtml(enquiry?.exchangeYear || '-')}</td>
-            <td style="padding: 4px 0; width: 20%;"><strong>Kms Run:</strong> ${escapeHtml(enquiry?.exchangeKms || '-')}</td>
-            <td style="padding: 4px 0; width: 17.5%;"><strong>Expected:</strong> ${enquiry?.exchangeExpectedPrice != null ? formatINR(enquiry.exchangeExpectedPrice) : '-'}</td>
-            <td style="padding: 4px 0; width: 17.5%;"><strong>Offered:</strong> ${enquiry?.exchangeOfferedPrice != null ? formatINR(enquiry.exchangeOfferedPrice) : '-'}</td>
+            <td style="padding: 4px 0;"><strong>Old Vehicle:</strong> ${escapeHtml(enquiry?.exchangeModel || '-')}</td>
+            <td style="padding: 4px 0;"><strong>Year:</strong> ${escapeHtml(enquiry?.exchangeYear || '-')}</td>
+            <td style="padding: 4px 0;"><strong>Kms Run:</strong> ${escapeHtml(enquiry?.exchangeKms || '-')}</td>
+            <td style="padding: 4px 0;"><strong>Owners:</strong> ${escapeHtml(enquiry?.exchangeOwners || '-')}</td>
+            <td style="padding: 4px 0;"><strong>Expected:</strong> ${enquiry?.exchangeExpectedPrice != null ? formatINR(enquiry.exchangeExpectedPrice) : '-'}</td>
+            <td style="padding: 4px 0;"><strong>Offered:</strong> ${enquiry?.exchangeOfferedPrice != null ? formatINR(enquiry.exchangeOfferedPrice) : '-'}</td>
           </tr>
         </table>
       </div>`

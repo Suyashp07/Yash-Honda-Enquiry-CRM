@@ -1032,8 +1032,8 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                     ),
                                     Expanded(
                                       child: buildMiniBox(
-                                        'Year / Kms',
-                                        '${enquiry['exchangeYear'] ?? '-'} · ${enquiry['exchangeKms'] ?? '-'} km',
+                                        'Year / Kms / Owners',
+                                        '${enquiry['exchangeYear'] ?? '-'} · ${enquiry['exchangeKms'] ?? '-'} km · ${enquiry['exchangeOwners'] ?? '-'}',
                                       ),
                                     ),
                                     Expanded(
@@ -2787,7 +2787,15 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
 
                                             // Owner
                                             DataCell(Text(
-                                                isExchange ? '1st Owner' : '-',
+                                                isExchange
+                                                    ? ((e['exchangeOwners']
+                                                                    ?.toString()
+                                                                    .isNotEmpty ==
+                                                                true)
+                                                            ? e['exchangeOwners']
+                                                                .toString()
+                                                            : '1st Owner')
+                                                    : '-',
                                                 style: const TextStyle(
                                                     fontSize: 14,
                                                     color: Color(0xFF475569)))),
@@ -3028,6 +3036,11 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
         TextEditingController(text: enquiry['exchangeYear']?.toString() ?? '');
     final exchKmsCtrl =
         TextEditingController(text: enquiry['exchangeKms']?.toString() ?? '');
+    String exchOwners = enquiry['exchangeOwners']?.toString() ?? '1st Owner';
+    if (!['1st Owner', '2nd Owner', '3rd Owner', '4th+ Owner']
+        .contains(exchOwners)) {
+      exchOwners = '1st Owner';
+    }
     final exchExpectedCtrl = TextEditingController(
         text: enquiry['exchangeExpectedPrice']?.toString() ?? '');
     final exchOfferedCtrl = TextEditingController(
@@ -3531,6 +3544,41 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                     type: TextInputType.number)),
                             const SizedBox(width: 10),
                             Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('Owners',
+                                      style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF334155))),
+                                  const SizedBox(height: 4),
+                                  SizedBox(
+                                    height: 40,
+                                    child: DropdownButtonFormField<String>(
+                                      value: exchOwners,
+                                      items: const [
+                                        '1st Owner',
+                                        '2nd Owner',
+                                        '3rd Owner',
+                                        '4th+ Owner',
+                                      ]
+                                          .map((o) => DropdownMenuItem(
+                                              value: o,
+                                              child: Text(o,
+                                                  style: const TextStyle(
+                                                      fontSize: 13))))
+                                          .toList(),
+                                      onChanged: (v) => setDlgState(
+                                          () => exchOwners = v ?? '1st Owner'),
+                                      decoration: fieldDeco(null),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
                                 child: buildField(
                                     'Expected ₹', exchExpectedCtrl,
                                     hint: 'e.g. 25000',
@@ -3619,6 +3667,8 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                       exchKmsCtrl.text.trim().isEmpty
                                   ? null
                                   : exchKmsCtrl.text.trim(),
+                              'exchangeOwners':
+                                  exchange == 'No' ? null : exchOwners,
                               'exchangeExpectedPrice': exchange == 'No'
                                   ? null
                                   : double.tryParse(

@@ -122,6 +122,11 @@ export class CreateEnquiryDto {
   @IsOptional()
   exchangeKms?: string;
 
+  @ApiProperty({ example: '1st Owner', required: false })
+  @IsString()
+  @IsOptional()
+  exchangeOwners?: string;
+
   @ApiProperty({ example: 50000, required: false })
   @IsNumber()
   @IsOptional()
@@ -233,6 +238,11 @@ export class UpdateEnquiryDto {
   @IsString()
   @IsOptional()
   exchangeKms?: string | null;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  exchangeOwners?: string | null;
 
   @ApiProperty({ required: false })
   @IsNumber()

@@ -107,6 +107,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
       _rtoAmountController.clear();
     }
   }
+
   final _downPaymentController = TextEditingController();
   final _emi24Controller = TextEditingController();
   final _emi36Controller = TextEditingController();
@@ -136,6 +137,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
   bool _wantExchange = false;
   final _exchangeModelController = TextEditingController();
   String _exchangeYear = 'Select Year';
+  String _exchangeOwners = '1st Owner';
   final _exchangeKmsController = TextEditingController();
   final _exchangeOfferedPriceController = TextEditingController();
   final _exchangeExpectedPriceController = TextEditingController();
@@ -575,7 +577,9 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
         rtoAdjustment = enteredRto;
       }
     }
-    return (_vehicleBasePrice + rtoAdjustment + _selectedOptionalAccessoriesTotal)
+    return (_vehicleBasePrice +
+            rtoAdjustment +
+            _selectedOptionalAccessoriesTotal)
         .clamp(0, double.infinity);
   }
 
@@ -806,10 +810,12 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                             builder: (context, constraints) {
                               final isWide = constraints.maxWidth >= 900;
                               if (isWide) {
-                                final sideW =
-                                    constraints.maxWidth >= 1120 ? 316.0 : 276.0;
+                                final sideW = constraints.maxWidth >= 1120
+                                    ? 316.0
+                                    : 276.0;
                                 return Row(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
                                     Expanded(
                                       child: Padding(
@@ -2369,8 +2375,8 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
               const SizedBox(height: 3),
               InkWell(
                 onTap: () async {
-                  final ctrl = TextEditingController(
-                      text: price.round().toString());
+                  final ctrl =
+                      TextEditingController(text: price.round().toString());
                   final updated = await showDialog<double>(
                     context: context,
                     builder: (dCtx) => AlertDialog(
@@ -2812,9 +2818,21 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                         Row(
                           children: [
                             for (final opt in [
-                              ('Individual', 'Individual RTO', Icons.person_outline),
-                              ('Company', 'Company Name', Icons.business_outlined),
-                              ('BH Passing', 'BH Passing', Icons.directions_car_outlined),
+                              (
+                                'Individual',
+                                'Individual RTO',
+                                Icons.person_outline
+                              ),
+                              (
+                                'Company',
+                                'Company Name',
+                                Icons.business_outlined
+                              ),
+                              (
+                                'BH Passing',
+                                'BH Passing',
+                                Icons.directions_car_outlined
+                              ),
                             ]) ...[
                               Expanded(
                                 child: InkWell(
@@ -3209,12 +3227,76 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                           ],
                         ),
                         const SizedBox(height: 14),
-                        _ExchangeTextField(
-                          label: 'Kms Driven',
-                          hint: 'e.g. 25,000',
-                          icon: Icons.speed_outlined,
-                          controller: _exchangeKmsController,
-                          keyboardType: TextInputType.number,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _ExchangeTextField(
+                                label: 'Kms Driven',
+                                hint: 'e.g. 25,000',
+                                icon: Icons.speed_outlined,
+                                controller: _exchangeKmsController,
+                                keyboardType: TextInputType.number,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Row(
+                                    children: [
+                                      Icon(Icons.people_outline,
+                                          size: 15, color: Color(0xFF64748B)),
+                                      SizedBox(width: 6),
+                                      Text('No. of Owners',
+                                          style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFF334155))),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Container(
+                                    height: 48,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 14),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF8FAFC),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                          color: const Color(0xFFCBD5E1),
+                                          width: 1),
+                                    ),
+                                    child: DropdownButtonHideUnderline(
+                                      child: DropdownButton<String>(
+                                        value: _exchangeOwners,
+                                        isExpanded: true,
+                                        icon: const Icon(
+                                            Icons.keyboard_arrow_down_rounded,
+                                            color: Color(0xFF64748B)),
+                                        style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                            color: Color(0xFF0F172A)),
+                                        items: const [
+                                          '1st Owner',
+                                          '2nd Owner',
+                                          '3rd Owner',
+                                          '4th+ Owner',
+                                        ]
+                                            .map((o) => DropdownMenuItem(
+                                                value: o, child: Text(o)))
+                                            .toList(),
+                                        onChanged: (val) => setState(() =>
+                                            _exchangeOwners =
+                                                val ?? '1st Owner'),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 14),
                         Row(
@@ -4472,6 +4554,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
           if (_exchangeYear != 'Select Year') 'exchangeYear': _exchangeYear,
           if (_exchangeKmsController.text.trim().isNotEmpty)
             'exchangeKms': _exchangeKmsController.text.trim(),
+          'exchangeOwners': _exchangeOwners,
           if (double.tryParse(_exchangeExpectedPriceController.text.trim()) !=
               null)
             'exchangeExpectedPrice':
@@ -4559,8 +4642,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
         final emailRes = await dio.post('/communications/email', data: {
           'enquiryId': _createdEnquiryId,
           'recipientEmail': email,
-          'subject':
-              'Your Vehicle Quotation - Yash Honda',
+          'subject': 'Your Vehicle Quotation - Yash Honda',
           'quotationId': _createdQuotationId,
         });
         final emailOk =
@@ -4683,8 +4765,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
         final res = await dio.post('/communications/email', data: {
           'enquiryId': _createdEnquiryId,
           'recipientEmail': email,
-          'subject':
-              'Your Vehicle Quotation - Yash Honda',
+          'subject': 'Your Vehicle Quotation - Yash Honda',
           if (_createdQuotationId != null) 'quotationId': _createdQuotationId,
         });
         if (mounted) {
@@ -5037,8 +5118,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                         ),
                         pw.Padding(
                           padding: const pw.EdgeInsets.all(8),
-                          child: pw.Text(
-                              _pdfRs(_resolveAccessoryPrice(acc)),
+                          child: pw.Text(_pdfRs(_resolveAccessoryPrice(acc)),
                               textAlign: pw.TextAlign.right,
                               style: const pw.TextStyle(fontSize: 10)),
                         ),

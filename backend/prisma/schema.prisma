@@ -190,6 +190,7 @@ model Enquiry {
   exchangeModel         String?
   exchangeYear          String?
   exchangeKms           String?
+  exchangeOwners        String?
   exchangeExpectedPrice Decimal?
   exchangeOfferedPrice  Decimal?
   buyingWhen     String?

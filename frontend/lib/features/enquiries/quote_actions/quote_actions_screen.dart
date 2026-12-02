@@ -552,7 +552,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                           pw.Text('Old: ${e['exchangeModel'] ?? '-'}',
                               style: const pw.TextStyle(fontSize: 9.5)),
                           pw.Text(
-                              'Year/Kms: ${e['exchangeYear'] ?? '-'} / ${e['exchangeKms'] ?? '-'} km',
+                              'Year/Kms/Owners: ${e['exchangeYear'] ?? '-'} / ${e['exchangeKms'] ?? '-'} km / ${e['exchangeOwners'] ?? '-'}',
                               style: const pw.TextStyle(fontSize: 9.5)),
                           pw.Text(
                               'Expected: ${e['exchangeExpectedPrice'] != null ? _pdfRs(num.tryParse(e['exchangeExpectedPrice'].toString()) ?? 0) : '-'}',
@@ -1090,7 +1090,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                                                       FontWeight.w600))),
                                       Expanded(
                                           child: Text(
-                                              '${e['exchangeYear'] ?? '-'} · ${e['exchangeKms'] ?? '-'} km',
+                                              '${e['exchangeYear'] ?? '-'} · ${e['exchangeKms'] ?? '-'} km · ${e['exchangeOwners'] ?? '-'}',
                                               style: const TextStyle(
                                                   fontSize: 11,
                                                   fontWeight:

@@ -36,6 +36,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
   final _exchangeKmsController = TextEditingController();
   final _exchangeExpectedController = TextEditingController();
   final _exchangeOfferedController = TextEditingController();
+  String _exchangeOwners = '1st Owner';
 
   // RTO State
   String _rtoType = 'Individual'; // Individual | Company | BH Passing
@@ -410,23 +411,38 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
       final dio = ref.read(dioProvider);
       final accList = _buildAccPayload();
 
-      final res = await dio.post('/quotations/calculate', data: {
-        'vehicleId': _selectedVehicleId,
-        'branchId': _selectedBranchId,
-        'colourName': _selectedColour,
-        'purchaseMode': _purchaseMode,
-        'accessories': accList,
-        'rtoType': _rtoType,
-        if (double.tryParse(_rtoAmountController.text.trim()) != null)
-          'rtoAmount': double.parse(_rtoAmountController.text.trim()),
-        if (_purchaseMode == 'Finance')
-          'hypothecationCharge':
-              double.tryParse(_hypothecationController.text.trim()) ?? 0,
-      });
+      dynamic res;
+      try {
+        res = await dio.post('/quotations/calculate', data: {
+          'vehicleId': _selectedVehicleId,
+          'branchId': _selectedBranchId,
+          'colourName': _selectedColour,
+          'purchaseMode': _purchaseMode,
+          'accessories': accList,
+          'rtoType': _rtoType,
+          if (double.tryParse(_rtoAmountController.text.trim()) != null)
+            'rtoAmount': double.parse(_rtoAmountController.text.trim()),
+          if (_purchaseMode == 'Finance')
+            'hypothecationCharge':
+                double.tryParse(_hypothecationController.text.trim()) ?? 0,
+        });
+      } catch (_) {
+        // Fallback if backend hasn't deployed rtoType/rtoAmount DTO yet
+        res = await dio.post('/quotations/calculate', data: {
+          'vehicleId': _selectedVehicleId,
+          'branchId': _selectedBranchId,
+          'colourName': _selectedColour,
+          'purchaseMode': _purchaseMode,
+          'accessories': accList,
+          if (_purchaseMode == 'Finance')
+            'hypothecationCharge':
+                double.tryParse(_hypothecationController.text.trim()) ?? 0,
+        });
+      }
 
       if (!mounted) return;
       setState(() {
-        _liveCalculation = res.data;
+        _liveCalculation = res?.data;
         _isCalculating = false;
         _calculationError = false;
       });
@@ -514,6 +530,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         if (mm.isNotEmpty) exchParts.add(mm);
         if (yr.isNotEmpty) exchParts.add('Year: $yr');
         if (kms.isNotEmpty) exchParts.add('Kms: $kms');
+        exchParts.add('Owners: $_exchangeOwners');
         if (exp.isNotEmpty) exchParts.add('Expected: ₹$exp');
         if (off.isNotEmpty) exchParts.add('Offered: ₹$off');
       }
@@ -561,6 +578,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
             'exchangeYear': _exchangeYearController.text.trim(),
           if (_exchangeKmsController.text.trim().isNotEmpty)
             'exchangeKms': _exchangeKmsController.text.trim(),
+          'exchangeOwners': _exchangeOwners,
           if (double.tryParse(_exchangeExpectedController.text.trim()) != null)
             'exchangeExpectedPrice':
                 double.parse(_exchangeExpectedController.text.trim()),
@@ -1024,9 +1042,8 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: _rtoType == opt.$1
-                        ? AppColors.primary
-                        : Colors.white,
+                    color:
+                        _rtoType == opt.$1 ? AppColors.primary : Colors.white,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: _rtoType == opt.$1
@@ -1395,6 +1412,25 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
               ),
               const SizedBox(width: 10),
               Expanded(
+                child: _buildDropdownField<String>(
+                  label: 'Owners',
+                  value: _exchangeOwners,
+                  items: const [
+                    DropdownMenuItem(
+                        value: '1st Owner', child: Text('1st Owner')),
+                    DropdownMenuItem(
+                        value: '2nd Owner', child: Text('2nd Owner')),
+                    DropdownMenuItem(
+                        value: '3rd Owner', child: Text('3rd Owner')),
+                    DropdownMenuItem(
+                        value: '4th+ Owner', child: Text('4th+ Owner')),
+                  ],
+                  onChanged: (v) =>
+                      setState(() => _exchangeOwners = v ?? '1st Owner'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
                 child: _buildInputField(
                   label: 'Expected ₹',
                   controller: _exchangeExpectedController,
@@ -1499,42 +1535,91 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         ? _settings!['upiId']
         : 'Not configured';
 
+    final vEx = double.tryParse(
+            _selectedVehicle?['exShowroomPrice']?.toString() ?? '') ??
+        0.0;
+    final vOnRoad =
+        double.tryParse(_selectedVehicle?['onRoadPrice']?.toString() ?? '') ??
+            0.0;
+    final vStd =
+        double.tryParse(_selectedVehicle?['accStandard']?.toString() ?? '') ??
+            1800.0;
+    final vDiff = (vOnRoad - vEx - vStd).clamp(0.0, double.infinity);
+    final vDefaultTax = (vDiff * 0.613143).roundToDouble();
+    final vIns = double.tryParse(
+            _selectedVehicle?['insurancePrice']?.toString() ?? '') ??
+        (vDiff - vDefaultTax).clamp(0.0, double.infinity);
+    final typedRto = double.tryParse(_rtoAmountController.text.trim());
+
     final rawEx = _liveCalculation?['exShowroom'];
     final exShowroom = _selectedVehicle != null
         ? (rawEx is num
             ? rawEx.toDouble()
-            : (double.tryParse(rawEx?.toString() ?? '') ?? 0.0))
+            : (double.tryParse(rawEx?.toString() ?? '') ?? vEx))
         : 0.0;
 
     final rawTax = _liveCalculation?['roadTax'];
     final roadTax = _selectedVehicle != null
-        ? (rawTax is num
-            ? rawTax.toDouble()
-            : (double.tryParse(rawTax?.toString() ?? '') ?? 0.0))
+        ? (typedRto ??
+            (rawTax is num
+                ? rawTax.toDouble()
+                : (double.tryParse(rawTax?.toString() ?? '') ?? vDefaultTax)))
         : 0.0;
 
     final rawIns = _liveCalculation?['insurance'];
     final insurance = _selectedVehicle != null
         ? (rawIns is num
             ? rawIns.toDouble()
-            : (double.tryParse(rawIns?.toString() ?? '') ?? 0.0))
+            : (double.tryParse(rawIns?.toString() ?? '') ?? vIns))
         : 0.0;
 
     final rawStd = _liveCalculation?['stdAccessories'];
     final stdAccessories = _selectedVehicle != null
         ? (rawStd is num
             ? rawStd.toDouble()
-            : (double.tryParse(rawStd?.toString() ?? '') ?? 1800.0))
+            : (double.tryParse(rawStd?.toString() ?? '') ?? vStd))
         : 0.0;
 
-    final rawTotal = _liveCalculation?['grandTotal'];
+    final serverAccs = (_liveCalculation?['accessories'] as List?) ?? [];
+    final List<Map<String, dynamic>> calcAccessories = serverAccs.isNotEmpty
+        ? serverAccs.map((a) {
+            final m = Map<String, dynamic>.from(a as Map);
+            final id = m['accessoryId']?.toString() ?? '';
+            final overrideAmt =
+                double.tryParse(_accPriceControllers[id]?.text.trim() ?? '');
+            if (overrideAmt != null) {
+              m['amount'] = overrideAmt;
+            }
+            return m;
+          }).toList()
+        : _accessories
+            .where((a) => _selectedAccessoryIds.contains(a['id'].toString()))
+            .map((a) {
+            final id = a['id'].toString();
+            final amt =
+                double.tryParse(_accPriceControllers[id]?.text.trim() ?? '') ??
+                    _resolveAccessoryPriceForVehicle(
+                      _selectedVehicle,
+                      Map<String, dynamic>.from(a as Map),
+                    ).toDouble();
+            return {
+              'accessoryId': id,
+              'name': a['name'] ?? 'Accessory',
+              'amount': amt,
+            };
+          }).toList();
+
+    final accSum = calcAccessories.fold<double>(
+      0.0,
+      (sum, a) => sum + (double.tryParse(a['amount']?.toString() ?? '') ?? 0.0),
+    );
+    final hypoVal = _purchaseMode == 'Finance'
+        ? (double.tryParse(_hypothecationController.text.trim()) ?? 500.0)
+        : 0.0;
+
     final grandTotal = _selectedVehicle != null
-        ? (rawTotal is num
-            ? rawTotal.toDouble()
-            : (double.tryParse(rawTotal?.toString() ?? '') ?? 0.0))
+        ? (exShowroom + roadTax + insurance + stdAccessories + accSum + hypoVal)
         : 0.0;
-
-    final calcAccessories = (_liveCalculation?['accessories'] as List?) ?? [];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1944,20 +2029,23 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                                   ),
                                   Expanded(
                                     child: _buildEmiBox(
-                                      'Year / Kms',
-                                      '${_exchangeYearController.text.trim().isEmpty ? '—' : _exchangeYearController.text.trim()} · ${_exchangeKmsController.text.trim().isEmpty ? '—' : '${_exchangeKmsController.text.trim()} km'}',
+                                      'Year / Kms / Owners',
+                                      '${_exchangeYearController.text.trim().isEmpty ? '—' : _exchangeYearController.text.trim()} · ${_exchangeKmsController.text.trim().isEmpty ? '—' : '${_exchangeKmsController.text.trim()} km'} · $_exchangeOwners',
                                     ),
                                   ),
                                   Expanded(
                                     child: _buildEmiBox(
                                       'Expected ₹',
-                                      double.tryParse(_exchangeExpectedController
-                                                  .text
-                                                  .trim()) !=
+                                      double.tryParse(
+                                                  _exchangeExpectedController
+                                                      .text
+                                                      .trim()) !=
                                               null
-                                          ? CurrencyFormatter.format(double.parse(
-                                              _exchangeExpectedController.text
-                                                  .trim()))
+                                          ? CurrencyFormatter.format(
+                                              double.parse(
+                                                  _exchangeExpectedController
+                                                      .text
+                                                      .trim()))
                                           : '—',
                                     ),
                                   ),
@@ -1968,9 +2056,11 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                                                   .text
                                                   .trim()) !=
                                               null
-                                          ? CurrencyFormatter.format(double.parse(
-                                              _exchangeOfferedController.text
-                                                  .trim()))
+                                          ? CurrencyFormatter.format(
+                                              double.parse(
+                                                  _exchangeOfferedController
+                                                      .text
+                                                      .trim()))
                                           : '—',
                                     ),
                                   ),

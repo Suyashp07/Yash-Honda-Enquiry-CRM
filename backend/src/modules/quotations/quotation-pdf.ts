@@ -237,7 +237,7 @@ export async function generateQuotationPdfBuffer(
         .fontSize(9)
         .font('Helvetica')
         .text(
-          `Model: ${enquiry?.exchangeModel || '-'}   |   Year: ${enquiry?.exchangeYear || '-'}   |   Kms: ${enquiry?.exchangeKms || '-'}`,
+          `Model: ${enquiry?.exchangeModel || '-'}   |   Year: ${enquiry?.exchangeYear || '-'}   |   Kms: ${enquiry?.exchangeKms || '-'}   |   Owners: ${enquiry?.exchangeOwners || '-'}`,
           52,
           y + 24,
           { width: 490 },

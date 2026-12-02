@@ -60,6 +60,7 @@ export class EnquiriesService {
           exchangeModel: dto.exchangeModel || null,
           exchangeYear: dto.exchangeYear || null,
           exchangeKms: dto.exchangeKms || null,
+          exchangeOwners: dto.exchangeOwners || null,
           exchangeExpectedPrice: dto.exchangeExpectedPrice ?? null,
           exchangeOfferedPrice: dto.exchangeOfferedPrice ?? null,
           buyingWhen: dto.buyingWhen,
@@ -353,6 +354,7 @@ export class EnquiriesService {
           ...(dto.exchangeModel !== undefined && { exchangeModel: dto.exchangeModel }),
           ...(dto.exchangeYear !== undefined && { exchangeYear: dto.exchangeYear }),
           ...(dto.exchangeKms !== undefined && { exchangeKms: dto.exchangeKms }),
+          ...(dto.exchangeOwners !== undefined && { exchangeOwners: dto.exchangeOwners }),
           ...(dto.exchangeExpectedPrice !== undefined && {
             exchangeExpectedPrice: dto.exchangeExpectedPrice,
           }),
