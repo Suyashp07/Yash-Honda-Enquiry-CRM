@@ -53,6 +53,16 @@ export class InitialQuotationInputDto {
   @IsNumber()
   @IsOptional()
   hypothecationCharge?: number;
+
+  @ApiProperty({ example: 'Individual', required: false })
+  @IsString()
+  @IsOptional()
+  rtoType?: string;
+
+  @ApiProperty({ example: 12000, required: false })
+  @IsNumber()
+  @IsOptional()
+  rtoAmount?: number;
 }
 
 export class CreateEnquiryDto {

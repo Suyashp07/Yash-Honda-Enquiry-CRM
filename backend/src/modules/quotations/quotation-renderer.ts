@@ -122,11 +122,7 @@ export function renderCanonicalQuotationHtml(
       : vehicle.modelGroup?.name
       ? 'RedWing'
       : null;
-  const wing =
-    vehicleWing ||
-    branch.wing ||
-    (String(quote?.quoteNumber || '').startsWith('BW') ? 'BigWing' : 'RedWing');
-  const isBigWing = wing === 'BigWing';
+  const isBigWing = vehicleWing === 'BigWing';
 
   const companyName = escapeHtml(settings?.companyName || 'Yash Honda');
   const branchName = escapeHtml(branch?.name || 'Showroom');

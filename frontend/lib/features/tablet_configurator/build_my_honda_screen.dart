@@ -47,12 +47,66 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
 
   // Step 4 Accessories State (admin-controlled Standard vs Optional)
   final Set<String> _selectedOptionalAccessoryIds = {};
+  final Map<String, double> _overriddenAccessoryPrices = {};
 
-  // Step 5 Finance State
+  double _resolveAccessoryPrice(Map<String, dynamic> acc) {
+    final id = acc['id']?.toString() ?? '';
+    if (_overriddenAccessoryPrices.containsKey(id)) {
+      return _overriddenAccessoryPrices[id]!;
+    }
+    final v = _selectedVehicle;
+    if (v != null) {
+      final n = (acc['name'] ?? '').toString().toLowerCase();
+      dynamic vVal;
+      if (n.contains('ceramic')) {
+        vVal = v['accCeramic'];
+      } else if (n.contains('warranty') || n.contains('extended')) {
+        vVal = v['accExtendedWarranty'];
+      } else if (n.contains('rsa') ||
+          n.contains('road side') ||
+          n.contains('roadside')) {
+        vVal = v['accRsa'];
+      } else if (n.contains('helmet')) {
+        vVal = v['accHelmets'];
+      } else if (n.contains('standard')) {
+        vVal = v['accStandard'];
+      } else if (n.contains('optional')) {
+        vVal = v['accOptional'];
+      }
+      final parsedV = num.tryParse(vVal?.toString() ?? '');
+      if (parsedV != null) return parsedV.toDouble();
+    }
+    return ((acc['price'] ?? 0) as num).toDouble();
+  }
+
+  // Step 5 Finance & RTO State
   String _paymentMode = 'Cash'; // 'Cash' | 'Finance'
   String _selectedFinanceType = 'Bank Loan';
   String? _selectedFinancierId;
   String? _selectedFinancierName;
+  String _rtoType = 'Individual'; // 'Individual' | 'Company' | 'BH Passing'
+  final _rtoAmountController = TextEditingController();
+
+  void _prefillRtoForVehicle(Map<String, dynamic>? vehicle, String rtoType) {
+    if (vehicle == null) {
+      _rtoAmountController.clear();
+      return;
+    }
+    dynamic raw;
+    if (rtoType == 'Company') {
+      raw = vehicle['rtoCompany'];
+    } else if (rtoType == 'BH Passing') {
+      raw = vehicle['rtoBhPassing'];
+    } else {
+      raw = vehicle['rtoIndividual'];
+    }
+    final parsed = num.tryParse(raw?.toString() ?? '');
+    if (parsed != null && parsed > 0) {
+      _rtoAmountController.text = parsed.round().toString();
+    } else {
+      _rtoAmountController.clear();
+    }
+  }
   final _downPaymentController = TextEditingController();
   final _emi24Controller = TextEditingController();
   final _emi36Controller = TextEditingController();
@@ -212,6 +266,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
   @override
   void dispose() {
     _vehicleCarouselCtrl.dispose();
+    _rtoAmountController.dispose();
     _exchangeModelController.dispose();
     _exchangeKmsController.dispose();
     _exchangeOfferedPriceController.dispose();
@@ -483,7 +538,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
     double sum = 0;
     for (final acc in _optionalAccessories) {
       if (_selectedOptionalAccessoryIds.contains(acc['id'].toString())) {
-        sum += ((acc['price'] ?? 0) as num).toDouble();
+        sum += _resolveAccessoryPrice(acc);
       }
     }
     return sum;
@@ -499,7 +554,27 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
 
   double get _estimatedTotal {
     if (_selectedVehicle == null) return 0;
-    return _vehicleBasePrice + _selectedOptionalAccessoriesTotal;
+    double rtoDelta = 0;
+    if (_showOnRoadPrice) {
+      final enteredRto = double.tryParse(_rtoAmountController.text.trim());
+      if (enteredRto != null) {
+        final baseInd =
+            num.tryParse(_selectedVehicle!['rtoIndividual']?.toString() ?? '');
+        if (baseInd != null && baseInd > 0) {
+          rtoDelta = enteredRto - baseInd.toDouble();
+        } else {
+          final ex =
+              ((_selectedVehicle!['exShowroomPrice'] ?? 0) as num).toDouble();
+          final onRoad =
+              ((_selectedVehicle!['onRoadPrice'] ?? 0) as num).toDouble();
+          final diff = (onRoad - ex - 1800).clamp(0, double.infinity);
+          final approxRto = (diff * 0.613143).roundToDouble();
+          rtoDelta = enteredRto - approxRto;
+        }
+      }
+    }
+    return (_vehicleBasePrice + rtoDelta + _selectedOptionalAccessoriesTotal)
+        .clamp(0, double.infinity);
   }
 
   void _invalidateQuoteCache() {
@@ -516,6 +591,12 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
       _selectedColourName = firstCol?['name']?.toString() ?? 'Sports Red';
       _selectedColourValue = _parseColor(firstCol?['hex']?.toString());
       _selectedColourImageUrl = firstCol?['colourImageUrl']?.toString();
+      _overriddenAccessoryPrices.clear();
+      final vHypo = num.tryParse(v['accHypothecation']?.toString() ?? '');
+      if (vHypo != null && vHypo > 0) {
+        _hypothecationController.text = vHypo.round().toString();
+      }
+      _prefillRtoForVehicle(v, _rtoType);
       _invalidateQuoteCache();
     });
     if (advance) _nextStep();
@@ -2156,7 +2237,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
       {required bool isStandardCard}) {
     final id = acc['id'].toString();
     final name = acc['name']?.toString() ?? 'Accessory';
-    final price = ((acc['price'] ?? 0) as num).toDouble();
+    final price = _resolveAccessoryPrice(acc);
     final imgUrl = acc['imageUrl']?.toString();
     final isSel = isStandardCard || _selectedOptionalAccessoryIds.contains(id);
 
@@ -2284,12 +2365,78 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
             ),
             if (!isStandardCard) ...[
               const SizedBox(height: 3),
-              Text(
-                '+${CurrencyFormatter.format(price)}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFFDC2626),
+              InkWell(
+                onTap: () async {
+                  final ctrl = TextEditingController(
+                      text: price.round().toString());
+                  final updated = await showDialog<double>(
+                    context: context,
+                    builder: (dCtx) => AlertDialog(
+                      backgroundColor: Colors.white,
+                      surfaceTintColor: Colors.transparent,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
+                      title: Text(name,
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w800)),
+                      content: TextField(
+                        controller: ctrl,
+                        autofocus: true,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          labelText: 'Accessory Price (₹)',
+                          prefixText: '₹ ',
+                          border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(dCtx),
+                          child: const Text('Cancel'),
+                        ),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFDC2626),
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () {
+                            final v = double.tryParse(ctrl.text.trim());
+                            Navigator.pop(dCtx, v);
+                          },
+                          child: const Text('Apply'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (updated != null && updated >= 0) {
+                    setState(() {
+                      _overriddenAccessoryPrices[id] = updated;
+                      _selectedOptionalAccessoryIds.add(id);
+                      _invalidateQuoteCache();
+                    });
+                  }
+                },
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '+${CurrencyFormatter.format(price)}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFFDC2626),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.edit_outlined,
+                          size: 12, color: Color(0xFF64748B)),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -2595,6 +2742,174 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                           ],
                         ],
                       ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Card 3: RTO Registration (Individual / Company / BH Passing + Editable Amount)
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x0C000000),
+                          blurRadius: 12,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEF2F2),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(
+                                Icons.assignment_ind_outlined,
+                                size: 24,
+                                color: Color(0xFFDC2626),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'RTO Registration',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    'Choose registration type (pre-filled from model, editable anytime).',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF475569),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            for (final opt in [
+                              ('Individual', 'Individual RTO', Icons.person_outline),
+                              ('Company', 'Company Name', Icons.business_outlined),
+                              ('BH Passing', 'BH Passing', Icons.directions_car_outlined),
+                            ]) ...[
+                              Expanded(
+                                child: InkWell(
+                                  onTap: () => setState(() {
+                                    _rtoType = opt.$1;
+                                    _prefillRtoForVehicle(
+                                        _selectedVehicle, _rtoType);
+                                    _invalidateQuoteCache();
+                                  }),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 11, horizontal: 10),
+                                    decoration: BoxDecoration(
+                                      color: _rtoType == opt.$1
+                                          ? const Color(0xFFFFF5F5)
+                                          : const Color(0xFFF8FAFC),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: _rtoType == opt.$1
+                                            ? const Color(0xFFDC2626)
+                                            : const Color(0xFFE2E8F0),
+                                        width: _rtoType == opt.$1 ? 1.6 : 1.0,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(opt.$3,
+                                            size: 16,
+                                            color: _rtoType == opt.$1
+                                                ? const Color(0xFFDC2626)
+                                                : const Color(0xFF64748B)),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            opt.$2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: _rtoType == opt.$1
+                                                  ? FontWeight.w800
+                                                  : FontWeight.w600,
+                                              color: const Color(0xFF0F172A),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (opt.$1 != 'BH Passing')
+                                const SizedBox(width: 8),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _rtoAmountController,
+                          keyboardType: TextInputType.number,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0F172A),
+                          ),
+                          onChanged: (_) => setState(() {
+                            _invalidateQuoteCache();
+                          }),
+                          decoration: InputDecoration(
+                            labelText: 'RTO Amount ($_rtoType)',
+                            prefixText: '₹ ',
+                            hintText: 'Enter RTO amount if not pre-filled',
+                            hintStyle: const TextStyle(
+                              fontSize: 12.5,
+                              color: Color(0xFF94A3B8),
+                              fontWeight: FontWeight.w400,
+                            ),
+                            filled: true,
+                            fillColor: const Color(0xFFF8FAFC),
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 13),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide:
+                                  const BorderSide(color: Color(0xFFCBD5E1)),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: const BorderSide(
+                                  color: Color(0xFFDC2626), width: 1.5),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -4092,7 +4407,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
         for (final acc in _optionalAccessories)
           if (_selectedOptionalAccessoryIds.contains(acc['id'].toString()) &&
               !acc['id'].toString().startsWith('acc-'))
-            {'accessoryId': acc['id'], 'amount': acc['price']},
+            {'accessoryId': acc['id'], 'amount': _resolveAccessoryPrice(acc)},
       ];
 
       final exchangeDesc = _wantExchange
@@ -4151,6 +4466,9 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
         'quotation': {
           'vehicleId': v['id'],
           'colourName': _selectedColourName,
+          'rtoType': _rtoType,
+          if (double.tryParse(_rtoAmountController.text.trim()) != null)
+            'rtoAmount': double.parse(_rtoAmountController.text.trim()),
           if (quoteAccessories.isNotEmpty) 'accessories': quoteAccessories,
           if (_paymentMode == 'Finance')
             'hypothecationCharge':

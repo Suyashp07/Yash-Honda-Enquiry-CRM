@@ -122,10 +122,10 @@ export class CommunicationsService {
     const brevoApiKey = process.env.BREVO_API_KEY?.trim().replace(/^["']|["']$/g, '');
     const rawSender = process.env.BREVO_SENDER_EMAIL?.trim().replace(/^["']|["']$/g, '');
     const senderEmail =
-      rawSender && rawSender.includes('@')
-        ? rawSender
-        : settings?.email && String(settings.email).includes('@')
+      settings?.email && String(settings.email).includes('@')
         ? String(settings.email).trim()
+        : rawSender && rawSender.includes('@')
+        ? rawSender
         : 'quotes@yashhonda.com';
     const senderName = settings.companyName || 'Yash Honda Pune';
 

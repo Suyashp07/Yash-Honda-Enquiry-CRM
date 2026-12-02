@@ -38,6 +38,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
   final _compNameCtrl = TextEditingController();
   final _gstCtrl = TextEditingController();
   final _addrCtrl = TextEditingController();
+  final _companyEmailCtrl = TextEditingController();
   final _termsCtrl = TextEditingController();
   final _bankCtrl = TextEditingController();
   final _accCtrl = TextEditingController();
@@ -74,6 +75,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
     _compNameCtrl.dispose();
     _gstCtrl.dispose();
     _addrCtrl.dispose();
+    _companyEmailCtrl.dispose();
     _termsCtrl.dispose();
     _bankCtrl.dispose();
     _accCtrl.dispose();
@@ -116,6 +118,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
           _gstCtrl.text = data['gstNumber'] ?? '24XXXXXXXXXXXZ5';
           _addrCtrl.text = data['address'] ??
               'Suryaloknagri Society Pune Hadapsar Pune 411013';
+          _companyEmailCtrl.text = data['email'] ?? '';
           _termsCtrl.text = data['quotationTerms'] ??
               'Prices indicative and subject to change. Insurance as applicable. Delivery subject to availability. Exchange value declared by customer and recorded for reference only. E&OE.';
           _bankCtrl.text = data['bankName'] ?? 'HDFC Bank';
@@ -3874,6 +3877,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
         'companyName': _compNameCtrl.text.trim(),
         'gstNumber': _gstCtrl.text.trim(),
         'address': _addrCtrl.text.trim(),
+        'email': _companyEmailCtrl.text.trim(),
         'bankName': _bankCtrl.text.trim(),
         'accountNumber': _accCtrl.text.trim(),
         'ifsc': _ifscCtrl.text.trim(),
@@ -6092,6 +6096,19 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
             controller: _addrCtrl,
             decoration: _companyProfileInputDecoration(
                 'Suryaloknagri Society Pune Hadapsar Pune 411013'),
+            style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+          ),
+          const SizedBox(height: 14),
+          const Text('Formal Email ID (for quotations & reports)',
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF334155))),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _companyEmailCtrl,
+            keyboardType: TextInputType.emailAddress,
+            decoration: _companyProfileInputDecoration('quotes@yashhonda.com'),
             style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
           ),
         ],

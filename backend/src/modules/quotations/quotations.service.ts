@@ -32,16 +32,35 @@ export class QuotationsService {
     // Line items breakdown
     const exShowroom = Number(vehicle.exShowroomPrice);
     const onRoad = Number(vehicle.onRoadPrice);
-    const stdAccessories = 1800;
+    const stdAccessories =
+      vehicle.accStandard != null ? Number(vehicle.accStandard) : 1800;
 
     // Approximate RTO Road Tax & Insurance distribution from stored onRoad delta
     const diff = Math.max(0, onRoad - exShowroom - stdAccessories);
-    const roadTax = Math.round(diff * 0.613143);
-    const insurance = Math.max(0, diff - roadTax);
+    const defaultRoadTax = Math.round(diff * 0.613143);
+    const insurance =
+      vehicle.insurancePrice != null
+        ? Number(vehicle.insurancePrice)
+        : Math.max(0, diff - defaultRoadTax);
+
+    let roadTax = defaultRoadTax;
+    if (dto.rtoAmount !== undefined && dto.rtoAmount !== null) {
+      roadTax = Math.max(0, Number(dto.rtoAmount));
+    } else if (dto.rtoType === 'Company' && vehicle.rtoCompany != null) {
+      roadTax = Number(vehicle.rtoCompany);
+    } else if (dto.rtoType === 'BH Passing' && vehicle.rtoBhPassing != null) {
+      roadTax = Number(vehicle.rtoBhPassing);
+    } else if (vehicle.rtoIndividual != null) {
+      roadTax = Number(vehicle.rtoIndividual);
+    }
+
+    const rtoLabel = dto.rtoType
+      ? `RTO Registration (${dto.rtoType})`
+      : 'RTO Registration & Road Tax';
 
     const items: Array<{ label: string; amount: number }> = [
       { label: 'Ex-Showroom Price', amount: exShowroom },
-      { label: 'RTO Registration & Road Tax', amount: roadTax },
+      { label: rtoLabel, amount: roadTax },
       { label: 'Comprehensive Insurance', amount: insurance },
       { label: 'Standard Accessories', amount: stdAccessories },
     ];
@@ -51,6 +70,8 @@ export class QuotationsService {
       const hypoCharge =
         dto.hypothecationCharge !== undefined && dto.hypothecationCharge !== null
           ? Number(dto.hypothecationCharge)
+          : vehicle.accHypothecation != null
+          ? Number(vehicle.accHypothecation)
           : Number(settings?.hypothecationCharge ?? 0);
       if (hypoCharge > 0) {
         items.push({
@@ -59,6 +80,21 @@ export class QuotationsService {
         });
       }
     }
+
+    const resolveVehicleAccessoryPrice = (acc: any): number => {
+      const n = String(acc?.name || '').toLowerCase();
+      if (n.includes('ceramic') && vehicle.accCeramic != null) return Number(vehicle.accCeramic);
+      if ((n.includes('warranty') || n.includes('extended')) && vehicle.accExtendedWarranty != null) {
+        return Number(vehicle.accExtendedWarranty);
+      }
+      if ((n.includes('rsa') || n.includes('road side') || n.includes('roadside')) && vehicle.accRsa != null) {
+        return Number(vehicle.accRsa);
+      }
+      if (n.includes('helmet') && vehicle.accHelmets != null) return Number(vehicle.accHelmets);
+      if (n.includes('standard') && vehicle.accStandard != null) return Number(vehicle.accStandard);
+      if (n.includes('optional') && vehicle.accOptional != null) return Number(vehicle.accOptional);
+      return Number(acc.defaultPrice);
+    };
 
     // Process accessories
     const accessoriesBreakdown: Array<{
@@ -75,10 +111,10 @@ export class QuotationsService {
         });
         if (!acc || acc.status !== 'Active') continue;
 
-        let finalPrice = Number(acc.defaultPrice);
-        if ((acc.isPriceEditable || acc.isStandard) && item.amount !== undefined) {
-          finalPrice = Number(item.amount);
-        }
+        const finalPrice =
+          item.amount !== undefined && item.amount !== null
+            ? Math.max(0, Number(item.amount))
+            : resolveVehicleAccessoryPrice(acc);
 
         accessoriesBreakdown.push({
           accessoryId: acc.id,

@@ -85,6 +85,8 @@ export class EnquiriesService {
             purchaseMode: dto.purchaseMode,
             accessories: dto.quotation.accessories,
             hypothecationCharge: dto.quotation.hypothecationCharge,
+            rtoType: dto.quotation.rtoType,
+            rtoAmount: dto.quotation.rtoAmount,
           },
           tx,
         );

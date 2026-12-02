@@ -17,6 +17,11 @@ export class UpdateSettingsDto {
   @IsOptional()
   address?: string;
 
+  @ApiProperty({ example: 'quotes@yashhonda.com', required: false })
+  @IsString()
+  @IsOptional()
+  email?: string;
+
   @ApiProperty({ example: 'HDFC Bank Ltd' })
   @IsString()
   @IsOptional()

@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:url_launcher/url_launcher.dart';
@@ -37,6 +39,24 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
   bool _emailSent = false;
   String? _waStatus;
   String? _emailStatus;
+  Map<String, dynamic>? _companySettings;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCompanySettings();
+  }
+
+  Future<void> _loadCompanySettings() async {
+    try {
+      final res = await ref.read(dioProvider).get('/settings');
+      if (res.data is Map && mounted) {
+        setState(() {
+          _companySettings = Map<String, dynamic>.from(res.data as Map);
+        });
+      }
+    } catch (_) {}
+  }
 
   String _pdfRs(num amount) =>
       CurrencyFormatter.format(amount).replaceAll('₹', 'Rs. ');
@@ -259,21 +279,47 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
     try {
       final q = widget.quotation;
       final e = widget.enquiry;
+      final s = _companySettings ?? {};
       final customer = e['customer'] ?? {};
       final branch = e['branch'] ?? {};
       final vehicle = q['vehicle'] ?? {};
       final quoteNo = q['quoteNumber']?.toString() ?? 'QUOTE';
-      final branchName = branch['name']?.toString() ?? 'Pune';
+      final companyName = s['companyName']?.toString() ?? 'Yash Honda';
       final branchAddress =
-          branch['address']?.toString() ?? 'Pune, Maharashtra';
+          (branch['address'] ?? s['address'] ?? 'Pune, Maharashtra')
+              .toString();
+      final gstin = (s['gstNumber'] ?? '').toString().trim().isNotEmpty
+          ? s['gstNumber'].toString()
+          : 'Not configured';
+      final purchaseMode = (e['purchaseMode'] ?? 'Cash').toString();
+      final createdAt = DateTime.tryParse(q['createdAt']?.toString() ?? '') ??
+          DateTime.now();
+      final dateStr = DateFormat('dd MMM yyyy').format(createdAt);
+
+      final bankName = (s['bankName'] ?? '-').toString();
+      final accountNo = (s['accountNumber'] ?? '-').toString();
+      final ifsc = (s['ifsc'] ?? '-').toString();
+      final upiId = (s['upiId'] ?? '-').toString();
+      final grandTotalNum =
+          num.tryParse(q['grandTotal']?.toString() ?? '0') ?? 0;
+      final upiUri = upiId != '-' && upiId.isNotEmpty
+          ? 'upi://pay?pa=$upiId&pn=${Uri.encodeComponent(companyName)}&am=$grandTotalNum&cu=INR'
+          : '';
+
+      final hasExchange =
+          (e['exchange'] != null &&
+              e['exchange'].toString().toLowerCase() != 'no') ||
+          (e['exchangeModel']?.toString().isNotEmpty ?? false) ||
+          e['exchangeExpectedPrice'] != null ||
+          e['exchangeOfferedPrice'] != null;
 
       const wingSvg = '''
 <svg viewBox="0 0 100 60" xmlns="http://www.w3.org/2000/svg">
-  <polygon points="6,55 96,55 78,47 14,47" fill="#DC2626"/>
-  <path d="M14,44 Q32,8 98,6 L93,13 Q36,16 24,44 Z" fill="#DC2626"/>
-  <path d="M18,44 Q36,18 92,16 L87,23 Q40,26 28,44 Z" fill="#DC2626"/>
-  <path d="M22,44 Q40,28 86,26 L81,33 Q44,36 32,44 Z" fill="#DC2626"/>
-  <path d="M26,44 Q44,38 80,36 L75,43 Q48,45 36,44 Z" fill="#DC2626"/>
+  <polygon points="6,55 96,55 78,47 14,47" fill="#CC0000"/>
+  <path d="M14,44 Q32,8 98,6 L93,13 Q36,16 24,44 Z" fill="#CC0000"/>
+  <path d="M18,44 Q36,18 92,16 L87,23 Q40,26 28,44 Z" fill="#CC0000"/>
+  <path d="M22,44 Q40,28 86,26 L81,33 Q44,36 32,44 Z" fill="#CC0000"/>
+  <path d="M26,44 Q44,38 80,36 L75,43 Q48,45 36,44 Z" fill="#CC0000"/>
 </svg>
 ''';
 
@@ -285,127 +331,284 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
           pageFormat: PdfPageFormat.a4,
           margin: const pw.EdgeInsets.all(32),
           build: (ctx) => pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
             children: [
-              pw.Container(
-                padding: const pw.EdgeInsets.all(16),
-                decoration: pw.BoxDecoration(
-                  color: PdfColors.white,
-                  border: pw.Border.all(color: PdfColor.fromHex('#E2E8F0')),
-                  borderRadius: pw.BorderRadius.circular(8),
-                ),
-                child: pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  children: [
-                    pw.Column(
+              // Official Yash Honda Header
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: pw.CrossAxisAlignment.center,
+                children: [
+                  pw.Expanded(
+                    child: pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
                         pw.Text(
-                          'YASH HONDA',
+                          companyName,
                           style: pw.TextStyle(
-                            color: PdfColor.fromHex('#DC2626'),
+                            color: PdfColor.fromHex('#CC0000'),
                             fontSize: 20,
                             fontWeight: pw.FontWeight.bold,
                           ),
                         ),
+                        pw.SizedBox(height: 2),
                         pw.Text(
-                          'Authorised Honda Dealer',
+                          branchAddress,
                           style: pw.TextStyle(
-                            color: PdfColor.fromHex('#DC2626'),
-                            fontSize: 10,
-                            fontWeight: pw.FontWeight.bold,
+                            color: PdfColor.fromHex('#64748B'),
+                            fontSize: 9,
                           ),
                         ),
-                        pw.SizedBox(height: 4),
                         pw.Text(
-                          'Branch: $branchName · $branchAddress',
+                          'GSTIN: $gstin',
                           style: pw.TextStyle(
-                            color: PdfColor.fromHex('#475569'),
+                            color: PdfColor.fromHex('#64748B'),
+                            fontSize: 9,
+                          ),
+                        ),
+                        pw.SizedBox(height: 2),
+                        pw.Text(
+                          'Authorised Dealer · Pune',
+                          style: pw.TextStyle(
+                            color: PdfColor.fromHex('#CC0000'),
                             fontSize: 9.5,
+                            fontWeight: pw.FontWeight.bold,
                           ),
                         ),
                       ],
                     ),
-                    pw.SvgImage(svg: wingSvg, width: 46, height: 28),
-                  ],
-                ),
+                  ),
+                  pw.SvgImage(svg: wingSvg, width: 50, height: 32),
+                ],
               ),
-              pw.SizedBox(height: 16),
-              pw.Text(
-                'Customer: ${customer['name'] ?? '-'}  |  Mobile: ${customer['mobile'] ?? '-'}',
-                style:
-                    pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
-              ),
-              pw.SizedBox(height: 4),
-              pw.Text(
-                'Vehicle: ${vehicle['name'] ?? '-'} (${q['colourName'] ?? '-'})',
-                style: const pw.TextStyle(fontSize: 11),
-              ),
-              pw.SizedBox(height: 14),
-              pw.Table(
-                border: pw.TableBorder.all(color: PdfColor.fromHex('#E2E8F0')),
+              pw.Divider(height: 18, color: PdfColor.fromHex('#E2E8F0')),
+
+              // 2x2 Metadata Grid
+              pw.Row(
                 children: [
-                  for (final it in items)
-                    pw.TableRow(children: [
-                      pw.Padding(
-                        padding: const pw.EdgeInsets.all(8),
-                        child: pw.Text(it['label']?.toString() ?? '',
-                            style: const pw.TextStyle(fontSize: 10)),
+                  pw.Expanded(
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text('Quote No.',
+                            style: pw.TextStyle(
+                                fontSize: 8.5,
+                                color: PdfColor.fromHex('#64748B'))),
+                        pw.Text(quoteNo,
+                            style: pw.TextStyle(
+                                fontSize: 11, fontWeight: pw.FontWeight.bold)),
+                      ],
+                    ),
+                  ),
+                  pw.Expanded(
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text('Date',
+                            style: pw.TextStyle(
+                                fontSize: 8.5,
+                                color: PdfColor.fromHex('#64748B'))),
+                        pw.Text(dateStr,
+                            style: pw.TextStyle(
+                                fontSize: 11, fontWeight: pw.FontWeight.bold)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              pw.SizedBox(height: 8),
+              pw.Row(
+                children: [
+                  pw.Expanded(
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text('Customer',
+                            style: pw.TextStyle(
+                                fontSize: 8.5,
+                                color: PdfColor.fromHex('#64748B'))),
+                        pw.Text((customer['name'] ?? '-').toString(),
+                            style: pw.TextStyle(
+                                fontSize: 11, fontWeight: pw.FontWeight.bold)),
+                      ],
+                    ),
+                  ),
+                  pw.Expanded(
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text('Mobile',
+                            style: pw.TextStyle(
+                                fontSize: 8.5,
+                                color: PdfColor.fromHex('#64748B'))),
+                        pw.Text((customer['mobile'] ?? '-').toString(),
+                            style: pw.TextStyle(
+                                fontSize: 11, fontWeight: pw.FontWeight.bold)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              pw.Divider(height: 18, color: PdfColor.fromHex('#E2E8F0')),
+
+              // Vehicle, Color & Mode
+              pw.Row(
+                children: [
+                  pw.Text(
+                    vehicle['name']?.toString() ?? '-',
+                    style: pw.TextStyle(
+                        fontSize: 12.5, fontWeight: pw.FontWeight.bold),
+                  ),
+                  pw.SizedBox(width: 8),
+                  pw.Text(
+                    'Color: ${q['colourName'] ?? '-'}   Mode: $purchaseMode',
+                    style: pw.TextStyle(
+                        fontSize: 9.5, color: PdfColor.fromHex('#64748B')),
+                  ),
+                ],
+              ),
+              pw.SizedBox(height: 10),
+
+              // Price Breakdown
+              for (final it in items)
+                pw.Padding(
+                  padding: const pw.EdgeInsets.symmetric(vertical: 3),
+                  child: pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text(it['label']?.toString() ?? '',
+                          style: pw.TextStyle(
+                              fontSize: 10,
+                              color: PdfColor.fromHex('#334155'))),
+                      pw.Text(
+                          _pdfRs(
+                              num.tryParse(it['amount']?.toString() ?? '0') ??
+                                  0),
+                          style: pw.TextStyle(
+                              fontSize: 10, fontWeight: pw.FontWeight.bold)),
+                    ],
+                  ),
+                ),
+              for (final a in accs)
+                pw.Padding(
+                  padding: const pw.EdgeInsets.symmetric(vertical: 3),
+                  child: pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text(a['accessory']?['name']?.toString() ?? 'Add-on',
+                          style: pw.TextStyle(
+                              fontSize: 10,
+                              color: PdfColor.fromHex('#334155'))),
+                      pw.Text(
+                          _pdfRs(
+                              num.tryParse(a['amount']?.toString() ?? '0') ??
+                                  0),
+                          style: pw.TextStyle(
+                              fontSize: 10, fontWeight: pw.FontWeight.bold)),
+                    ],
+                  ),
+                ),
+
+              pw.Divider(height: 18, color: PdfColor.fromHex('#E2E8F0')),
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text('Grand Total',
+                      style: pw.TextStyle(
+                          fontSize: 13,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColor.fromHex('#CC0000'))),
+                  pw.Text(
+                    _pdfRs(grandTotalNum),
+                    style: pw.TextStyle(
+                      fontSize: 16,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColor.fromHex('#CC0000'),
+                    ),
+                  ),
+                ],
+              ),
+
+              if (hasExchange) ...[
+                pw.SizedBox(height: 12),
+                pw.Container(
+                  padding: const pw.EdgeInsets.all(10),
+                  decoration: pw.BoxDecoration(
+                    color: PdfColor.fromHex('#FFFBEB'),
+                    border: pw.Border.all(color: PdfColor.fromHex('#FDE68A')),
+                    borderRadius: pw.BorderRadius.circular(6),
+                  ),
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text('Vehicle Exchange Details',
+                          style: pw.TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: pw.FontWeight.bold,
+                              color: PdfColor.fromHex('#92400E'))),
+                      pw.SizedBox(height: 5),
+                      pw.Row(
+                        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                        children: [
+                          pw.Text('Old: ${e['exchangeModel'] ?? '-'}',
+                              style: const pw.TextStyle(fontSize: 9.5)),
+                          pw.Text(
+                              'Year/Kms: ${e['exchangeYear'] ?? '-'} / ${e['exchangeKms'] ?? '-'} km',
+                              style: const pw.TextStyle(fontSize: 9.5)),
+                          pw.Text(
+                              'Expected: ${e['exchangeExpectedPrice'] != null ? _pdfRs(num.tryParse(e['exchangeExpectedPrice'].toString()) ?? 0) : '-'}',
+                              style: pw.TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: pw.FontWeight.bold)),
+                          pw.Text(
+                              'Offered: ${e['exchangeOfferedPrice'] != null ? _pdfRs(num.tryParse(e['exchangeOfferedPrice'].toString()) ?? 0) : '-'}',
+                              style: pw.TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: pw.FontWeight.bold)),
+                        ],
                       ),
-                      pw.Padding(
-                        padding: const pw.EdgeInsets.all(8),
-                        child: pw.Text(
-                            _pdfRs(
-                                num.tryParse(it['amount']?.toString() ?? '0') ??
-                                    0),
-                            textAlign: pw.TextAlign.right,
-                            style: const pw.TextStyle(fontSize: 10)),
-                      ),
-                    ]),
-                  for (final a in accs)
-                    pw.TableRow(children: [
-                      pw.Padding(
-                        padding: const pw.EdgeInsets.all(8),
-                        child: pw.Text(
-                            a['accessory']?['name']?.toString() ?? 'Add-on',
-                            style: const pw.TextStyle(fontSize: 10)),
-                      ),
-                      pw.Padding(
-                        padding: const pw.EdgeInsets.all(8),
-                        child: pw.Text(
-                            _pdfRs(
-                                num.tryParse(a['amount']?.toString() ?? '0') ??
-                                    0),
-                            textAlign: pw.TextAlign.right,
-                            style: const pw.TextStyle(fontSize: 10)),
-                      ),
-                    ]),
+                    ],
+                  ),
+                ),
+              ],
+
+              pw.Divider(height: 20, color: PdfColor.fromHex('#E2E8F0')),
+
+              // Payment & UPI QR
+              pw.Text('Payment',
+                  style: pw.TextStyle(
+                      fontSize: 10, fontWeight: pw.FontWeight.bold)),
+              pw.SizedBox(height: 6),
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text('Bank: $bankName',
+                          style: const pw.TextStyle(fontSize: 9.5)),
+                      pw.Text('Account: $accountNo',
+                          style: const pw.TextStyle(fontSize: 9.5)),
+                      pw.Text('IFSC: $ifsc',
+                          style: const pw.TextStyle(fontSize: 9.5)),
+                      pw.Text('UPI: $upiId',
+                          style: const pw.TextStyle(fontSize: 9.5)),
+                    ],
+                  ),
+                  if (upiUri.isNotEmpty)
+                    pw.BarcodeWidget(
+                      barcode: pw.Barcode.qrCode(),
+                      data: upiUri,
+                      width: 60,
+                      height: 60,
+                    ),
                 ],
               ),
               pw.SizedBox(height: 14),
-              pw.Container(
-                padding: const pw.EdgeInsets.all(12),
-                decoration: pw.BoxDecoration(
-                  color: PdfColor.fromHex('#FEF2F2'),
-                  borderRadius: pw.BorderRadius.circular(6),
-                ),
-                child: pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  children: [
-                    pw.Text('Grand Total Quotation',
-                        style: pw.TextStyle(
-                            fontSize: 12, fontWeight: pw.FontWeight.bold)),
-                    pw.Text(
-                      _pdfRs(num.tryParse(q['grandTotal']?.toString() ?? '0') ??
-                          0),
-                      style: pw.TextStyle(
-                        fontSize: 16,
-                        fontWeight: pw.FontWeight.bold,
-                        color: PdfColor.fromHex('#DC2626'),
-                      ),
-                    ),
-                  ],
-                ),
+              pw.Text(
+                'Prices indicative and subject to change. Insurance as applicable. Delivery subject to availability. Exchange value declared by customer and recorded for reference only. E&OE.',
+                style: pw.TextStyle(
+                    fontSize: 8, color: PdfColor.fromHex('#94A3B8')),
               ),
             ],
           ),
@@ -613,7 +816,42 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final wide = constraints.maxWidth >= 740;
+                    final s = _companySettings ?? {};
+                    final compName =
+                        (s['companyName'] ?? 'Yash Honda').toString();
+                    final branchAddr =
+                        (e['branch']?['address'] ?? s['address'] ?? 'Pune, Maharashtra')
+                            .toString();
+                    final gstinStr =
+                        (s['gstNumber'] ?? '').toString().trim().isNotEmpty
+                            ? s['gstNumber'].toString()
+                            : 'Not configured';
+                    final createdAtDt =
+                        DateTime.tryParse(q['createdAt']?.toString() ?? '') ??
+                            DateTime.now();
+                    final quoteDateStr =
+                        DateFormat('dd MMM yyyy').format(createdAtDt);
+                    final hasExchange =
+                        (e['exchange'] != null &&
+                            e['exchange'].toString().toLowerCase() != 'no') ||
+                        (e['exchangeModel']?.toString().isNotEmpty ?? false) ||
+                        e['exchangeExpectedPrice'] != null ||
+                        e['exchangeOfferedPrice'] != null;
+                    final bankName = (s['bankName'] ?? '-').toString();
+                    final accountNo = (s['accountNumber'] ?? '-').toString();
+                    final ifsc = (s['ifsc'] ?? '-').toString();
+                    final upiId = (s['upiId'] ?? '-').toString();
+                    final upiQrUrl = (s['upiQrUrl'] ?? '').toString().trim();
+                    final grandTotalNum =
+                        double.tryParse((q['grandTotal'] ?? 0).toString()) ?? 0;
+                    final qrSrc = upiQrUrl.isNotEmpty
+                        ? upiQrUrl
+                        : (upiId != '-' && upiId.isNotEmpty
+                            ? 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${Uri.encodeComponent('upi://pay?pa=$upiId&pn=Yash%20Honda&am=$grandTotalNum')}'
+                            : '');
+
                     final breakdownCard = Container(
+                      padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
@@ -626,107 +864,319 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                           ),
                         ],
                       ),
-                      clipBehavior: Clip.antiAlias,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(22, 20, 22, 16),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text(
-                                  'Quotation Breakdown',
-                                  style: TextStyle(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF0F172A),
-                                  ),
-                                ),
-                                Row(
+                          // Official Header
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    _metaBadge(branchName),
-                                    const SizedBox(width: 6),
-                                    _metaBadge(purchaseMode),
+                                    Text(
+                                      compName,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w900,
+                                        color: Color(0xFFCC0000),
+                                        letterSpacing: -0.5,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      branchAddr,
+                                      style: const TextStyle(
+                                          fontSize: 10,
+                                          color: Color(0xFF64748B)),
+                                    ),
+                                    Text(
+                                      'GSTIN: $gstinStr',
+                                      style: const TextStyle(
+                                          fontSize: 10,
+                                          color: Color(0xFF64748B)),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    const Text(
+                                      'Authorised Dealer · Pune',
+                                      style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFFCC0000)),
+                                    ),
                                   ],
                                 ),
-                              ],
-                            ),
+                              ),
+                              Image.network(
+                                'https://edge.sitecorecloud.io/hondamotorc388f-hmsi8ece-prodb777-e813/media/Project/HONDA2WI/logo/honda-new-redwing-logo.png',
+                                height: 38,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                    Icons.two_wheeler,
+                                    color: Color(0xFFCC0000),
+                                    size: 30),
+                              ),
+                            ],
                           ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 22),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: _detailTile(
-                                    title: 'CUSTOMER',
-                                    primary: custName,
-                                    secondary: custEmail.isNotEmpty
-                                        ? '$custMobile · $custEmail'
-                                        : custMobile,
-                                  ),
+                          const Divider(height: 20, color: Color(0xFFE2E8F0)),
+
+                          // Metadata Grid
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('Quote No.',
+                                        style: TextStyle(
+                                            fontSize: 9.5,
+                                            color: Color(0xFF64748B))),
+                                    Text(quoteNumber,
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF0F172A))),
+                                  ],
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _detailTile(
-                                    title: 'VEHICLE',
-                                    primary: vehicleName,
-                                    secondary: colourName,
-                                  ),
+                              ),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('Date',
+                                        style: TextStyle(
+                                            fontSize: 9.5,
+                                            color: Color(0xFF64748B))),
+                                    Text(quoteDateStr,
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF0F172A))),
+                                  ],
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 18),
-                          const Divider(height: 1, color: Color(0xFFE2E8F0)),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(22, 16, 22, 16),
-                            child: Column(
-                              children: [
-                                for (final it in items)
-                                  _priceRow(
-                                    it['label']?.toString() ?? 'Item',
-                                    CurrencyFormatter.format(it['amount']),
-                                  ),
-                                for (final a in accessories)
-                                  _priceRow(
-                                    a['accessory']?['name']?.toString() ??
-                                        'Add-on',
-                                    CurrencyFormatter.format(a['amount']),
-                                  ),
-                              ],
-                            ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('Customer',
+                                        style: TextStyle(
+                                            fontSize: 9.5,
+                                            color: Color(0xFF64748B))),
+                                    Text(custName.toUpperCase(),
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF0F172A))),
+                                  ],
+                                ),
+                              ),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('Mobile',
+                                        style: TextStyle(
+                                            fontSize: 9.5,
+                                            color: Color(0xFF64748B))),
+                                    Text(custMobile,
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF0F172A))),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 22, vertical: 16),
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFFEF2F2),
-                              border: Border(
-                                  top: BorderSide(color: Color(0xFFFECACA))),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text(
-                                  'Grand Total On-Road',
-                                  style: TextStyle(
-                                    fontSize: 15,
+                          const Divider(height: 20, color: Color(0xFFE2E8F0)),
+
+                          // Model, Color, Mode
+                          Row(
+                            children: [
+                              Text(
+                                vehicleName,
+                                style: const TextStyle(
+                                    fontSize: 13.5,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF0F172A),
-                                  ),
-                                ),
-                                Text(
-                                  CurrencyFormatter.format(q['grandTotal']),
+                                    color: Color(0xFF0F172A)),
+                              ),
+                              const SizedBox(width: 8),
+                              Text('Color: $colourName',
                                   style: const TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w900,
-                                    color: Color(0xFFDC2626),
-                                  ),
-                                ),
-                              ],
+                                      fontSize: 10.5,
+                                      color: Color(0xFF64748B))),
+                              const SizedBox(width: 8),
+                              Text('Mode: $purchaseMode',
+                                  style: const TextStyle(
+                                      fontSize: 10.5,
+                                      color: Color(0xFF64748B))),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+
+                          for (final it in items)
+                            _priceRow(
+                              it['label']?.toString() ?? 'Item',
+                              CurrencyFormatter.format(it['amount']),
                             ),
+                          for (final a in accessories)
+                            _priceRow(
+                              a['accessory']?['name']?.toString() ?? 'Add-on',
+                              CurrencyFormatter.format(a['amount']),
+                            ),
+                          const Divider(height: 20, color: Color(0xFFE2E8F0)),
+
+                          // Grand Total
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Grand Total',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFFCC0000),
+                                ),
+                              ),
+                              Text(
+                                CurrencyFormatter.format(q['grandTotal']),
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFFCC0000),
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          if (hasExchange) ...[
+                            const Divider(height: 20, color: Color(0xFFE2E8F0)),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFFBEB),
+                                borderRadius: BorderRadius.circular(6),
+                                border:
+                                    Border.all(color: const Color(0xFFFDE68A)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Vehicle Exchange Details',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF92400E),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                          child: Text(
+                                              'Old: ${e['exchangeModel'] ?? '-'}',
+                                              style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight:
+                                                      FontWeight.w600))),
+                                      Expanded(
+                                          child: Text(
+                                              '${e['exchangeYear'] ?? '-'} · ${e['exchangeKms'] ?? '-'} km',
+                                              style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight:
+                                                      FontWeight.w600))),
+                                      Expanded(
+                                          child: Text(
+                                              'Expected: ${e['exchangeExpectedPrice'] != null ? CurrencyFormatter.format(e['exchangeExpectedPrice']) : '-'}',
+                                              style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight:
+                                                      FontWeight.w700))),
+                                      Expanded(
+                                          child: Text(
+                                              'Offered: ${e['exchangeOfferedPrice'] != null ? CurrencyFormatter.format(e['exchangeOfferedPrice']) : '-'}',
+                                              style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight:
+                                                      FontWeight.w700))),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+
+                          const Divider(height: 20, color: Color(0xFFE2E8F0)),
+                          const Text(
+                            'Payment',
+                            style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1E293B)),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Bank: $bankName',
+                                        style: const TextStyle(fontSize: 11)),
+                                    Text('Account: $accountNo',
+                                        style: const TextStyle(fontSize: 11)),
+                                    Text('IFSC: $ifsc',
+                                        style: const TextStyle(fontSize: 11)),
+                                    Text('UPI: $upiId',
+                                        style: const TextStyle(fontSize: 11)),
+                                  ],
+                                ),
+                              ),
+                              if (qrSrc.isNotEmpty)
+                                Container(
+                                  width: 58,
+                                  height: 58,
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(
+                                        color: const Color(0xFFCBD5E1)),
+                                  ),
+                                  child: qrSrc.startsWith('data:image/')
+                                      ? Image.memory(
+                                          base64Decode(qrSrc.split(',').last),
+                                          fit: BoxFit.contain,
+                                          errorBuilder: (_, __, ___) =>
+                                              const Icon(Icons.qr_code_2_rounded,
+                                                  size: 32),
+                                        )
+                                      : Image.network(
+                                          qrSrc,
+                                          fit: BoxFit.contain,
+                                          errorBuilder: (_, __, ___) =>
+                                              const Icon(Icons.qr_code_2_rounded,
+                                                  size: 32),
+                                        ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Prices indicative and subject to change. Insurance as applicable. Delivery subject to availability. Exchange value declared by customer and recorded for reference only. E&OE.',
+                            style: TextStyle(
+                                fontSize: 8.5, color: Color(0xFF94A3B8)),
                           ),
                         ],
                       ),

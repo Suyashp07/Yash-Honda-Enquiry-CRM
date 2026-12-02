@@ -308,6 +308,7 @@ model CompanySettings {
   companyName               String
   gstNumber                 String?
   address                   String?
+  email                     String?
   bankName                  String?
   accountNumber             String?
   ifsc                      String?

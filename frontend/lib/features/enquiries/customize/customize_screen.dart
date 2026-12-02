@@ -37,6 +37,89 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
   final _exchangeExpectedController = TextEditingController();
   final _exchangeOfferedController = TextEditingController();
 
+  // RTO State
+  String _rtoType = 'Individual'; // Individual | Company | BH Passing
+  final _rtoAmountController = TextEditingController();
+  Timer? _rtoDebounceTimer;
+  final Map<String, TextEditingController> _accPriceControllers = {};
+  Timer? _accDebounceTimer;
+
+  num _resolveAccessoryPriceForVehicle(
+      Map<String, dynamic>? vehicle, Map<String, dynamic> acc) {
+    final name = (acc['name'] ?? '').toString().toLowerCase();
+    if (vehicle != null) {
+      dynamic vVal;
+      if (name.contains('ceramic')) {
+        vVal = vehicle['accCeramic'];
+      } else if (name.contains('warranty') || name.contains('extended')) {
+        vVal = vehicle['accExtendedWarranty'];
+      } else if (name.contains('rsa') ||
+          name.contains('road side') ||
+          name.contains('roadside')) {
+        vVal = vehicle['accRsa'];
+      } else if (name.contains('helmet')) {
+        vVal = vehicle['accHelmets'];
+      } else if (name.contains('standard')) {
+        vVal = vehicle['accStandard'];
+      } else if (name.contains('optional')) {
+        vVal = vehicle['accOptional'];
+      }
+      final parsedV = num.tryParse(vVal?.toString() ?? '');
+      if (parsedV != null) return parsedV;
+    }
+    return num.tryParse(acc['defaultPrice']?.toString() ?? '') ?? 0;
+  }
+
+  void _syncAccessoryControllersForVehicle(
+      Map<String, dynamic>? vehicle, List<dynamic> accList) {
+    for (final rawAcc in accList) {
+      if (rawAcc is! Map) continue;
+      final acc = Map<String, dynamic>.from(rawAcc);
+      final id = acc['id']?.toString() ?? '';
+      if (id.isEmpty) continue;
+      final resolved = _resolveAccessoryPriceForVehicle(vehicle, acc);
+      final ctrl =
+          _accPriceControllers.putIfAbsent(id, () => TextEditingController());
+      ctrl.text = resolved.round().toString();
+    }
+    final hypo = num.tryParse(vehicle?['accHypothecation']?.toString() ?? '');
+    if (hypo != null && hypo > 0) {
+      _hypothecationController.text = hypo.round().toString();
+    }
+  }
+
+  List<Map<String, dynamic>> _buildAccPayload() {
+    return _selectedAccessoryIds.map((id) {
+      final raw = _accPriceControllers[id]?.text.trim() ?? '';
+      final amt = double.tryParse(raw);
+      return {
+        'accessoryId': id,
+        if (amt != null) 'amount': amt,
+      };
+    }).toList();
+  }
+
+  void _prefillRtoForVehicle(Map<String, dynamic>? vehicle, String rtoType) {
+    if (vehicle == null) {
+      _rtoAmountController.clear();
+      return;
+    }
+    dynamic raw;
+    if (rtoType == 'Company') {
+      raw = vehicle['rtoCompany'];
+    } else if (rtoType == 'BH Passing') {
+      raw = vehicle['rtoBhPassing'];
+    } else {
+      raw = vehicle['rtoIndividual'];
+    }
+    final parsed = num.tryParse(raw?.toString() ?? '');
+    if (parsed != null && parsed > 0) {
+      _rtoAmountController.text = parsed.round().toString();
+    } else {
+      _rtoAmountController.clear();
+    }
+  }
+
   // Master Data Lists
   List<dynamic> _vehicles = [];
   List<dynamic> _branches = [];
@@ -182,6 +265,12 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
     _exchangeYearController.dispose();
     _exchangeKmsController.dispose();
     _exchangeExpectedController.dispose();
+    _rtoDebounceTimer?.cancel();
+    _accDebounceTimer?.cancel();
+    for (final c in _accPriceControllers.values) {
+      c.dispose();
+    }
+    _rtoAmountController.dispose();
     _exchangeOfferedController.dispose();
     super.dispose();
   }
@@ -280,6 +369,8 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         _selectedVehicle = initialVehicle;
         _selectedVehicleId = initialVehicleId;
         _selectedColour = initialColour;
+        _prefillRtoForVehicle(initialVehicle, _rtoType);
+        _syncAccessoryControllersForVehicle(initialVehicle, accessories);
         _selectedBranchId = initialBranchId;
         _salesReps = reps;
 
@@ -317,8 +408,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
 
     try {
       final dio = ref.read(dioProvider);
-      final accList =
-          _selectedAccessoryIds.map((id) => {'accessoryId': id}).toList();
+      final accList = _buildAccPayload();
 
       final res = await dio.post('/quotations/calculate', data: {
         'vehicleId': _selectedVehicleId,
@@ -326,6 +416,9 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         'colourName': _selectedColour,
         'purchaseMode': _purchaseMode,
         'accessories': accList,
+        'rtoType': _rtoType,
+        if (double.tryParse(_rtoAmountController.text.trim()) != null)
+          'rtoAmount': double.parse(_rtoAmountController.text.trim()),
         if (_purchaseMode == 'Finance')
           'hypothecationCharge':
               double.tryParse(_hypothecationController.text.trim()) ?? 0,
@@ -372,6 +465,8 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         _selectedVehicleId = newVehicleId;
         _selectedVehicle = found;
         _selectedColour = newColour;
+        _prefillRtoForVehicle(found, _rtoType);
+        _syncAccessoryControllersForVehicle(found, _accessories);
       });
       _calculateQuote();
     }
@@ -406,8 +501,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
     setState(() => _isSaving = true);
     try {
       final dio = ref.read(dioProvider);
-      final accList =
-          _selectedAccessoryIds.map((id) => {'accessoryId': id}).toList();
+      final accList = _buildAccPayload();
 
       final baseRemarks = _remarksController.text.trim();
       final exchParts = <String>[];
@@ -480,6 +574,9 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
           'vehicleId': _selectedVehicleId,
           'colourName': _selectedColour,
           'accessories': accList,
+          'rtoType': _rtoType,
+          if (double.tryParse(_rtoAmountController.text.trim()) != null)
+            'rtoAmount': double.parse(_rtoAmountController.text.trim()),
           if (_purchaseMode == 'Finance')
             'hypothecationCharge':
                 double.tryParse(_hypothecationController.text.trim()) ?? 0,
@@ -896,6 +993,107 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         ),
         const SizedBox(height: 18),
 
+        // RTO REGISTRATION Section
+        const Text(
+          'RTO REGISTRATION',
+          style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF64748B),
+              letterSpacing: 0.5),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            for (final opt in [
+              ('Individual', 'Individual RTO'),
+              ('Company', 'Company Name'),
+              ('BH Passing', 'BH Passing'),
+            ]) ...[
+              InkWell(
+                onTap: () {
+                  setState(() {
+                    _rtoType = opt.$1;
+                    _prefillRtoForVehicle(_selectedVehicle, _rtoType);
+                  });
+                  _calculateQuote();
+                },
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: _rtoType == opt.$1
+                        ? AppColors.primary
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: _rtoType == opt.$1
+                          ? AppColors.primary
+                          : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  child: Text(
+                    opt.$2,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: _rtoType == opt.$1
+                          ? Colors.white
+                          : const Color(0xFF334155),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
+            const SizedBox(width: 4),
+            Expanded(
+              child: SizedBox(
+                height: 40,
+                child: TextField(
+                  controller: _rtoAmountController,
+                  keyboardType: TextInputType.number,
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w600),
+                  onChanged: (_) {
+                    _rtoDebounceTimer?.cancel();
+                    _rtoDebounceTimer = Timer(
+                      const Duration(milliseconds: 400),
+                      _calculateQuote,
+                    );
+                  },
+                  decoration: InputDecoration(
+                    prefixText: '₹ ',
+                    hintText: 'Enter RTO ₹',
+                    hintStyle: const TextStyle(
+                        fontSize: 12, color: AppColors.secondary),
+                    filled: true,
+                    fillColor: AppColors.background,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(color: AppColors.primary),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+
         // FINANCING Section (when Finance selected)
         if (_purchaseMode == 'Finance') ...[
           const Text(
@@ -970,66 +1168,126 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
           children: _accessories.map((acc) {
             final id = acc['id'].toString();
             final isChecked = _selectedAccessoryIds.contains(id);
+            final priceCtrl = _accPriceControllers.putIfAbsent(
+              id,
+              () => TextEditingController(
+                text: _resolveAccessoryPriceForVehicle(
+                  _selectedVehicle,
+                  Map<String, dynamic>.from(acc as Map),
+                ).round().toString(),
+              ),
+            );
 
-            return InkWell(
-              onTap: () {
-                setState(() {
-                  if (isChecked) {
-                    _selectedAccessoryIds.remove(id);
-                  } else {
-                    _selectedAccessoryIds.add(id);
-                  }
-                });
-                _calculateQuote();
-              },
-              borderRadius: BorderRadius.circular(6),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: isChecked ? const Color(0xFFFEF2F2) : Colors.white,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color:
-                        isChecked ? AppColors.primary : const Color(0xFFE2E8F0),
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: BoxDecoration(
+                color: isChecked ? const Color(0xFFFEF2F2) : Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color:
+                      isChecked ? AppColors.primary : const Color(0xFFE2E8F0),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    onTap: () {
+                      setState(() {
+                        if (isChecked) {
+                          _selectedAccessoryIds.remove(id);
+                        } else {
+                          _selectedAccessoryIds.add(id);
+                        }
+                      });
+                      _calculateQuote();
+                    },
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: Checkbox(
+                            value: isChecked,
+                            activeColor: AppColors.primary,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(3)),
+                            onChanged: (val) {
+                              setState(() {
+                                if (val == true) {
+                                  _selectedAccessoryIds.add(id);
+                                } else {
+                                  _selectedAccessoryIds.remove(id);
+                                }
+                              });
+                              _calculateQuote();
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          acc['name'] ?? '',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isChecked
+                                ? AppColors.primary
+                                : const Color(0xFF334155),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: Checkbox(
-                        value: isChecked,
-                        activeColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(3)),
-                        onChanged: (val) {
-                          setState(() {
-                            if (val == true) {
-                              _selectedAccessoryIds.add(id);
-                            } else {
-                              _selectedAccessoryIds.remove(id);
-                            }
-                          });
-                          _calculateQuote();
-                        },
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 72,
+                    height: 28,
+                    child: TextField(
+                      controller: priceCtrl,
+                      keyboardType: TextInputType.number,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F172A),
+                      ),
+                      onChanged: (_) {
+                        if (isChecked) {
+                          _accDebounceTimer?.cancel();
+                          _accDebounceTimer = Timer(
+                            const Duration(milliseconds: 400),
+                            _calculateQuote,
+                          );
+                        }
+                      },
+                      decoration: InputDecoration(
+                        prefixText: '₹',
+                        prefixStyle: const TextStyle(
+                            fontSize: 11, color: Color(0xFF64748B)),
+                        filled: true,
+                        fillColor: Colors.white,
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 6),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(6),
+                          borderSide:
+                              const BorderSide(color: Color(0xFFCBD5E1)),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(6),
+                          borderSide:
+                              const BorderSide(color: Color(0xFFCBD5E1)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(6),
+                          borderSide:
+                              const BorderSide(color: AppColors.primary),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      acc['name'] ?? '',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: isChecked
-                            ? AppColors.primary
-                            : const Color(0xFF334155),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             );
           }).toList(),
