@@ -219,6 +219,33 @@ export async function generateQuotationPdfBuffer(
       });
 
     y += 50;
+    const isFinance = String(enquiry?.purchaseMode || '').toLowerCase() === 'finance';
+    if (isFinance) {
+      const gtNum = Number(quotation?.grandTotal || 0);
+      const veh = quotation?.vehicle || {};
+      const finVal = (raw: any, fb: number) => {
+        const n = Number(raw);
+        return Number.isFinite(n) && n > 0 ? n : fb;
+      };
+      doc.roundedRect(40, y, 515, 48, 6).fillAndStroke('#F8FAFC', '#E2E8F0');
+      doc
+        .fillColor('#1E293B')
+        .fontSize(8)
+        .font('Helvetica-Bold')
+        .text('FINANCE OPTION', 52, y + 8);
+      doc
+        .fillColor('#0F172A')
+        .fontSize(9)
+        .font('Helvetica')
+        .text(
+          `Down Payment: ${fmtINR(finVal(veh?.financeDownpayment, Math.round(gtNum * 0.2)))}   |   EMI 24m: ${fmtINR(finVal(veh?.financeEmi24, Math.round((gtNum * 0.8 * 1.12) / 24)))}   |   EMI 36m: ${fmtINR(finVal(veh?.financeEmi36, Math.round((gtNum * 0.8 * 1.18) / 36)))}   |   EMI 48m: ${fmtINR(finVal(veh?.financeEmi48, Math.round((gtNum * 0.8 * 1.24) / 48)))}`,
+          52,
+          y + 24,
+          { width: 490 },
+        );
+      y += 58;
+    }
+
     const hasExchange =
       (enquiry?.exchange && String(enquiry.exchange).toLowerCase() !== 'no') ||
       Boolean(enquiry?.exchangeModel) ||

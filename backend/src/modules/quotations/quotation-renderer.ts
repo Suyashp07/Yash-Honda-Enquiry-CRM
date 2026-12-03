@@ -185,6 +185,29 @@ export function renderCanonicalQuotationHtml(
       ? `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiPayUri)}`
       : '';
 
+  const isFinance = String(enquiry?.purchaseMode || '').toLowerCase() === 'finance';
+  const gtNum = Number(quote?.grandTotal || 0);
+  const finVal = (raw: any, fb: number) => {
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : fb;
+  };
+  const financeSectionHtml = isFinance
+    ? `
+      <div style="margin-bottom: 18px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px;">
+        <div style="font-size: 11px; font-weight: 700; color: #1E293B; text-transform: uppercase; margin-bottom: 8px;">
+          Finance Option
+        </div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 12.5px; color: #0F172A;">
+          <tr>
+            <td style="padding: 4px 0;"><span style="color:#64748B;font-size:11px;">Down Payment</span><br><strong>${formatINR(finVal(vehicle?.financeDownpayment, Math.round(gtNum * 0.2)))}</strong></td>
+            <td style="padding: 4px 0;"><span style="color:#64748B;font-size:11px;">EMI &middot; 24m</span><br><strong>${formatINR(finVal(vehicle?.financeEmi24, Math.round((gtNum * 0.8 * 1.12) / 24)))}</strong></td>
+            <td style="padding: 4px 0;"><span style="color:#64748B;font-size:11px;">EMI &middot; 36m</span><br><strong>${formatINR(finVal(vehicle?.financeEmi36, Math.round((gtNum * 0.8 * 1.18) / 36)))}</strong></td>
+            <td style="padding: 4px 0;"><span style="color:#64748B;font-size:11px;">EMI &middot; 48m</span><br><strong>${formatINR(finVal(vehicle?.financeEmi48, Math.round((gtNum * 0.8 * 1.24) / 48)))}</strong></td>
+          </tr>
+        </table>
+      </div>`
+    : '';
+
   const hasExchange =
     (enquiry?.exchange && String(enquiry.exchange).toLowerCase() !== 'no') ||
     Boolean(enquiry?.exchangeModel) ||
@@ -414,6 +437,7 @@ export function renderCanonicalQuotationHtml(
       </table>
     </div>
 
+    ${financeSectionHtml}
     ${exchangeSectionHtml}
     ${bankSectionHtml}
     <div style="margin-top: 10px; font-size: 10.5px; color: #94A3B8; line-height: 1.4;">

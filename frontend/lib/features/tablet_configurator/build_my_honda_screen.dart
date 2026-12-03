@@ -124,10 +124,26 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
       return;
     }
     _emiDefaultsVehicleId = vid;
-    _downPaymentController.text = (total * 0.20).round().toString();
-    _emi24Controller.text = ((total * 0.80 * 1.12) / 24).round().toString();
-    _emi36Controller.text = ((total * 0.80 * 1.18) / 36).round().toString();
-    _emi48Controller.text = ((total * 0.80 * 1.24) / 48).round().toString();
+    final v = _selectedVehicle;
+    final vDp = num.tryParse(v?['financeDownpayment']?.toString() ?? '');
+    final v24 = num.tryParse(v?['financeEmi24']?.toString() ?? '');
+    final v36 = num.tryParse(v?['financeEmi36']?.toString() ?? '');
+    final v48 = num.tryParse(v?['financeEmi48']?.toString() ?? '');
+
+    _downPaymentController.text =
+        (vDp != null && vDp > 0 ? vDp : (total * 0.20)).round().toString();
+    _emi24Controller.text =
+        (v24 != null && v24 > 0 ? v24 : ((total * 0.80 * 1.12) / 24))
+            .round()
+            .toString();
+    _emi36Controller.text =
+        (v36 != null && v36 > 0 ? v36 : ((total * 0.80 * 1.18) / 36))
+            .round()
+            .toString();
+    _emi48Controller.text =
+        (v48 != null && v48 > 0 ? v48 : ((total * 0.80 * 1.24) / 48))
+            .round()
+            .toString();
     if (_hypothecationController.text.trim().isEmpty) {
       _hypothecationController.text = '500';
     }

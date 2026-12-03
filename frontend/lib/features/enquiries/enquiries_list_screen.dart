@@ -998,6 +998,50 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                           ],
                         ),
 
+                        // Finance Option Box (If Finance selected)
+                        if (purchaseMode.toLowerCase() == 'finance') ...[
+                          const Divider(height: 20, color: Color(0xFFE2E8F0)),
+                          const Text(
+                            'Finance Option',
+                            style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1E293B)),
+                          ),
+                          const SizedBox(height: 6),
+                          Builder(builder: (context) {
+                            double fin(dynamic raw, double fb) {
+                              final p = double.tryParse(raw?.toString() ?? '');
+                              return (p != null && p > 0) ? p : fb;
+                            }
+
+                            final dp = fin(vehicle['financeDownpayment'],
+                                grandTotalNum * 0.20);
+                            final e24 = fin(vehicle['financeEmi24'],
+                                (grandTotalNum * 0.80 * 1.12) / 24);
+                            final e36 = fin(vehicle['financeEmi36'],
+                                (grandTotalNum * 0.80 * 1.18) / 36);
+                            final e48 = fin(vehicle['financeEmi48'],
+                                (grandTotalNum * 0.80 * 1.24) / 48);
+                            return Row(
+                              children: [
+                                Expanded(
+                                    child: buildMiniBox('Down Payment',
+                                        CurrencyFormatter.format(dp))),
+                                Expanded(
+                                    child: buildMiniBox('EMI · 24m',
+                                        CurrencyFormatter.format(e24))),
+                                Expanded(
+                                    child: buildMiniBox('EMI · 36m',
+                                        CurrencyFormatter.format(e36))),
+                                Expanded(
+                                    child: buildMiniBox('EMI · 48m',
+                                        CurrencyFormatter.format(e48))),
+                              ],
+                            );
+                          }),
+                        ],
+
                         // Exchange Details Box
                         if (hasExchange) ...[
                           const Divider(height: 20, color: Color(0xFFE2E8F0)),
@@ -2148,11 +2192,6 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                           ),
                                         ),
                                         const DataColumn(
-                                            label: Text('No.',
-                                                style: _headerStyle),
-                                            tooltip:
-                                                'Lead index & quotation revision number'),
-                                        const DataColumn(
                                             label: Text('Name',
                                                 style: _headerStyle),
                                             tooltip:
@@ -2395,20 +2434,6 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                                     }
                                                   });
                                                 },
-                                              ),
-                                            ),
-
-                                            // No. (e.g. 93/2)
-                                            DataCell(
-                                              Tooltip(
-                                                message:
-                                                    'Lead #${filtered.length - idx} • Quotation Revision $revCount',
-                                                child: Text(
-                                                    '${filtered.length - idx}/$revCount',
-                                                    style: const TextStyle(
-                                                        fontSize: 13.5,
-                                                        color:
-                                                            Color(0xFF94A3B8))),
                                               ),
                                             ),
 
@@ -2789,12 +2814,12 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                             DataCell(Text(
                                                 isExchange
                                                     ? ((e['exchangeOwners']
-                                                                    ?.toString()
-                                                                    .isNotEmpty ==
-                                                                true)
-                                                            ? e['exchangeOwners']
-                                                                .toString()
-                                                            : '1st Owner')
+                                                                ?.toString()
+                                                                .isNotEmpty ==
+                                                            true)
+                                                        ? e['exchangeOwners']
+                                                            .toString()
+                                                        : '1st Owner')
                                                     : '-',
                                                 style: const TextStyle(
                                                     fontSize: 14,

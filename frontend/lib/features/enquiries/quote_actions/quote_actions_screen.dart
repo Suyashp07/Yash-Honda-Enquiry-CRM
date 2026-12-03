@@ -313,6 +313,16 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
           e['exchangeExpectedPrice'] != null ||
           e['exchangeOfferedPrice'] != null;
 
+      final isFinance = purchaseMode.toLowerCase() == 'finance';
+      num finVal(dynamic vVal, num fallback) {
+        final p = num.tryParse(vVal?.toString() ?? '');
+        return (p != null && p > 0) ? p : fallback;
+      }
+      final dpVal = finVal(vehicle['financeDownpayment'], (grandTotalNum * 0.20).round());
+      final emi24Val = finVal(vehicle['financeEmi24'], ((grandTotalNum * 0.80 * 1.12) / 24).round());
+      final emi36Val = finVal(vehicle['financeEmi36'], ((grandTotalNum * 0.80 * 1.18) / 36).round());
+      final emi48Val = finVal(vehicle['financeEmi48'], ((grandTotalNum * 0.80 * 1.24) / 48).round());
+
       const wingSvg = '''
 <svg viewBox="0 0 100 60" xmlns="http://www.w3.org/2000/svg">
   <polygon points="6,55 96,55 78,47 14,47" fill="#CC0000"/>
@@ -527,6 +537,78 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                   ),
                 ],
               ),
+
+              if (isFinance) ...[
+                pw.Divider(height: 18, color: PdfColor.fromHex('#E2E8F0')),
+                pw.Text('Finance Option',
+                    style: pw.TextStyle(
+                        fontSize: 10, fontWeight: pw.FontWeight.bold)),
+                pw.SizedBox(height: 6),
+                pw.Row(
+                  children: [
+                    pw.Expanded(
+                      child: pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('Down Payment',
+                              style: pw.TextStyle(
+                                  fontSize: 8.5,
+                                  color: PdfColor.fromHex('#64748B'))),
+                          pw.Text(_pdfRs(dpVal),
+                              style: pw.TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: pw.FontWeight.bold)),
+                        ],
+                      ),
+                    ),
+                    pw.Expanded(
+                      child: pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('EMI · 24m',
+                              style: pw.TextStyle(
+                                  fontSize: 8.5,
+                                  color: PdfColor.fromHex('#64748B'))),
+                          pw.Text(_pdfRs(emi24Val),
+                              style: pw.TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: pw.FontWeight.bold)),
+                        ],
+                      ),
+                    ),
+                    pw.Expanded(
+                      child: pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('EMI · 36m',
+                              style: pw.TextStyle(
+                                  fontSize: 8.5,
+                                  color: PdfColor.fromHex('#64748B'))),
+                          pw.Text(_pdfRs(emi36Val),
+                              style: pw.TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: pw.FontWeight.bold)),
+                        ],
+                      ),
+                    ),
+                    pw.Expanded(
+                      child: pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text('EMI · 48m',
+                              style: pw.TextStyle(
+                                  fontSize: 8.5,
+                                  color: PdfColor.fromHex('#64748B'))),
+                          pw.Text(_pdfRs(emi48Val),
+                              style: pw.TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: pw.FontWeight.bold)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
 
               if (hasExchange) ...[
                 pw.SizedBox(height: 12),
@@ -1057,7 +1139,70 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                             ],
                           ),
 
-                          if (hasExchange) ...[
+                          if (purchaseMode.toLowerCase() == 'finance') ...[
+                            const Divider(height: 20, color: Color(0xFFE2E8F0)),
+                            const Text(
+                              'Finance Option',
+                              style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF1E293B)),
+                            ),
+                            const SizedBox(height: 6),
+                            Builder(builder: (context) {
+                              double fin(dynamic raw, double fb) {
+                                final p = double.tryParse(raw?.toString() ?? '');
+                                return (p != null && p > 0) ? p : fb;
+                              }
+                              final qVeh = (q['vehicle'] as Map?) ?? {};
+                              final dp = fin(qVeh['financeDownpayment'], grandTotalNum * 0.20);
+                              final e24 = fin(qVeh['financeEmi24'], (grandTotalNum * 0.80 * 1.12) / 24);
+                              final e36 = fin(qVeh['financeEmi36'], (grandTotalNum * 0.80 * 1.18) / 36);
+                              final e48 = fin(qVeh['financeEmi48'], (grandTotalNum * 0.80 * 1.24) / 48);
+                              return Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text('Down Payment', style: TextStyle(fontSize: 9, color: Color(0xFF64748B))),
+                                        Text(CurrencyFormatter.format(dp), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                                      ],
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text('EMI · 24m', style: TextStyle(fontSize: 9, color: Color(0xFF64748B))),
+                                        Text(CurrencyFormatter.format(e24), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                                      ],
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text('EMI · 36m', style: TextStyle(fontSize: 9, color: Color(0xFF64748B))),
+                                        Text(CurrencyFormatter.format(e36), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                                      ],
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text('EMI · 48m', style: TextStyle(fontSize: 9, color: Color(0xFF64748B))),
+                                        Text(CurrencyFormatter.format(e48), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              );
+                            }),
+                          ],
+
+              if (hasExchange) ...[
                             const Divider(height: 20, color: Color(0xFFE2E8F0)),
                             Container(
                               padding: const EdgeInsets.all(10),

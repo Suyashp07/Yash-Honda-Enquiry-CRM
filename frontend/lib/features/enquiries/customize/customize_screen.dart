@@ -87,6 +87,16 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
     if (hypo != null && hypo > 0) {
       _hypothecationController.text = hypo.round().toString();
     }
+
+    String fmtNum(dynamic val) {
+      final n = num.tryParse(val?.toString() ?? '');
+      return (n != null && n > 0) ? n.round().toString() : '';
+    }
+
+    _downPaymentController.text = fmtNum(vehicle?['financeDownpayment']);
+    _emi24Controller.text = fmtNum(vehicle?['financeEmi24']);
+    _emi36Controller.text = fmtNum(vehicle?['financeEmi36']);
+    _emi48Controller.text = fmtNum(vehicle?['financeEmi48']);
   }
 
   List<Map<String, dynamic>> _buildAccPayload() {
