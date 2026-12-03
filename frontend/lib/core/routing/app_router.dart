@@ -121,6 +121,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return CustomizeScreen(
             vehicle: extra['vehicle'] ?? {},
             initialRepId: repId,
+            initialEnquiry: extra['enquiry'] as Map<String, dynamic>?,
           );
         },
       ),
@@ -147,6 +148,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return CustomizeScreen(
             vehicle: extra['vehicle'] ?? {},
             initialRepId: repId,
+            initialEnquiry: extra['enquiry'] as Map<String, dynamic>?,
           );
         },
       ),

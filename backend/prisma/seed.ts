@@ -191,6 +191,7 @@ async function main() {
     { name: 'Ceramic Coating', defaultPrice: 3500, isPriceEditable: true },
     { name: 'Extended Warranty', defaultPrice: 2200, isPriceEditable: true },
     { name: 'Helmet', defaultPrice: 1250, isPriceEditable: false },
+    { name: 'Standard Accessories', defaultPrice: 0, isPriceEditable: true },
     { name: 'Optional Accessories', defaultPrice: 1500, isPriceEditable: true },
     { name: 'PDI Charges', defaultPrice: 850, isPriceEditable: false },
     { name: 'RSA', defaultPrice: 1499, isPriceEditable: false },

@@ -143,7 +143,7 @@ export class CommunicationsService {
     try {
       const quotePdfBuf = await generateQuotationPdfBuffer(quotation, enquiry, settings);
       attachments.push({
-        name: `Quotation_${quotation.quoteNumber}.pdf`,
+        name: `YashHonda_Enquiry_${quotation.quoteNumber}.pdf`,
         content: quotePdfBuf.toString('base64'),
       });
     } catch (pdfErr: any) {

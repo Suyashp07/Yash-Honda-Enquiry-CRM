@@ -3002,9 +3002,12 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                                     splashRadius: 14,
                                                     visualDensity:
                                                         VisualDensity.compact,
-                                                    onPressed: () =>
-                                                        _showEditEnquiryDialog(
-                                                            e),
+                                                    onPressed: () {
+                                                      context.push(
+                                                        '/enquiries/customize',
+                                                        extra: {'enquiry': e},
+                                                      );
+                                                    },
                                                   ),
 
                                                   // Delete icon

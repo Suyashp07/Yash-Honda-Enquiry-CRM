@@ -1864,7 +1864,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
           final isVehicleDlg = _currentSection == 'vehicles';
           final screenSize = MediaQuery.of(context).size;
           final dlgWidth = isVehicleDlg
-              ? (screenSize.width * 0.92).clamp(640.0, 1220.0)
+              ? (screenSize.width * 0.95).clamp(720.0, 1340.0)
               : 440.0;
 
           InputDecoration uniformVehicleInputDecoration({
@@ -1877,14 +1877,14 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
               labelText: label,
               hintText: hint,
               hintStyle:
-                  const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                  const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
               suffixText: suffix,
               prefixIcon: prefixIcon,
               filled: true,
               fillColor: Colors.white,
               isDense: true,
               contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 11, vertical: 11),
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
@@ -1919,13 +1919,13 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
-                    fontSize: 11.5,
+                    fontSize: 12.5,
                     color: Color(0xFF334155),
                   ),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 3),
                 SizedBox(
-                  height: 40,
+                  height: 36,
                   child: TextField(
                     controller: ctrl,
                     keyboardType: numeric
@@ -1933,7 +1933,9 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                         : TextInputType.text,
                     onChanged: onChanged,
                     style: const TextStyle(
-                        fontSize: 13, color: Color(0xFF0F172A)),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF0F172A)),
                     decoration: uniformVehicleInputDecoration(
                       hint: hint,
                       suffix: suffix,
@@ -1948,15 +1950,15 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
             String title,
             IconData icon,
             Widget child, {
-            double bottomMargin = 12,
+            double bottomMargin = 8,
           }) {
             return Container(
               width: double.infinity,
               margin: EdgeInsets.only(bottom: bottomMargin),
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
                 color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
               child: Column(
@@ -1966,18 +1968,18 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                   Row(
                     children: [
                       Icon(icon, size: 16, color: const Color(0xFFDC2626)),
-                      const SizedBox(width: 7),
+                      const SizedBox(width: 6),
                       Text(
                         title,
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                           color: Color(0xFF0F172A),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 7),
                   child,
                 ],
               ),
@@ -1998,11 +2000,16 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
             backgroundColor: Colors.white,
             surfaceTintColor: Colors.transparent,
             insetPadding: isVehicleDlg
-                ? const EdgeInsets.symmetric(horizontal: 24, vertical: 20)
+                ? const EdgeInsets.symmetric(horizontal: 16, vertical: 10)
                 : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+            titlePadding: isVehicleDlg
+                ? const EdgeInsets.fromLTRB(20, 12, 16, 4)
+                : null,
+            contentPadding: isVehicleDlg
+                ? const EdgeInsets.fromLTRB(20, 6, 20, 10)
+                : const EdgeInsets.fromLTRB(24, 16, 24, 20),
             title: Row(
               children: [
                 Expanded(
@@ -2030,14 +2037,9 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
             ),
             content: SizedBox(
               width: dlgWidth,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: isVehicleDlg
-                      ? screenSize.height * 0.78
-                      : screenSize.height * 0.75,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
+              child: Builder(
+                builder: (context) {
+                  final body = Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -2116,11 +2118,11 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                   const Text('Group',
                                       style: TextStyle(
                                           fontWeight: FontWeight.w600,
-                                          fontSize: 11.5,
+                                          fontSize: 12.5,
                                           color: Color(0xFF334155))),
-                                  const SizedBox(height: 5),
+                                  const SizedBox(height: 3),
                                   SizedBox(
-                                    height: 40,
+                                    height: 36,
                                     child: DropdownButtonFormField<String>(
                                       value: ['MC', 'Scooter', 'BigBike']
                                               .contains(vehicleType)
@@ -2131,17 +2133,17 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                             value: 'Scooter',
                                             child: Text('Scooters',
                                                 style:
-                                                    TextStyle(fontSize: 13))),
+                                                    TextStyle(fontSize: 14))),
                                         DropdownMenuItem(
                                             value: 'MC',
                                             child: Text('Motorcycles (MC)',
                                                 style:
-                                                    TextStyle(fontSize: 13))),
+                                                    TextStyle(fontSize: 14))),
                                         DropdownMenuItem(
                                             value: 'BigBike',
                                             child: Text('Big Bike',
                                                 style:
-                                                    TextStyle(fontSize: 13))),
+                                                    TextStyle(fontSize: 14))),
                                       ],
                                       onChanged: (val) => setDlgState(() {
                                         vehicleType = val ?? 'MC';
@@ -2167,11 +2169,11 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                   const Text('Segment',
                                       style: TextStyle(
                                           fontWeight: FontWeight.w600,
-                                          fontSize: 11.5,
+                                          fontSize: 12.5,
                                           color: Color(0xFF334155))),
-                                  const SizedBox(height: 5),
+                                  const SizedBox(height: 3),
                                   SizedBox(
-                                    height: 40,
+                                    height: 36,
                                     child: DropdownButtonFormField<String>(
                                       value: allModelGroups.any((m) =>
                                               m['id']?.toString() ==
@@ -2179,7 +2181,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                           ? selectedModelGroupId
                                           : null,
                                       hint: const Text('Loading...',
-                                          style: TextStyle(fontSize: 12)),
+                                          style: TextStyle(fontSize: 13)),
                                       items: allModelGroups.map((mg) {
                                         final mgName =
                                             mg['name']?.toString() ?? 'Wing';
@@ -2187,7 +2189,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                           value: mg['id']?.toString(),
                                           child: Text(mgName,
                                               style: const TextStyle(
-                                                  fontSize: 13)),
+                                                  fontSize: 14)),
                                         );
                                       }).toList(),
                                       onChanged: (val) => setDlgState(
@@ -2244,11 +2246,11 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                           const Text('TCS',
                                               style: TextStyle(
                                                   fontWeight: FontWeight.w600,
-                                                  fontSize: 11.5,
+                                                  fontSize: 12.5,
                                                   color: Color(0xFF334155))),
-                                          const SizedBox(height: 5),
+                                          const SizedBox(height: 3),
                                           SizedBox(
-                                            height: 40,
+                                            height: 36,
                                             child:
                                                 DropdownButtonFormField<String>(
                                               value: tcsMode,
@@ -2257,12 +2259,12 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                                     value: 'NA',
                                                     child: Text('NA',
                                                         style: TextStyle(
-                                                            fontSize: 13))),
+                                                            fontSize: 14))),
                                                 DropdownMenuItem(
                                                     value: '1%',
                                                     child: Text('1%',
                                                         style: TextStyle(
-                                                            fontSize: 13))),
+                                                            fontSize: 14))),
                                               ],
                                               onChanged: (v) => setDlgState(() {
                                                 tcsMode = v ?? 'NA';
@@ -2340,76 +2342,68 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
 
-                      // 4. ACCESSORIES
+                      // 4. ACCESSORIES (Single compact 7-column row)
                       buildSectionCard(
                         'Accessories',
                         Icons.handyman_outlined,
-                        Column(
+                        Row(
                           children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: buildVehicleField(
-                                    'Standard (₹)',
-                                    accStandardCtrl,
-                                    hint: 'e.g. 2400',
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: buildVehicleField(
-                                    'Optional (₹)',
-                                    accOptionalCtrl,
-                                    hint: '0',
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: buildVehicleField(
-                                    'Extended Warranty (₹)',
-                                    accExtendedWarrantyCtrl,
-                                    hint: '0',
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: buildVehicleField(
-                                    'Ceramic (₹)',
-                                    accCeramicCtrl,
-                                    hint: '0',
-                                  ),
-                                ),
-                              ],
+                            Expanded(
+                              child: buildVehicleField(
+                                'Standard (₹)',
+                                accStandardCtrl,
+                                hint: '2400',
+                              ),
                             ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: buildVehicleField(
-                                    'Road Side Assistance (₹)',
-                                    accRsaCtrl,
-                                    hint: '0',
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: buildVehicleField(
-                                    'Helmets (₹)',
-                                    accHelmetsCtrl,
-                                    hint: '0',
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: buildVehicleField(
-                                    'Hypothecation (₹)',
-                                    accHypothecationCtrl,
-                                    hint: '0',
-                                  ),
-                                ),
-                              ],
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: buildVehicleField(
+                                'Optional (₹)',
+                                accOptionalCtrl,
+                                hint: '0',
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: buildVehicleField(
+                                'Ext. Warranty (₹)',
+                                accExtendedWarrantyCtrl,
+                                hint: '0',
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: buildVehicleField(
+                                'Ceramic (₹)',
+                                accCeramicCtrl,
+                                hint: '0',
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: buildVehicleField(
+                                'RSA (₹)',
+                                accRsaCtrl,
+                                hint: '0',
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: buildVehicleField(
+                                'Helmets (₹)',
+                                accHelmetsCtrl,
+                                hint: '0',
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: buildVehicleField(
+                                'Hypothecation (₹)',
+                                accHypothecationCtrl,
+                                hint: '0',
+                              ),
                             ),
                           ],
                         ),
@@ -2638,7 +2632,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                     borderRadius: BorderRadius.circular(8),
                                     child: Container(
                                       width: double.infinity,
-                                      height: 40,
+                                      height: 36,
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 12),
                                       decoration: BoxDecoration(
@@ -2764,202 +2758,177 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                               child: buildSectionCard(
                                 'PDF & Status',
                                 Icons.picture_as_pdf_rounded,
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 12, vertical: 8),
-                                          decoration: BoxDecoration(
-                                            color: Colors.white,
-                                            borderRadius:
-                                                BorderRadius.circular(8),
-                                            border: Border.all(
-                                                color:
-                                                    const Color(0xFFE2E8F0)),
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              Icon(
-                                                Icons.picture_as_pdf_rounded,
-                                                size: 18,
-                                                color: (pickedBrochurePdf !=
-                                                            null ||
-                                                        brochureUrlCtrl.text
-                                                            .trim()
-                                                            .isNotEmpty)
-                                                    ? const Color(0xFFDC2626)
-                                                    : const Color(0xFF94A3B8),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: Text(
-                                                  pickedBrochurePdf != null
-                                                      ? pickedBrochurePdf!.name
-                                                      : (brochureUrlCtrl.text
-                                                              .trim()
-                                                              .isNotEmpty
-                                                          ? 'Brochure PDF attached'
-                                                          : 'No PDF selected'),
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                      fontSize: 12),
-                                                ),
-                                              ),
-                                              if (pickedBrochurePdf != null ||
-                                                  brochureUrlCtrl.text
-                                                      .trim()
-                                                      .isNotEmpty)
-                                                IconButton(
-                                                  tooltip: 'Remove PDF',
-                                                  icon: const Icon(Icons.close,
-                                                      size: 15,
-                                                      color: Color(0xFF64748B)),
-                                                  padding: EdgeInsets.zero,
-                                                  constraints:
-                                                      const BoxConstraints(
-                                                          minWidth: 24,
-                                                          minHeight: 24),
-                                                  onPressed: () =>
-                                                      setDlgState(() {
-                                                    pickedBrochurePdf = null;
-                                                    brochureUrlCtrl.clear();
-                                                  }),
-                                                ),
-                                              const SizedBox(width: 4),
-                                              OutlinedButton.icon(
-                                                style: OutlinedButton.styleFrom(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                      horizontal: 10,
-                                                      vertical: 6),
-                                                  side: const BorderSide(
-                                                      color: Color(0xFFCBD5E1)),
-                                                  shape: RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              6)),
-                                                ),
-                                                onPressed: () async {
-                                                  final res = await FilePicker
-                                                      .platform
-                                                      .pickFiles(
-                                                    type: FileType.custom,
-                                                    allowedExtensions: ['pdf'],
-                                                    withData: true,
-                                                  );
-                                                  if (res != null &&
-                                                      res.files.isNotEmpty) {
-                                                    final f = res.files.first;
-                                                    if (!f.name
-                                                        .toLowerCase()
-                                                        .endsWith('.pdf')) {
-                                                      if (context.mounted) {
-                                                        ScaffoldMessenger.of(
-                                                                context)
-                                                            .showSnackBar(
-                                                          const SnackBar(
-                                                              content: Text(
-                                                                  'Only PDF (.pdf) files are allowed.')),
-                                                        );
-                                                      }
-                                                      return;
-                                                    }
-                                                    setDlgState(() =>
-                                                        pickedBrochurePdf = f);
-                                                  }
-                                                },
-                                                icon: const Icon(
-                                                    Icons.upload_file_rounded,
-                                                    size: 14,
-                                                    color: Color(0xFFDC2626)),
-                                                label: Text(
-                                                  (pickedBrochurePdf != null ||
-                                                          brochureUrlCtrl.text
-                                                              .trim()
-                                                              .isNotEmpty)
-                                                      ? 'Replace'
-                                                      : 'Upload PDF',
-                                                  style: const TextStyle(
-                                                      fontSize: 11.5,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      color: Color(0xFF0F172A)),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Container(
+                                    Expanded(
+                                      flex: 3,
+                                      child: Container(
+                                        height: 36,
                                         padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 4),
+                                            horizontal: 10),
                                         decoration: BoxDecoration(
                                           color: Colors.white,
                                           borderRadius:
                                               BorderRadius.circular(8),
                                           border: Border.all(
-                                              color: const Color(0xFFE2E8F0)),
+                                              color: const Color(0xFFCBD5E1)),
                                         ),
                                         child: Row(
-                                          mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            const Text('Active',
-                                                style: TextStyle(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: Color(0xFF0F172A))),
+                                            Icon(
+                                              Icons.picture_as_pdf_rounded,
+                                              size: 16,
+                                              color: (pickedBrochurePdf !=
+                                                          null ||
+                                                      brochureUrlCtrl.text
+                                                          .trim()
+                                                          .isNotEmpty)
+                                                  ? const Color(0xFFDC2626)
+                                                  : const Color(0xFF94A3B8),
+                                            ),
                                             const SizedBox(width: 6),
-                                            Switch(
+                                            Expanded(
+                                              child: Text(
+                                                pickedBrochurePdf != null
+                                                    ? pickedBrochurePdf!.name
+                                                    : (brochureUrlCtrl.text
+                                                            .trim()
+                                                            .isNotEmpty
+                                                        ? 'PDF attached'
+                                                        : 'No PDF'),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                    fontSize: 12.5),
+                                              ),
+                                            ),
+                                            if (pickedBrochurePdf != null ||
+                                                brochureUrlCtrl.text
+                                                    .trim()
+                                                    .isNotEmpty)
+                                              InkWell(
+                                                onTap: () => setDlgState(() {
+                                                  pickedBrochurePdf = null;
+                                                  brochureUrlCtrl.clear();
+                                                }),
+                                                child: const Icon(Icons.close,
+                                                    size: 14,
+                                                    color: Color(0xFF64748B)),
+                                              ),
+                                            const SizedBox(width: 6),
+                                            InkWell(
+                                              onTap: () async {
+                                                final res = await FilePicker
+                                                    .platform
+                                                    .pickFiles(
+                                                  type: FileType.custom,
+                                                  allowedExtensions: ['pdf'],
+                                                  withData: true,
+                                                );
+                                                if (res != null &&
+                                                    res.files.isNotEmpty) {
+                                                  final f = res.files.first;
+                                                  if (!f.name
+                                                      .toLowerCase()
+                                                      .endsWith('.pdf')) {
+                                                    if (context.mounted) {
+                                                      ScaffoldMessenger.of(
+                                                              context)
+                                                          .showSnackBar(
+                                                        const SnackBar(
+                                                            content: Text(
+                                                                'Only PDF (.pdf) files are allowed.')),
+                                                      );
+                                                    }
+                                                    return;
+                                                  }
+                                                  setDlgState(() =>
+                                                      pickedBrochurePdf = f);
+                                                }
+                                              },
+                                              child: Text(
+                                                (pickedBrochurePdf != null ||
+                                                        brochureUrlCtrl.text
+                                                            .trim()
+                                                            .isNotEmpty)
+                                                    ? 'Replace'
+                                                    : 'Upload',
+                                                style: const TextStyle(
+                                                    fontSize: 12.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: Color(0xFFDC2626)),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      flex: 3,
+                                      child: SizedBox(
+                                        height: 36,
+                                        child: TextField(
+                                          controller: wordmarkUrlCtrl,
+                                          style: const TextStyle(
+                                              fontSize: 13,
+                                              color: Color(0xFF0F172A)),
+                                          decoration:
+                                              uniformVehicleInputDecoration(
+                                            hint: 'Wordmark URL',
+                                            prefixIcon: const Icon(
+                                                Icons.title_rounded,
+                                                size: 15),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      height: 36,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                            color: const Color(0xFFCBD5E1)),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Text('Active',
+                                              style: TextStyle(
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Color(0xFF0F172A))),
+                                          const SizedBox(width: 4),
+                                          Transform.scale(
+                                            scale: 0.8,
+                                            child: Switch(
                                               value: isVehicleActive,
                                               activeColor:
                                                   const Color(0xFF16A34A),
                                               onChanged: (v) => setDlgState(
                                                   () => isVehicleActive = v),
                                             ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: SizedBox(
-                                          height: 40,
-                                          child: TextField(
-                                            controller: wordmarkUrlCtrl,
-                                            style: const TextStyle(
-                                                fontSize: 12.5,
-                                                color: Color(0xFF0F172A)),
-                                            decoration:
-                                                uniformVehicleInputDecoration(
-                                              hint:
-                                                  'Stylized Name Wordmark (PNG / URL)',
-                                              prefixIcon: const Icon(
-                                                  Icons.title_rounded,
-                                                  size: 16),
-                                            ),
                                           ),
-                                        ),
+                                        ],
                                       ),
-                                      if (editingItem != null) ...[
-                                        const SizedBox(width: 10),
-                                        OutlinedButton.icon(
+                                    ),
+                                    if (editingItem != null) ...[
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        height: 36,
+                                        child: OutlinedButton.icon(
                                           style: OutlinedButton.styleFrom(
                                             side: const BorderSide(
                                                 color: Color(0xFFDC2626)),
                                             foregroundColor:
                                                 const Color(0xFFDC2626),
                                             padding: const EdgeInsets.symmetric(
-                                                horizontal: 12, vertical: 12),
+                                                horizontal: 10),
                                             shape: RoundedRectangleBorder(
                                                 borderRadius:
                                                     BorderRadius.circular(8)),
@@ -2975,19 +2944,16 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                           },
                                           icon: const Icon(
                                               Icons.photo_library_outlined,
-                                              size: 16),
-                                          label: const Text(
-                                            'Photos',
-                                            style: TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w700),
-                                          ),
+                                              size: 15),
+                                          label: const Text('Photos',
+                                              style: TextStyle(
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w700)),
                                         ),
-                                      ],
+                                      ),
                                     ],
-                                  ),
-                                ],
-                              ),
+                                  ],
+                                ),
                               bottomMargin: 0,
                             ),
                           ),
@@ -3199,8 +3165,20 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                       ),
                     ],
                   ],
-                ),
-              ),
+                  );
+                  if (isVehicleDlg) {
+                    return FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(width: dlgWidth, child: body),
+                    );
+                  }
+                  return ConstrainedBox(
+                    constraints:
+                        BoxConstraints(maxHeight: screenSize.height * 0.75),
+                    child: SingleChildScrollView(child: body),
+                  );
+                },
               ),
             ),
             actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),

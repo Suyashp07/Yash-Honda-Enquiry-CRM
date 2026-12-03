@@ -7,9 +7,49 @@ export class AccessoriesService {
   constructor(private prisma: PrismaService) {}
 
   async findAll() {
-    return this.prisma.accessory.findMany({
+    const existing = await this.prisma.accessory.findMany({
       orderBy: [{ isStandard: 'desc' }, { sortOrder: 'asc' }, { name: 'asc' }],
     });
+
+    const requiredDefaults = [
+      { keyword: 'standard', name: 'Standard Accessories', defaultPrice: 0, isPriceEditable: true },
+      { keyword: 'optional', name: 'Optional Accessories', defaultPrice: 0, isPriceEditable: true },
+      { keyword: 'ceramic', name: 'Ceramic Coating', defaultPrice: 3500, isPriceEditable: true },
+      { keyword: 'warranty', name: 'Extended Warranty', defaultPrice: 2200, isPriceEditable: true },
+      { keyword: 'rsa', name: 'RSA', defaultPrice: 1499, isPriceEditable: false },
+      { keyword: 'helmet', name: 'Helmet', defaultPrice: 1250, isPriceEditable: false },
+    ];
+
+    let createdAny = false;
+    for (const def of requiredDefaults) {
+      const hasMatch = existing.some((a) => {
+        const n = a.name.toLowerCase();
+        if (def.keyword === 'warranty') return n.includes('warranty') || n.includes('extended');
+        if (def.keyword === 'rsa') return n.includes('rsa') || n.includes('road side') || n.includes('roadside');
+        return n.includes(def.keyword);
+      });
+      if (!hasMatch) {
+        await this.prisma.accessory.upsert({
+          where: { name: def.name },
+          update: {},
+          create: {
+            name: def.name,
+            defaultPrice: def.defaultPrice,
+            isPriceEditable: def.isPriceEditable,
+            isStandard: false,
+            status: 'Active',
+          },
+        });
+        createdAny = true;
+      }
+    }
+
+    if (createdAny) {
+      return this.prisma.accessory.findMany({
+        orderBy: [{ isStandard: 'desc' }, { sortOrder: 'asc' }, { name: 'asc' }],
+      });
+    }
+    return existing;
   }
 
   async findOne(id: string) {

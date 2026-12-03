@@ -15,15 +15,22 @@ import '../../auth/auth_notifier.dart';
 class CustomizeScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic> vehicle;
   final String? initialRepId;
+  final Map<String, dynamic>? initialEnquiry;
 
-  const CustomizeScreen(
-      {super.key, this.vehicle = const {}, this.initialRepId});
+  const CustomizeScreen({
+    super.key,
+    this.vehicle = const {},
+    this.initialRepId,
+    this.initialEnquiry,
+  });
 
   @override
   ConsumerState<CustomizeScreen> createState() => _CustomizeScreenState();
 }
 
 class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
+  bool get _isEditMode =>
+      widget.initialEnquiry != null && widget.initialEnquiry!['id'] != null;
   // Form Controllers
   final _nameController = TextEditingController();
   final _mobileController = TextEditingController();
@@ -330,35 +337,53 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
               (u) => u['role'] == 'SALES_EXEC' || u['role'] == 'BRANCH_MANAGER')
           .toList();
 
-      // Initial vehicle selection: ONLY pre-select if explicitly passed via widget.vehicle
+      // Initial vehicle selection: edit enquiry's quotation vehicle -> widget.vehicle
+      final editEnq = _isEditMode ? widget.initialEnquiry! : null;
+      final editQuotes = (editEnq?['quotations'] as List?) ?? [];
+      final editQuote = editQuotes.isNotEmpty
+          ? Map<String, dynamic>.from(editQuotes.first as Map)
+          : null;
+
       Map<String, dynamic>? initialVehicle;
-      if (widget.vehicle.isNotEmpty && widget.vehicle['id'] != null) {
+      if (editQuote?['vehicle'] != null) {
+        final qVid = editQuote!['vehicle']['id']?.toString();
+        initialVehicle = vehicles.cast<Map<String, dynamic>?>().firstWhere(
+              (v) => v?['id']?.toString() == qVid,
+              orElse: () => Map<String, dynamic>.from(editQuote['vehicle']),
+            );
+      } else if (widget.vehicle.isNotEmpty && widget.vehicle['id'] != null) {
         initialVehicle = widget.vehicle;
       }
 
       String? initialVehicleId = initialVehicle?['id']?.toString();
-      String? initialColour;
-      final vColours = (initialVehicle?['colours'] as List?) ?? [];
-      if (vColours.isNotEmpty) {
-        initialColour =
-            vColours.first['colour']?['name']?.toString() ?? 'Black';
+      String? initialColour = editQuote?['colourName']?.toString();
+      if (initialColour == null || initialColour.isEmpty) {
+        final vColours = (initialVehicle?['colours'] as List?) ?? [];
+        if (vColours.isNotEmpty) {
+          initialColour =
+              vColours.first['colour']?['name']?.toString() ?? 'Black';
+        }
       }
 
       // Initial branch selection
       final user = ref.read(authStateProvider).user;
       final activeBranchId = ref.read(selectedBranchIdProvider);
-      String? initialBranchId;
-      if (activeBranchId != 'all' &&
-          branches.any((b) => b['id'].toString() == activeBranchId)) {
-        initialBranchId = activeBranchId;
-      } else if (user != null && user.branches.isNotEmpty) {
-        initialBranchId = user.branches.first.id;
-      } else if (branches.isNotEmpty) {
-        initialBranchId = branches.first['id'].toString();
+      String? initialBranchId = editEnq?['branchId']?.toString();
+      if (initialBranchId == null ||
+          !branches.any((b) => b['id'].toString() == initialBranchId)) {
+        if (activeBranchId != 'all' &&
+            branches.any((b) => b['id'].toString() == activeBranchId)) {
+          initialBranchId = activeBranchId;
+        } else if (user != null && user.branches.isNotEmpty) {
+          initialBranchId = user.branches.first.id;
+        } else if (branches.isNotEmpty) {
+          initialBranchId = branches.first['id'].toString();
+        }
       }
 
-      // Initial sales rep selection: query param -> logged-in user -> first rep
-      String? initialRepId = widget.initialRepId;
+      // Initial sales rep selection
+      String? initialRepId =
+          editEnq?['assignedToId']?.toString() ?? widget.initialRepId;
       if (initialRepId == null ||
           !reps.any((r) => r['id'].toString() == initialRepId)) {
         if (user != null && reps.any((r) => r['id'].toString() == user.id)) {
@@ -385,9 +410,116 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         _selectedBranchId = initialBranchId;
         _salesReps = reps;
 
-        // Start from scratch: leave source, area, financier unselected
-        _selectedSourceId = null;
-        _selectedAreaId = null;
+        if (editEnq != null) {
+          final cust = (editEnq['customer'] as Map?) ?? {};
+          _nameController.text = cust['name']?.toString() ?? '';
+          _mobileController.text = cust['mobile']?.toString() ?? '';
+          _emailController.text = cust['email']?.toString() ?? '';
+          _remarksController.text = editEnq['remarks']?.toString() ?? '';
+
+          final eType = editEnq['enquiryType']?.toString() ?? 'Walk-in';
+          _selectedType =
+              ['Walk-in', 'Tele', 'Online'].contains(eType) ? eType : 'Walk-in';
+          final lSrc = editEnq['leadSourceId']?.toString();
+          _selectedSourceId =
+              leadSources.any((s) => s['id']?.toString() == lSrc) ? lSrc : null;
+          _selectedAreaId = cust['areaId']?.toString();
+          final bw = editEnq['buyingWhen']?.toString() ?? 'Immediate';
+          _buyingWhen = [
+            'Immediate',
+            'Within 7 Days',
+            'Within 15 Days',
+            'This Month',
+          ].contains(bw)
+              ? bw
+              : 'Immediate';
+
+          final pm = editEnq['purchaseMode']?.toString() ?? 'Cash';
+          _purchaseMode = ['Cash', 'Finance'].contains(pm) ? pm : 'Cash';
+          final fId = editEnq['financierId']?.toString();
+          _selectedFinancierId = _purchaseMode == 'Finance' &&
+                  financiers.any((f) => f['id']?.toString() == fId)
+              ? fId
+              : null;
+
+          final rawExch = (editEnq['exchange'] ?? 'No').toString().toLowerCase();
+          _exchange = rawExch.contains('print')
+              ? 'yes_print'
+              : (rawExch == 'yes' ? 'yes' : 'no');
+          _exchangeMakeModelController.text =
+              editEnq['exchangeModel']?.toString() ?? '';
+          _exchangeYearController.text =
+              editEnq['exchangeYear']?.toString() ?? '';
+          _exchangeKmsController.text =
+              editEnq['exchangeKms']?.toString() ?? '';
+          final own = editEnq['exchangeOwners']?.toString() ?? '1st Owner';
+          _exchangeOwners = [
+            '1st Owner',
+            '2nd Owner',
+            '3rd Owner',
+            '4th+ Owner'
+          ].contains(own)
+              ? own
+              : '1st Owner';
+          _exchangeExpectedController.text =
+              editEnq['exchangeExpectedPrice']?.toString() ?? '';
+          _exchangeOfferedController.text =
+              editEnq['exchangeOfferedPrice']?.toString() ?? '';
+
+          // Restore RTO & Accessories from latest quotation if present
+          if (editQuote != null) {
+            final qItems = (editQuote['items'] as List?) ?? [];
+            for (final it in qItems) {
+              final lbl = (it['label'] ?? '').toString();
+              if (lbl.startsWith('RTO Registration')) {
+                if (lbl.contains('Company')) {
+                  _rtoType = 'Company';
+                } else if (lbl.contains('BH Passing')) {
+                  _rtoType = 'BH Passing';
+                } else {
+                  _rtoType = 'Individual';
+                }
+                final amt = num.tryParse(it['amount']?.toString() ?? '');
+                if (amt != null) {
+                  _rtoAmountController.text = amt.round().toString();
+                }
+              } else if (lbl.toLowerCase().contains('hypothecation')) {
+                final amt = num.tryParse(it['amount']?.toString() ?? '');
+                if (amt != null) {
+                  _hypothecationController.text = amt.round().toString();
+                }
+              }
+            }
+            if (editQuote['roadTax'] != null &&
+                _rtoAmountController.text.trim().isEmpty) {
+              final rt = num.tryParse(editQuote['roadTax'].toString());
+              if (rt != null) {
+                _rtoAmountController.text = rt.round().toString();
+              }
+            }
+
+            final qAccs = (editQuote['accessories'] as List?) ?? [];
+            _selectedAccessoryIds.clear();
+            for (final qa in qAccs) {
+              final aId =
+                  (qa['accessoryId'] ?? qa['accessory']?['id'])?.toString();
+              if (aId != null && aId.isNotEmpty) {
+                _selectedAccessoryIds.add(aId);
+                final amt = num.tryParse(qa['amount']?.toString() ?? '');
+                if (amt != null) {
+                  _accPriceControllers
+                      .putIfAbsent(aId, () => TextEditingController())
+                      .text = amt.round().toString();
+                }
+              }
+            }
+          }
+        } else {
+          // Start from scratch: leave source, area, financier unselected
+          _selectedSourceId = null;
+          _selectedAreaId = null;
+          _selectedFinancierId = null;
+        }
         _selectedRepId = initialRepId ??
             (reps.isNotEmpty ? reps.first['id'].toString() : null);
         _selectedFinancierId = null;
@@ -563,56 +695,124 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         if (baseRemarks.isNotEmpty) baseRemarks,
       ].join(' • ');
 
-      final res = await dio.post('/enquiries', data: {
-        'branchId': _selectedBranchId,
-        'customer': {
-          'name': name,
-          'mobile': mobile,
-          'email': _emailController.text.trim().isEmpty
+      dynamic enquiry;
+      dynamic quotation;
+
+      if (_isEditMode) {
+        final enqId = widget.initialEnquiry!['id'].toString();
+        final patchRes = await dio.patch('/enquiries/$enqId', data: {
+          'customerName': name,
+          'customerMobile': mobile,
+          'customerEmail': _emailController.text.trim().isEmpty
               ? null
               : _emailController.text.trim(),
-          'areaId': _selectedAreaId,
-        },
-        'enquiryType': _selectedType,
-        'leadSourceId': _selectedSourceId,
-        'assignedToId': _selectedRepId,
-        'purchaseMode': _purchaseMode,
-        'financierId': _purchaseMode == 'Finance' ? _selectedFinancierId : null,
-        'exchange': _exchange == 'yes_print'
-            ? 'Yes & Print'
-            : (_exchange == 'yes' ? 'Yes' : 'No'),
-        if (_exchange != 'no') ...{
-          if (_exchangeMakeModelController.text.trim().isNotEmpty)
-            'exchangeModel': _exchangeMakeModelController.text.trim(),
-          if (_exchangeYearController.text.trim().isNotEmpty)
-            'exchangeYear': _exchangeYearController.text.trim(),
-          if (_exchangeKmsController.text.trim().isNotEmpty)
-            'exchangeKms': _exchangeKmsController.text.trim(),
-          'exchangeOwners': _exchangeOwners,
-          if (double.tryParse(_exchangeExpectedController.text.trim()) != null)
-            'exchangeExpectedPrice':
-                double.parse(_exchangeExpectedController.text.trim()),
-          if (double.tryParse(_exchangeOfferedController.text.trim()) != null)
-            'exchangeOfferedPrice':
-                double.parse(_exchangeOfferedController.text.trim()),
-        },
-        'buyingWhen': _buyingWhen,
-        'remarks': combinedRemarks.isEmpty ? null : combinedRemarks,
-        'quotation': {
-          'vehicleId': _selectedVehicleId,
-          'colourName': _selectedColour,
-          'accessories': accList,
-          'rtoType': _rtoType,
-          if (double.tryParse(_rtoAmountController.text.trim()) != null)
-            'rtoAmount': double.parse(_rtoAmountController.text.trim()),
-          if (_purchaseMode == 'Finance')
-            'hypothecationCharge':
-                double.tryParse(_hypothecationController.text.trim()) ?? 0,
-        },
-      });
+          'enquiryType': _selectedType,
+          'leadSourceId': _selectedSourceId,
+          'assignedToId': _selectedRepId,
+          'purchaseMode': _purchaseMode,
+          'financierId':
+              _purchaseMode == 'Finance' ? _selectedFinancierId : null,
+          'exchange': _exchange == 'yes_print'
+              ? 'Yes & Print'
+              : (_exchange == 'yes' ? 'Yes' : 'No'),
+          'exchangeModel': _exchange == 'no' ||
+                  _exchangeMakeModelController.text.trim().isEmpty
+              ? null
+              : _exchangeMakeModelController.text.trim(),
+          'exchangeYear':
+              _exchange == 'no' || _exchangeYearController.text.trim().isEmpty
+                  ? null
+                  : _exchangeYearController.text.trim(),
+          'exchangeKms':
+              _exchange == 'no' || _exchangeKmsController.text.trim().isEmpty
+                  ? null
+                  : _exchangeKmsController.text.trim(),
+          'exchangeOwners': _exchange == 'no' ? null : _exchangeOwners,
+          'exchangeExpectedPrice': _exchange == 'no'
+              ? null
+              : double.tryParse(_exchangeExpectedController.text.trim()),
+          'exchangeOfferedPrice': _exchange == 'no'
+              ? null
+              : double.tryParse(_exchangeOfferedController.text.trim()),
+          'buyingWhen': _buyingWhen,
+          'remarks': combinedRemarks.isEmpty ? null : combinedRemarks,
+        });
+        enquiry = patchRes.data;
 
-      final enquiry = res.data;
-      final quotation = (enquiry['quotations'] as List?)?.first ?? {};
+        // Create updated quotation revision reflecting edited vehicle/RTO/accessories
+        try {
+          final qRes = await dio.post('/quotations', data: {
+            'enquiryId': enqId,
+            'branchId': _selectedBranchId,
+            'vehicleId': _selectedVehicleId,
+            'colourName': _selectedColour ?? 'Standard',
+            'purchaseMode': _purchaseMode,
+            'accessories': accList,
+            'rtoType': _rtoType,
+            if (double.tryParse(_rtoAmountController.text.trim()) != null)
+              'rtoAmount': double.parse(_rtoAmountController.text.trim()),
+            if (_purchaseMode == 'Finance')
+              'hypothecationCharge':
+                  double.tryParse(_hypothecationController.text.trim()) ?? 0,
+          });
+          quotation = qRes.data;
+        } catch (_) {
+          quotation = (enquiry['quotations'] as List?)?.first ?? {};
+        }
+      } else {
+        final res = await dio.post('/enquiries', data: {
+          'branchId': _selectedBranchId,
+          'customer': {
+            'name': name,
+            'mobile': mobile,
+            'email': _emailController.text.trim().isEmpty
+                ? null
+                : _emailController.text.trim(),
+            'areaId': _selectedAreaId,
+          },
+          'enquiryType': _selectedType,
+          'leadSourceId': _selectedSourceId,
+          'assignedToId': _selectedRepId,
+          'purchaseMode': _purchaseMode,
+          'financierId':
+              _purchaseMode == 'Finance' ? _selectedFinancierId : null,
+          'exchange': _exchange == 'yes_print'
+              ? 'Yes & Print'
+              : (_exchange == 'yes' ? 'Yes' : 'No'),
+          if (_exchange != 'no') ...{
+            if (_exchangeMakeModelController.text.trim().isNotEmpty)
+              'exchangeModel': _exchangeMakeModelController.text.trim(),
+            if (_exchangeYearController.text.trim().isNotEmpty)
+              'exchangeYear': _exchangeYearController.text.trim(),
+            if (_exchangeKmsController.text.trim().isNotEmpty)
+              'exchangeKms': _exchangeKmsController.text.trim(),
+            'exchangeOwners': _exchangeOwners,
+            if (double.tryParse(_exchangeExpectedController.text.trim()) !=
+                null)
+              'exchangeExpectedPrice':
+                  double.parse(_exchangeExpectedController.text.trim()),
+            if (double.tryParse(_exchangeOfferedController.text.trim()) != null)
+              'exchangeOfferedPrice':
+                  double.parse(_exchangeOfferedController.text.trim()),
+          },
+          'buyingWhen': _buyingWhen,
+          'remarks': combinedRemarks.isEmpty ? null : combinedRemarks,
+          'quotation': {
+            'vehicleId': _selectedVehicleId,
+            'colourName': _selectedColour,
+            'accessories': accList,
+            'rtoType': _rtoType,
+            if (double.tryParse(_rtoAmountController.text.trim()) != null)
+              'rtoAmount': double.parse(_rtoAmountController.text.trim()),
+            if (_purchaseMode == 'Finance')
+              'hypothecationCharge':
+                  double.tryParse(_hypothecationController.text.trim()) ?? 0,
+          },
+        });
+
+        enquiry = res.data;
+        quotation = (enquiry['quotations'] as List?)?.first ?? {};
+      }
       _endLiveFloorSession();
 
       // If user selected "Send by email" and provided customer email, dispatch quotation email
@@ -736,9 +936,9 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Left: New Enquiry Title
-          const Text(
-            'New Enquiry',
+          // Left: New / Edit Enquiry Title
+          Text(
+            _isEditMode ? 'Edit Enquiry' : 'New Enquiry',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
@@ -1215,19 +1415,19 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         const Text(
           'ACCESSORIES',
           style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               color: Color(0xFF64748B),
-              letterSpacing: 0.5),
+              letterSpacing: 0.6),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Column(
           children: [
             for (int i = 0; i < _accessories.length; i += 2) ...[
               Row(
                 children: [
                   for (int j = 0; j < 2; j++) ...[
-                    if (j > 0) const SizedBox(width: 10),
+                    if (j > 0) const SizedBox(width: 12),
                     if (i + j < _accessories.length)
                       Expanded(
                         child: Builder(
@@ -1248,20 +1448,30 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
 
                             return AnimatedContainer(
                               duration: const Duration(milliseconds: 140),
-                              height: 46,
+                              constraints: const BoxConstraints(minHeight: 62),
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 6),
+                                  horizontal: 14, vertical: 10),
                               decoration: BoxDecoration(
                                 color: isChecked
                                     ? const Color(0xFFFEF2F2)
                                     : Colors.white,
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: isChecked
                                       ? AppColors.primary
                                       : const Color(0xFFE2E8F0),
-                                  width: isChecked ? 1.4 : 1.0,
+                                  width: isChecked ? 1.5 : 1.0,
                                 ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: isChecked
+                                        ? AppColors.primary
+                                            .withValues(alpha: 0.08)
+                                        : Colors.black.withValues(alpha: 0.02),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
                               ),
                               child: Row(
                                 children: [
@@ -1280,36 +1490,41 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                                       child: Row(
                                         children: [
                                           SizedBox(
-                                            width: 18,
-                                            height: 18,
-                                            child: Checkbox(
-                                              value: isChecked,
-                                              activeColor: AppColors.primary,
-                                              shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(4)),
-                                              onChanged: (val) {
-                                                setState(() {
-                                                  if (val == true) {
-                                                    _selectedAccessoryIds
-                                                        .add(id);
-                                                  } else {
-                                                    _selectedAccessoryIds
-                                                        .remove(id);
-                                                  }
-                                                });
-                                                _calculateQuote();
-                                              },
+                                            width: 22,
+                                            height: 22,
+                                            child: Transform.scale(
+                                              scale: 1.1,
+                                              child: Checkbox(
+                                                value: isChecked,
+                                                activeColor: AppColors.primary,
+                                                shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            5)),
+                                                onChanged: (val) {
+                                                  setState(() {
+                                                    if (val == true) {
+                                                      _selectedAccessoryIds
+                                                          .add(id);
+                                                    } else {
+                                                      _selectedAccessoryIds
+                                                          .remove(id);
+                                                    }
+                                                  });
+                                                  _calculateQuote();
+                                                },
+                                              ),
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
+                                          const SizedBox(width: 12),
                                           Expanded(
                                             child: Text(
                                               acc['name'] ?? '',
-                                              maxLines: 1,
+                                              maxLines: 2,
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(
-                                                fontSize: 12.5,
+                                                fontSize: 14,
+                                                height: 1.25,
                                                 fontWeight: isChecked
                                                     ? FontWeight.w700
                                                     : FontWeight.w600,
@@ -1323,16 +1538,16 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: 10),
                                   SizedBox(
-                                    width: 82,
-                                    height: 32,
+                                    width: 108,
+                                    height: 38,
                                     child: TextField(
                                       controller: priceCtrl,
                                       keyboardType: TextInputType.number,
                                       textAlign: TextAlign.right,
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 14,
                                         fontWeight: FontWeight.w700,
                                         color: isChecked
                                             ? const Color(0xFF0F172A)
@@ -1350,7 +1565,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                                       decoration: InputDecoration(
                                         prefixText: '₹ ',
                                         prefixStyle: const TextStyle(
-                                            fontSize: 11.5,
+                                            fontSize: 13,
                                             fontWeight: FontWeight.w600,
                                             color: Color(0xFF64748B)),
                                         filled: true,
@@ -1360,16 +1575,16 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                                         isDense: true,
                                         contentPadding:
                                             const EdgeInsets.symmetric(
-                                                horizontal: 8, vertical: 7),
+                                                horizontal: 10, vertical: 9),
                                         border: OutlineInputBorder(
                                           borderRadius:
-                                              BorderRadius.circular(7),
+                                              BorderRadius.circular(8),
                                           borderSide: const BorderSide(
                                               color: Color(0xFFCBD5E1)),
                                         ),
                                         enabledBorder: OutlineInputBorder(
                                           borderRadius:
-                                              BorderRadius.circular(7),
+                                              BorderRadius.circular(8),
                                           borderSide: BorderSide(
                                               color: isChecked
                                                   ? const Color(0xFFFCA5A5)
@@ -1377,7 +1592,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                                         ),
                                         focusedBorder: OutlineInputBorder(
                                           borderRadius:
-                                              BorderRadius.circular(7),
+                                              BorderRadius.circular(8),
                                           borderSide: const BorderSide(
                                               color: AppColors.primary),
                                         ),
@@ -1395,7 +1610,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                   ],
                 ],
               ),
-              if (i + 2 < _accessories.length) const SizedBox(height: 8),
+              if (i + 2 < _accessories.length) const SizedBox(height: 12),
             ],
           ],
         ),
@@ -2421,9 +2636,9 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                     height: 18,
                     child: CircularProgressIndicator(
                         color: Colors.white, strokeWidth: 2))
-                : const Text('+ Create Enquiry',
-                    style:
-                        TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                : Text(_isEditMode ? 'Save Changes' : '+ Create Enquiry',
+                    style: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
