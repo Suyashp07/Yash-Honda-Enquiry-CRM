@@ -1011,10 +1011,10 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                           const SizedBox(height: 6),
                           Builder(builder: (context) {
                             double fin(dynamic raw, double fb) {
-                              final p = double.tryParse(raw?.toString() ?? '');
+                              final p =
+                                  double.tryParse(raw?.toString() ?? '');
                               return (p != null && p > 0) ? p : fb;
                             }
-
                             final dp = fin(vehicle['financeDownpayment'],
                                 grandTotalNum * 0.20);
                             final e24 = fin(vehicle['financeEmi24'],
@@ -2814,12 +2814,12 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                             DataCell(Text(
                                                 isExchange
                                                     ? ((e['exchangeOwners']
-                                                                ?.toString()
-                                                                .isNotEmpty ==
-                                                            true)
-                                                        ? e['exchangeOwners']
-                                                            .toString()
-                                                        : '1st Owner')
+                                                                    ?.toString()
+                                                                    .isNotEmpty ==
+                                                                true)
+                                                            ? e['exchangeOwners']
+                                                                .toString()
+                                                            : '1st Owner')
                                                     : '-',
                                                 style: const TextStyle(
                                                     fontSize: 14,
