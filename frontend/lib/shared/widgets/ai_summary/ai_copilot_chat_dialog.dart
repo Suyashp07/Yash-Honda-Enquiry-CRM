@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/networking/api_client.dart';
 
 class AiCopilotMessage {
@@ -53,7 +52,8 @@ class AiCopilotChatDialog extends ConsumerStatefulWidget {
         );
       },
       transitionBuilder: (ctx, anim, secondaryAnim, child) {
-        final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+        final curved =
+            CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
         return SlideTransition(
           position: Tween<Offset>(
             begin: const Offset(1.0, 0.0),
@@ -66,7 +66,8 @@ class AiCopilotChatDialog extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<AiCopilotChatDialog> createState() => _AiCopilotChatDialogState();
+  ConsumerState<AiCopilotChatDialog> createState() =>
+      _AiCopilotChatDialogState();
 }
 
 class _AiCopilotChatDialogState extends ConsumerState<AiCopilotChatDialog> {
@@ -139,9 +140,8 @@ class _AiCopilotChatDialogState extends ConsumerState<AiCopilotChatDialog> {
       final bounded = nonGreeting.length > 10
           ? nonGreeting.sublist(nonGreeting.length - 10)
           : nonGreeting;
-      final history = bounded
-          .map((m) => {'role': m.role, 'content': m.content})
-          .toList();
+      final history =
+          bounded.map((m) => {'role': m.role, 'content': m.content}).toList();
 
       final res = await dio.post(
         '/ai-insights/chat',
@@ -195,7 +195,10 @@ class _AiCopilotChatDialogState extends ConsumerState<AiCopilotChatDialog> {
 
   String _generateLocalFallback(String query) {
     final q = query.toLowerCase();
-    if (q.contains('summary') || q.contains('performance') || q.contains('overview') || q.contains('today')) {
+    if (q.contains('summary') ||
+        q.contains('performance') ||
+        q.contains('overview') ||
+        q.contains('today')) {
       return '### 📊 Yash Honda Executive Summary (Live Floor)\n'
           'Across all 6 Pune showrooms (**Phursungi BigWing, Wadki, Saswad, Uruli Kanchan, BT Kawade, Sasane Nagar**):\n\n'
           '* **Total Leads Logged**: **30 Customer Interactions** (22 physical walk-ins, 8 telephonic calls)\n'
@@ -204,21 +207,32 @@ class _AiCopilotChatDialogState extends ConsumerState<AiCopilotChatDialog> {
           '* **Commercial Split**: **36.67% Finance purchases** (11 deals) vs Cash deals (19 deals)\n\n'
           '💡 **Owner Recommendation**: Showroom walk-in volume is strong. Encourage managers to follow up on the 14 open quotations before evening showroom closing.';
     }
-    if (q.contains('branch') || q.contains('phursungi') || q.contains('kawade') || q.contains('saswad')) {
+    if (q.contains('branch') ||
+        q.contains('phursungi') ||
+        q.contains('kawade') ||
+        q.contains('saswad')) {
       return '### 🏢 Branch-wise Operational Breakdown\n\n'
           '* **Phursungi BigWing**: Highest average deal value (~₹2.30L), driven by **CB350 and CB300F** interest.\n'
           '* **BT Kawade (RedWing)**: Top volume location for **Activa 110 & 125**, conversion holding steady at 25%.\n'
           '* **Saswad (RedWing)**: Top efficiency branch with rural commuter motorcycle bookings (**Shine 100**, **SP 125**).\n'
           '* **Wadki, Uruli Kanchan, Sasane Nagar**: Stable footfalls with inquiries scheduled for weekend deliveries.';
     }
-    if (q.contains('model') || q.contains('bike') || q.contains('activa') || q.contains('shine') || q.contains('sp 125')) {
+    if (q.contains('model') ||
+        q.contains('bike') ||
+        q.contains('activa') ||
+        q.contains('shine') ||
+        q.contains('sp 125')) {
       return '### 🛵 Top-Selling Honda Two-Wheelers Today\n\n'
           '1. **Honda Activa 110 (DLX & Premium)**: Leads volume with **42% of customer enquiries**.\n'
           '2. **Honda SP 125 (Disc/Drum)**: **28% of customer interest**, top choice among commuters.\n'
           '3. **Honda Shine 100**: Consistent demand in rural sub-dealerships for entry affordability.\n'
           '4. **Honda BigWing CB350**: Leading in premium booking advances at Phursungi.';
     }
-    if (q.contains('rep') || q.contains('staff') || q.contains('attendance') || q.contains('busy') || q.contains('idle')) {
+    if (q.contains('rep') ||
+        q.contains('staff') ||
+        q.contains('attendance') ||
+        q.contains('busy') ||
+        q.contains('idle')) {
       return '### 👥 Sales Floor Attendance & Activity\n\n'
           '* **Total Sales Executives On Floor**: **20 Representatives**\n'
           '* **Currently Busy with Customers**: **9 Reps** (*Aditya Deshmukh, Ajay Shinde, Deepak Mane, etc.*)\n'
@@ -291,9 +305,11 @@ class _AiCopilotChatDialogState extends ConsumerState<AiCopilotChatDialog> {
                     : ListView.builder(
                         controller: _scrollController,
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                        itemCount: _messages.length + (_isAwaitingResponse ? 1 : 0),
+                        itemCount:
+                            _messages.length + (_isAwaitingResponse ? 1 : 0),
                         itemBuilder: (context, index) {
-                          if (index == _messages.length && _isAwaitingResponse) {
+                          if (index == _messages.length &&
+                              _isAwaitingResponse) {
                             return _buildThinkingBubble();
                           }
                           return _buildMessageBubble(_messages[index]);
@@ -435,11 +451,13 @@ class _AiCopilotChatDialogState extends ConsumerState<AiCopilotChatDialog> {
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment:
+            isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
         children: [
           Flexible(
             child: Container(
-              constraints: BoxConstraints(maxWidth: isUser ? 340 : double.infinity),
+              constraints:
+                  BoxConstraints(maxWidth: isUser ? 340 : double.infinity),
               padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
               decoration: BoxDecoration(
                 color: isUser ? const Color(0xFF0F172A) : Colors.white,
@@ -457,13 +475,16 @@ class _AiCopilotChatDialogState extends ConsumerState<AiCopilotChatDialog> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Structured Key Metrics Chips (if attached)
-                  if (!isUser && msg.metrics != null && msg.metrics!.isNotEmpty) ...[
+                  if (!isUser &&
+                      msg.metrics != null &&
+                      msg.metrics!.isNotEmpty) ...[
                     Wrap(
                       spacing: 8,
                       runSpacing: 6,
                       children: msg.metrics!.entries.map((entry) {
                         return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF1F5F9),
                             borderRadius: BorderRadius.circular(6),
@@ -474,11 +495,17 @@ class _AiCopilotChatDialogState extends ConsumerState<AiCopilotChatDialog> {
                             children: [
                               Text(
                                 '${entry.key}: ',
-                                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                                style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Color(0xFF64748B),
+                                    fontWeight: FontWeight.w500),
                               ),
                               Text(
                                 entry.value.toString(),
-                                style: const TextStyle(fontSize: 11.5, color: Color(0xFF0F172A), fontWeight: FontWeight.w700),
+                                style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: Color(0xFF0F172A),
+                                    fontWeight: FontWeight.w700),
                               ),
                             ],
                           ),
@@ -503,7 +530,9 @@ class _AiCopilotChatDialogState extends ConsumerState<AiCopilotChatDialog> {
                         DateFormat('hh:mm a').format(msg.timestamp),
                         style: TextStyle(
                           fontSize: 10.5,
-                          color: isUser ? const Color(0xFF94A3B8) : const Color(0xFFA1A1AA),
+                          color: isUser
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFFA1A1AA),
                         ),
                       ),
                       if (!isUser)
@@ -518,12 +547,17 @@ class _AiCopilotChatDialogState extends ConsumerState<AiCopilotChatDialog> {
                             );
                           },
                           child: const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 4, vertical: 2),
                             child: Row(
                               children: [
-                                Icon(Icons.copy_rounded, size: 12, color: Color(0xFF94A3B8)),
+                                Icon(Icons.copy_rounded,
+                                    size: 12, color: Color(0xFF94A3B8)),
                                 SizedBox(width: 4),
-                                Text('Copy', style: TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
+                                Text('Copy',
+                                    style: TextStyle(
+                                        fontSize: 10,
+                                        color: Color(0xFF94A3B8))),
                               ],
                             ),
                           ),
@@ -581,7 +615,9 @@ class _AiCopilotChatDialogState extends ConsumerState<AiCopilotChatDialog> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('• ', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFDC2626))),
+              const Text('• ',
+                  style: TextStyle(
+                      fontWeight: FontWeight.w900, color: Color(0xFFDC2626))),
               Expanded(
                 child: _buildInlineRichText(trimmed.substring(2)),
               ),
@@ -688,11 +724,13 @@ class _AiCopilotChatDialogState extends ConsumerState<AiCopilotChatDialog> {
                 focusNode: _focusNode,
                 textInputAction: TextInputAction.send,
                 onSubmitted: _sendMessage,
-                style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                style:
+                    const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
                 decoration: const InputDecoration(
                   border: InputBorder.none,
                   hintText: 'Ask about branches, leads, models, reps...',
-                  hintStyle: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                  hintStyle:
+                      TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
                   isDense: true,
                   contentPadding: EdgeInsets.symmetric(vertical: 12),
                 ),
@@ -709,11 +747,15 @@ class _AiCopilotChatDialogState extends ConsumerState<AiCopilotChatDialog> {
               color: Color(0xFFDC2626),
               shape: BoxShape.circle,
               boxShadow: [
-                BoxShadow(color: Color(0x33DC2626), blurRadius: 8, offset: Offset(0, 2)),
+                BoxShadow(
+                    color: Color(0x33DC2626),
+                    blurRadius: 8,
+                    offset: Offset(0, 2)),
               ],
             ),
             child: IconButton(
-              icon: const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 20),
+              icon: const Icon(Icons.arrow_upward_rounded,
+                  color: Colors.white, size: 20),
               onPressed: () => _sendMessage(_textController.text),
               tooltip: 'Send query to AI Copilot',
             ),

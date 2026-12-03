@@ -7,7 +7,6 @@ import '../../core/networking/api_client.dart';
 import '../../core/providers/branch_provider.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_status.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../core/utils/mask_util.dart';
@@ -58,7 +57,8 @@ class _FollowUpsScreenState extends ConsumerState<FollowUpsScreen> {
       ref.read(dataFreshnessErrorProvider.notifier).state = true;
       setState(() {
         _isLoading = false;
-        _errorMessage = 'We could not load follow-ups. Check your connection and try again.';
+        _errorMessage =
+            'We could not load follow-ups. Check your connection and try again.';
       });
     }
   }
@@ -89,7 +89,8 @@ class _FollowUpsScreenState extends ConsumerState<FollowUpsScreen> {
               onPressed: () async {
                 final remarks = controller.text.trim();
                 if (remarks.isEmpty) {
-                  setDialogState(() => errorMsg = 'Please enter outcome remarks.');
+                  setDialogState(
+                      () => errorMsg = 'Please enter outcome remarks.');
                   return;
                 }
                 setDialogState(() {
@@ -98,7 +99,8 @@ class _FollowUpsScreenState extends ConsumerState<FollowUpsScreen> {
                 });
                 try {
                   final dio = ref.read(dioProvider);
-                  await dio.patch('/follow-ups/$id/complete', data: {'remarks': remarks});
+                  await dio.patch('/follow-ups/$id/complete',
+                      data: {'remarks': remarks});
                   if (ctx.mounted) Navigator.pop(ctx);
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -112,7 +114,8 @@ class _FollowUpsScreenState extends ConsumerState<FollowUpsScreen> {
                 } catch (e) {
                   setDialogState(() {
                     isSubmitting = false;
-                    errorMsg = 'Could not complete follow-up. Please try again.';
+                    errorMsg =
+                        'Could not complete follow-up. Please try again.';
                   });
                 }
               },
@@ -153,7 +156,8 @@ class _FollowUpsScreenState extends ConsumerState<FollowUpsScreen> {
           children: [
             PageHeader(
               title: 'Follow-ups',
-              subtitle: 'Manage scheduled callbacks and showroom visit commitments',
+              subtitle:
+                  'Manage scheduled callbacks and showroom visit commitments',
               actions: [
                 AppButton(
                   label: 'Schedule follow-up',
@@ -184,7 +188,8 @@ class _FollowUpsScreenState extends ConsumerState<FollowUpsScreen> {
               child: _isLoading
                   ? const LoadingState(rows: 5)
                   : _errorMessage != null
-                      ? ErrorState(message: _errorMessage!, onRetry: _loadFollowUps)
+                      ? ErrorState(
+                          message: _errorMessage!, onRetry: _loadFollowUps)
                       : _followUps.isEmpty
                           ? EmptyState(
                               icon: AppIcons.followUps,
@@ -204,38 +209,49 @@ class _FollowUpsScreenState extends ConsumerState<FollowUpsScreen> {
                                 final customer = enquiry['customer'] ?? {};
                                 final isCompleted = fu['completedAt'] != null;
                                 final fuId = fu['id']?.toString() ?? '';
-                                final rawMobile = customer['mobile']?.toString() ?? '';
+                                final rawMobile =
+                                    customer['mobile']?.toString() ?? '';
                                 final isRev = _revealedMobiles.contains(fuId);
-                                final displayMobile =
-                                    isRev ? rawMobile : MaskUtil.maskMobile(rawMobile);
+                                final displayMobile = isRev
+                                    ? rawMobile
+                                    : MaskUtil.maskMobile(rawMobile);
                                 final scheduledStr = fu['scheduledAt'] != null
-                                    ? DateFormatter.formatDateTime(fu['scheduledAt'].toString())
+                                    ? DateFormatter.formatDateTime(
+                                        fu['scheduledAt'].toString())
                                     : 'Not scheduled';
 
                                 return AppCard(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Row(
                                         children: [
                                           Expanded(
                                             child: Text(
-                                              customer['name']?.toString() ?? 'Customer',
+                                              customer['name']?.toString() ??
+                                                  'Customer',
                                               style: AppTypography.bodyStrong,
                                             ),
                                           ),
                                           StatusBadge(
                                             style: isCompleted
-                                                ? AppStatus.forEnquiryStatus('BOOKED')
+                                                ? AppStatus.forEnquiryStatus(
+                                                    'BOOKED')
                                                 : (_scope == 'overdue'
                                                     ? const StatusStyle(
                                                         label: 'Overdue',
-                                                        foreground: AppColors.danger,
-                                                        background: AppColors.dangerSoft,
-                                                        border: AppColors.dangerBorder,
+                                                        foreground:
+                                                            AppColors.danger,
+                                                        background: AppColors
+                                                            .dangerSoft,
+                                                        border: AppColors
+                                                            .dangerBorder,
                                                         icon: AppIcons.warning,
                                                       )
-                                                    : AppStatus.forEnquiryStatus('QUOTED')),
+                                                    : AppStatus
+                                                        .forEnquiryStatus(
+                                                            'QUOTED')),
                                           ),
                                         ],
                                       ),
@@ -243,7 +259,8 @@ class _FollowUpsScreenState extends ConsumerState<FollowUpsScreen> {
                                       Wrap(
                                         spacing: AppSpacing.s16,
                                         runSpacing: AppSpacing.s8,
-                                        crossAxisAlignment: WrapCrossAlignment.center,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
                                         children: [
                                           InkWell(
                                             onTap: () => setState(() {
@@ -257,12 +274,16 @@ class _FollowUpsScreenState extends ConsumerState<FollowUpsScreen> {
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
                                                 const Icon(AppIcons.call,
-                                                    size: 16, color: AppColors.secondary),
+                                                    size: 16,
+                                                    color: AppColors.secondary),
                                                 const SizedBox(width: 4),
-                                                Text(displayMobile, style: AppTypography.body),
+                                                Text(displayMobile,
+                                                    style: AppTypography.body),
                                                 const SizedBox(width: 4),
                                                 Icon(
-                                                  isRev ? AppIcons.hide : AppIcons.view,
+                                                  isRev
+                                                      ? AppIcons.hide
+                                                      : AppIcons.view,
                                                   size: 16,
                                                   color: AppColors.secondary,
                                                 ),
@@ -273,14 +294,18 @@ class _FollowUpsScreenState extends ConsumerState<FollowUpsScreen> {
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
                                               const Icon(AppIcons.followUps,
-                                                  size: 16, color: AppColors.secondary),
+                                                  size: 16,
+                                                  color: AppColors.secondary),
                                               const SizedBox(width: 4),
-                                              Text(scheduledStr, style: AppTypography.caption),
+                                              Text(scheduledStr,
+                                                  style: AppTypography.caption),
                                             ],
                                           ),
                                         ],
                                       ),
-                                      if ((fu['remarks'] ?? '').toString().isNotEmpty) ...[
+                                      if ((fu['remarks'] ?? '')
+                                          .toString()
+                                          .isNotEmpty) ...[
                                         const SizedBox(height: AppSpacing.s8),
                                         Text(
                                           fu['remarks'].toString(),
@@ -290,13 +315,16 @@ class _FollowUpsScreenState extends ConsumerState<FollowUpsScreen> {
                                       if (!isCompleted) ...[
                                         const SizedBox(height: AppSpacing.s12),
                                         Row(
-                                          mainAxisAlignment: MainAxisAlignment.end,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.end,
                                           children: [
                                             AppButton(
                                               label: 'Complete',
                                               icon: AppIcons.success,
-                                              variant: AppButtonVariant.secondary,
-                                              onPressed: () => _completeFollowUp(fuId),
+                                              variant:
+                                                  AppButtonVariant.secondary,
+                                              onPressed: () =>
+                                                  _completeFollowUp(fuId),
                                             ),
                                           ],
                                         ),

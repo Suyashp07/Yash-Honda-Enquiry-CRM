@@ -155,81 +155,238 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
   }
 
   Future<void> _sendEmail() async {
-    var customerEmail = widget.enquiry['customer']?['email']?.toString() ?? '';
-    if (customerEmail.trim().isEmpty || !customerEmail.contains('@')) {
-      final emailCtrl = TextEditingController();
-      final entered = await showDialog<String>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.transparent,
-          title: const Text('Enter Customer Email',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-          content: TextField(
-            controller: emailCtrl,
-            keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(
-              labelText: 'Email Address',
-              hintText: 'customer@example.com',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel')),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFDC2626),
-                  foregroundColor: Colors.white),
-              onPressed: () => Navigator.pop(ctx, emailCtrl.text.trim()),
-              child: const Text('Send Quote'),
-            ),
-          ],
-        ),
-      );
-      if (entered == null || !entered.contains('@')) return;
-      customerEmail = entered;
-    }
+    final initialCustomerEmail =
+        (widget.enquiry['customer']?['email']?.toString() ?? '').trim();
+    final initialCompanyEmail =
+        (_companySettings?['email']?.toString() ?? '').trim();
 
-    final confirmed = await ConfirmationDialog.show(
-      context,
-      title: 'Confirm Email Dispatch',
-      message:
-          'Send Quotation #${widget.quotation['quoteNumber'] ?? ''} (${CurrencyFormatter.format(widget.quotation['grandTotal'])}) to $customerEmail?',
-      confirmLabel: 'Send Email',
+    final custCtrl = TextEditingController(text: initialCustomerEmail);
+    final compCtrl = TextEditingController(text: initialCompanyEmail);
+    String targetMode = initialCustomerEmail.contains('@')
+        ? 'customer'
+        : (initialCompanyEmail.contains('@') ? 'company' : 'customer');
+
+    final recipients = await showDialog<List<String>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final custValid = custCtrl.text.trim().contains('@');
+          final compValid = compCtrl.text.trim().contains('@');
+          final canSend = (targetMode == 'customer' && custValid) ||
+              (targetMode == 'company' && compValid) ||
+              (targetMode == 'both' && custValid && compValid);
+
+          Widget optionTile({
+            required String value,
+            required String title,
+            required String subtitle,
+            required IconData icon,
+          }) {
+            final selected = targetMode == value;
+            return InkWell(
+              onTap: () => setDialogState(() => targetMode = value),
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color:
+                      selected ? const Color(0xFFFEF2F2) : const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: selected
+                        ? const Color(0xFFDC2626)
+                        : const Color(0xFFE2E8F0),
+                    width: selected ? 1.5 : 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      icon,
+                      size: 18,
+                      color: selected
+                          ? const Color(0xFFDC2626)
+                          : const Color(0xFF64748B),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: selected
+                                  ? const Color(0xFF991B1B)
+                                  : const Color(0xFF0F172A),
+                            ),
+                          ),
+                          if (subtitle.isNotEmpty)
+                            Text(
+                              subtitle,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      selected
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_off,
+                      size: 18,
+                      color: selected
+                          ? const Color(0xFFDC2626)
+                          : const Color(0xFF94A3B8),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          return AlertDialog(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            title: const Text(
+              'Send Quotation via Email',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
+            content: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  optionTile(
+                    value: 'customer',
+                    title: 'Customer Email',
+                    subtitle: custValid ? custCtrl.text.trim() : 'Enter customer email below',
+                    icon: Icons.person_outline,
+                  ),
+                  const SizedBox(height: 8),
+                  optionTile(
+                    value: 'company',
+                    title: 'Company Email',
+                    subtitle: compValid ? compCtrl.text.trim() : 'Enter company email below',
+                    icon: Icons.business_outlined,
+                  ),
+                  const SizedBox(height: 8),
+                  optionTile(
+                    value: 'both',
+                    title: 'Both (Customer & Company)',
+                    subtitle: 'Send copy to customer and company',
+                    icon: Icons.people_outline,
+                  ),
+                  const SizedBox(height: 14),
+                  if (targetMode == 'customer' || targetMode == 'both') ...[
+                    TextField(
+                      controller: custCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      onChanged: (_) => setDialogState(() {}),
+                      decoration: const InputDecoration(
+                        labelText: 'Customer Email',
+                        hintText: 'customer@example.com',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  if (targetMode == 'company' || targetMode == 'both') ...[
+                    TextField(
+                      controller: compCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      onChanged: (_) => setDialogState(() {}),
+                      decoration: const InputDecoration(
+                        labelText: 'Company Email',
+                        hintText: 'dealer@yashhonda.com',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFDC2626),
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: canSend
+                    ? () {
+                        final list = <String>[];
+                        if (targetMode == 'customer' || targetMode == 'both') {
+                          list.add(custCtrl.text.trim());
+                        }
+                        if (targetMode == 'company' || targetMode == 'both') {
+                          final ce = compCtrl.text.trim();
+                          if (!list.contains(ce)) list.add(ce);
+                        }
+                        Navigator.pop(ctx, list);
+                      }
+                    : null,
+                child: const Text('Send Email'),
+              ),
+            ],
+          );
+        },
+      ),
     );
-    if (!confirmed || !mounted) return;
+
+    if (recipients == null || recipients.isEmpty || !mounted) return;
 
     setState(() => _isSendingEmail = true);
     try {
       final dio = ref.read(dioProvider);
-      final res = await dio.post('/communications/email', data: {
-        'enquiryId': widget.enquiry['id'],
-        'recipientEmail': customerEmail,
-        'subject':
-            'Your Vehicle Quotation - ${widget.quotation['vehicle']?['name'] ?? 'Yash Honda'}',
-        'quotationId': widget.quotation['id'],
-      });
-      if (mounted) {
+      bool allOk = true;
+      String lastStatus = 'accepted';
+      String lastMsg = 'Quotation accepted for email delivery.';
+
+      for (final recipientEmail in recipients) {
+        final res = await dio.post('/communications/email', data: {
+          'enquiryId': widget.enquiry['id'],
+          'recipientEmail': recipientEmail,
+          'subject':
+              'Your Vehicle Quotation - ${widget.quotation['vehicle']?['name'] ?? 'Yash Honda'}',
+          'quotationId': widget.quotation['id'],
+        });
         final ok = res.data is Map && res.data['success'] == true;
-        final status =
+        if (!ok) allOk = false;
+        lastStatus =
             (res.data is Map ? res.data['status']?.toString() : null) ??
                 (ok ? 'accepted' : 'failed');
+        lastMsg = res.data['message']?.toString() ?? lastMsg;
+      }
+
+      if (mounted) {
         setState(() {
-          _emailSent = ok;
-          _emailStatus = status;
+          _emailSent = allOk;
+          _emailStatus = lastStatus;
         });
-        final msg = res.data['message']?.toString() ??
-            (ok
-                ? 'Quotation accepted for email delivery.'
-                : 'Failed to send email.');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: !ok
+            backgroundColor: !allOk
                 ? AppColors.danger
-                : (status == 'simulated' ? AppColors.warning : AppColors.info),
-            content: Text(msg),
+                : (lastStatus == 'simulated'
+                    ? AppColors.warning
+                    : AppColors.info),
+            content: Text(
+              recipients.length > 1 && allOk
+                  ? 'Quotation sent to ${recipients.join(' & ')}.'
+                  : lastMsg,
+            ),
           ),
         );
       }
@@ -286,14 +443,13 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
       final quoteNo = q['quoteNumber']?.toString() ?? 'QUOTE';
       final companyName = s['companyName']?.toString() ?? 'Yash Honda';
       final branchAddress =
-          (branch['address'] ?? s['address'] ?? 'Pune, Maharashtra')
-              .toString();
+          (branch['address'] ?? s['address'] ?? 'Pune, Maharashtra').toString();
       final gstin = (s['gstNumber'] ?? '').toString().trim().isNotEmpty
           ? s['gstNumber'].toString()
           : 'Not configured';
       final purchaseMode = (e['purchaseMode'] ?? 'Cash').toString();
-      final createdAt = DateTime.tryParse(q['createdAt']?.toString() ?? '') ??
-          DateTime.now();
+      final createdAt =
+          DateTime.tryParse(q['createdAt']?.toString() ?? '') ?? DateTime.now();
       final dateStr = DateFormat('dd MMM yyyy').format(createdAt);
 
       final bankName = (s['bankName'] ?? '-').toString();
@@ -306,8 +462,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
           ? 'upi://pay?pa=$upiId&pn=${Uri.encodeComponent(companyName)}&am=$grandTotalNum&cu=INR'
           : '';
 
-      final hasExchange =
-          (e['exchange'] != null &&
+      final hasExchange = (e['exchange'] != null &&
               e['exchange'].toString().toLowerCase() != 'no') ||
           (e['exchangeModel']?.toString().isNotEmpty ?? false) ||
           e['exchangeExpectedPrice'] != null ||
@@ -318,20 +473,21 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
         final p = num.tryParse(vVal?.toString() ?? '');
         return (p != null && p > 0) ? p : fallback;
       }
-      final dpVal = finVal(vehicle['financeDownpayment'], (grandTotalNum * 0.20).round());
-      final emi24Val = finVal(vehicle['financeEmi24'], ((grandTotalNum * 0.80 * 1.12) / 24).round());
-      final emi36Val = finVal(vehicle['financeEmi36'], ((grandTotalNum * 0.80 * 1.18) / 36).round());
-      final emi48Val = finVal(vehicle['financeEmi48'], ((grandTotalNum * 0.80 * 1.24) / 48).round());
 
-      const wingSvg = '''
-<svg viewBox="0 0 100 60" xmlns="http://www.w3.org/2000/svg">
-  <polygon points="6,55 96,55 78,47 14,47" fill="#CC0000"/>
-  <path d="M14,44 Q32,8 98,6 L93,13 Q36,16 24,44 Z" fill="#CC0000"/>
-  <path d="M18,44 Q36,18 92,16 L87,23 Q40,26 28,44 Z" fill="#CC0000"/>
-  <path d="M22,44 Q40,28 86,26 L81,33 Q44,36 32,44 Z" fill="#CC0000"/>
-  <path d="M26,44 Q44,38 80,36 L75,43 Q48,45 36,44 Z" fill="#CC0000"/>
-</svg>
-''';
+      final dpVal =
+          finVal(vehicle['financeDownpayment'], (grandTotalNum * 0.20).round());
+      final emi24Val = finVal(vehicle['financeEmi24'],
+          ((grandTotalNum * 0.80 * 1.12) / 24).round());
+      final emi36Val = finVal(vehicle['financeEmi36'],
+          ((grandTotalNum * 0.80 * 1.18) / 36).round());
+      final emi48Val = finVal(vehicle['financeEmi48'],
+          ((grandTotalNum * 0.80 * 1.24) / 48).round());
+
+      pw.MemoryImage? wingLogoImg;
+      try {
+        final byteData = await rootBundle.load('assets/honda_wing_logo.png');
+        wingLogoImg = pw.MemoryImage(byteData.buffer.asUint8List());
+      } catch (_) {}
 
       final items = (q['items'] as List? ?? []);
       final accs = (q['accessories'] as List? ?? []);
@@ -387,7 +543,13 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                       ],
                     ),
                   ),
-                  pw.SvgImage(svg: wingSvg, width: 50, height: 32),
+                  if (wingLogoImg != null)
+                    pw.Image(
+                      wingLogoImg,
+                      width: 64,
+                      height: 42,
+                      fit: pw.BoxFit.contain,
+                    ),
                 ],
               ),
               pw.Divider(height: 18, color: PdfColor.fromHex('#E2E8F0')),
@@ -404,7 +566,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                                 fontSize: 8.5,
                                 color: PdfColor.fromHex('#64748B'))),
                         pw.Text(quoteNo,
-                            style: pw.TextStyle(
+                            style: const pw.TextStyle(
                                 fontSize: 11, fontWeight: pw.FontWeight.bold)),
                       ],
                     ),
@@ -418,7 +580,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                                 fontSize: 8.5,
                                 color: PdfColor.fromHex('#64748B'))),
                         pw.Text(dateStr,
-                            style: pw.TextStyle(
+                            style: const pw.TextStyle(
                                 fontSize: 11, fontWeight: pw.FontWeight.bold)),
                       ],
                     ),
@@ -437,7 +599,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                                 fontSize: 8.5,
                                 color: PdfColor.fromHex('#64748B'))),
                         pw.Text((customer['name'] ?? '-').toString(),
-                            style: pw.TextStyle(
+                            style: const pw.TextStyle(
                                 fontSize: 11, fontWeight: pw.FontWeight.bold)),
                       ],
                     ),
@@ -451,7 +613,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                                 fontSize: 8.5,
                                 color: PdfColor.fromHex('#64748B'))),
                         pw.Text((customer['mobile'] ?? '-').toString(),
-                            style: pw.TextStyle(
+                            style: const pw.TextStyle(
                                 fontSize: 11, fontWeight: pw.FontWeight.bold)),
                       ],
                     ),
@@ -465,7 +627,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                 children: [
                   pw.Text(
                     vehicle['name']?.toString() ?? '-',
-                    style: pw.TextStyle(
+                    style: const pw.TextStyle(
                         fontSize: 12.5, fontWeight: pw.FontWeight.bold),
                   ),
                   pw.SizedBox(width: 8),
@@ -493,7 +655,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                           _pdfRs(
                               num.tryParse(it['amount']?.toString() ?? '0') ??
                                   0),
-                          style: pw.TextStyle(
+                          style: const pw.TextStyle(
                               fontSize: 10, fontWeight: pw.FontWeight.bold)),
                     ],
                   ),
@@ -509,10 +671,9 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                               fontSize: 10,
                               color: PdfColor.fromHex('#334155'))),
                       pw.Text(
-                          _pdfRs(
-                              num.tryParse(a['amount']?.toString() ?? '0') ??
-                                  0),
-                          style: pw.TextStyle(
+                          _pdfRs(num.tryParse(a['amount']?.toString() ?? '0') ??
+                              0),
+                          style: const pw.TextStyle(
                               fontSize: 10, fontWeight: pw.FontWeight.bold)),
                     ],
                   ),
@@ -541,7 +702,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
               if (isFinance) ...[
                 pw.Divider(height: 18, color: PdfColor.fromHex('#E2E8F0')),
                 pw.Text('Finance Option',
-                    style: pw.TextStyle(
+                    style: const pw.TextStyle(
                         fontSize: 10, fontWeight: pw.FontWeight.bold)),
                 pw.SizedBox(height: 6),
                 pw.Row(
@@ -555,7 +716,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                                   fontSize: 8.5,
                                   color: PdfColor.fromHex('#64748B'))),
                           pw.Text(_pdfRs(dpVal),
-                              style: pw.TextStyle(
+                              style: const pw.TextStyle(
                                   fontSize: 10,
                                   fontWeight: pw.FontWeight.bold)),
                         ],
@@ -570,7 +731,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                                   fontSize: 8.5,
                                   color: PdfColor.fromHex('#64748B'))),
                           pw.Text(_pdfRs(emi24Val),
-                              style: pw.TextStyle(
+                              style: const pw.TextStyle(
                                   fontSize: 10,
                                   fontWeight: pw.FontWeight.bold)),
                         ],
@@ -585,7 +746,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                                   fontSize: 8.5,
                                   color: PdfColor.fromHex('#64748B'))),
                           pw.Text(_pdfRs(emi36Val),
-                              style: pw.TextStyle(
+                              style: const pw.TextStyle(
                                   fontSize: 10,
                                   fontWeight: pw.FontWeight.bold)),
                         ],
@@ -600,7 +761,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                                   fontSize: 8.5,
                                   color: PdfColor.fromHex('#64748B'))),
                           pw.Text(_pdfRs(emi48Val),
-                              style: pw.TextStyle(
+                              style: const pw.TextStyle(
                                   fontSize: 10,
                                   fontWeight: pw.FontWeight.bold)),
                         ],
@@ -638,12 +799,12 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                               style: const pw.TextStyle(fontSize: 9.5)),
                           pw.Text(
                               'Expected: ${e['exchangeExpectedPrice'] != null ? _pdfRs(num.tryParse(e['exchangeExpectedPrice'].toString()) ?? 0) : '-'}',
-                              style: pw.TextStyle(
+                              style: const pw.TextStyle(
                                   fontSize: 9.5,
                                   fontWeight: pw.FontWeight.bold)),
                           pw.Text(
                               'Offered: ${e['exchangeOfferedPrice'] != null ? _pdfRs(num.tryParse(e['exchangeOfferedPrice'].toString()) ?? 0) : '-'}',
-                              style: pw.TextStyle(
+                              style: const pw.TextStyle(
                                   fontSize: 9.5,
                                   fontWeight: pw.FontWeight.bold)),
                         ],
@@ -657,7 +818,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
 
               // Payment & UPI QR
               pw.Text('Payment',
-                  style: pw.TextStyle(
+                  style: const pw.TextStyle(
                       fontSize: 10, fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 6),
               pw.Row(
@@ -902,9 +1063,10 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                     final s = _companySettings ?? {};
                     final compName =
                         (s['companyName'] ?? 'Yash Honda').toString();
-                    final branchAddr =
-                        (e['branch']?['address'] ?? s['address'] ?? 'Pune, Maharashtra')
-                            .toString();
+                    final branchAddr = (e['branch']?['address'] ??
+                            s['address'] ??
+                            'Pune, Maharashtra')
+                        .toString();
                     final gstinStr =
                         (s['gstNumber'] ?? '').toString().trim().isNotEmpty
                             ? s['gstNumber'].toString()
@@ -914,8 +1076,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                             DateTime.now();
                     final quoteDateStr =
                         DateFormat('dd MMM yyyy').format(createdAtDt);
-                    final hasExchange =
-                        (e['exchange'] != null &&
+                    final hasExchange = (e['exchange'] != null &&
                             e['exchange'].toString().toLowerCase() != 'no') ||
                         (e['exchangeModel']?.toString().isNotEmpty ?? false) ||
                         e['exchangeExpectedPrice'] != null ||
@@ -1152,49 +1313,83 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                             const SizedBox(height: 6),
                             Builder(builder: (context) {
                               double fin(dynamic raw, double fb) {
-                                final p = double.tryParse(raw?.toString() ?? '');
+                                final p =
+                                    double.tryParse(raw?.toString() ?? '');
                                 return (p != null && p > 0) ? p : fb;
                               }
+
                               final qVeh = (q['vehicle'] as Map?) ?? {};
-                              final dp = fin(qVeh['financeDownpayment'], grandTotalNum * 0.20);
-                              final e24 = fin(qVeh['financeEmi24'], (grandTotalNum * 0.80 * 1.12) / 24);
-                              final e36 = fin(qVeh['financeEmi36'], (grandTotalNum * 0.80 * 1.18) / 36);
-                              final e48 = fin(qVeh['financeEmi48'], (grandTotalNum * 0.80 * 1.24) / 48);
+                              final dp = fin(qVeh['financeDownpayment'],
+                                  grandTotalNum * 0.20);
+                              final e24 = fin(qVeh['financeEmi24'],
+                                  (grandTotalNum * 0.80 * 1.12) / 24);
+                              final e36 = fin(qVeh['financeEmi36'],
+                                  (grandTotalNum * 0.80 * 1.18) / 36);
+                              final e48 = fin(qVeh['financeEmi48'],
+                                  (grandTotalNum * 0.80 * 1.24) / 48);
                               return Row(
                                 children: [
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
-                                        const Text('Down Payment', style: TextStyle(fontSize: 9, color: Color(0xFF64748B))),
-                                        Text(CurrencyFormatter.format(dp), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                                        const Text('Down Payment',
+                                            style: TextStyle(
+                                                fontSize: 9,
+                                                color: Color(0xFF64748B))),
+                                        Text(CurrencyFormatter.format(dp),
+                                            style: const TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700)),
                                       ],
                                     ),
                                   ),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
-                                        const Text('EMI · 24m', style: TextStyle(fontSize: 9, color: Color(0xFF64748B))),
-                                        Text(CurrencyFormatter.format(e24), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                                        const Text('EMI · 24m',
+                                            style: TextStyle(
+                                                fontSize: 9,
+                                                color: Color(0xFF64748B))),
+                                        Text(CurrencyFormatter.format(e24),
+                                            style: const TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700)),
                                       ],
                                     ),
                                   ),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
-                                        const Text('EMI · 36m', style: TextStyle(fontSize: 9, color: Color(0xFF64748B))),
-                                        Text(CurrencyFormatter.format(e36), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                                        const Text('EMI · 36m',
+                                            style: TextStyle(
+                                                fontSize: 9,
+                                                color: Color(0xFF64748B))),
+                                        Text(CurrencyFormatter.format(e36),
+                                            style: const TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700)),
                                       ],
                                     ),
                                   ),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
-                                        const Text('EMI · 48m', style: TextStyle(fontSize: 9, color: Color(0xFF64748B))),
-                                        Text(CurrencyFormatter.format(e48), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                                        const Text('EMI · 48m',
+                                            style: TextStyle(
+                                                fontSize: 9,
+                                                color: Color(0xFF64748B))),
+                                        Text(CurrencyFormatter.format(e48),
+                                            style: const TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700)),
                                       ],
                                     ),
                                   ),
@@ -1203,7 +1398,7 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                             }),
                           ],
 
-              if (hasExchange) ...[
+                          if (hasExchange) ...[
                             const Divider(height: 20, color: Color(0xFFE2E8F0)),
                             Container(
                               padding: const EdgeInsets.all(10),
@@ -1305,14 +1500,16 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                                           base64Decode(qrSrc.split(',').last),
                                           fit: BoxFit.contain,
                                           errorBuilder: (_, __, ___) =>
-                                              const Icon(Icons.qr_code_2_rounded,
+                                              const Icon(
+                                                  Icons.qr_code_2_rounded,
                                                   size: 32),
                                         )
                                       : Image.network(
                                           qrSrc,
                                           fit: BoxFit.contain,
                                           errorBuilder: (_, __, ___) =>
-                                              const Icon(Icons.qr_code_2_rounded,
+                                              const Icon(
+                                                  Icons.qr_code_2_rounded,
                                                   size: 32),
                                         ),
                                 ),

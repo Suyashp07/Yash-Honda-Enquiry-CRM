@@ -69,8 +69,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             Future<void> sendOtp() async {
               final mobile = forgotMobileController.text.trim();
               if (mobile.isEmpty || mobile.length < 10) {
-                setDialogState(
-                    () => errorMessage = 'Please enter a valid 10-digit mobile number');
+                setDialogState(() => errorMessage =
+                    'Please enter a valid 10-digit mobile number');
                 return;
               }
 
@@ -106,11 +106,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               final confirmPass = confirmPasswordController.text.trim();
 
               if (otp.isEmpty || otp.length < 4) {
-                setDialogState(() => errorMessage = 'Please enter the 6-digit verification OTP');
+                setDialogState(() =>
+                    errorMessage = 'Please enter the 6-digit verification OTP');
                 return;
               }
               if (newPass.isEmpty || newPass.length < 6) {
-                setDialogState(() => errorMessage = 'New password must be at least 6 characters');
+                setDialogState(() => errorMessage =
+                    'New password must be at least 6 characters');
                 return;
               }
               if (newPass != confirmPass) {
@@ -140,7 +142,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Password reset successfully! Logging you in...'),
+                      content: Text(
+                          'Password reset successfully! Logging you in...'),
                       backgroundColor: Color(0xFF16A34A),
                     ),
                   );
@@ -150,14 +153,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 setDialogState(() {
                   isSubmitting = false;
                   errorMessage = e is DioException
-                      ? (e.response?.data?['message']?.toString() ?? 'Failed to reset password')
+                      ? (e.response?.data?['message']?.toString() ??
+                          'Failed to reset password')
                       : 'Reset failed. Please try again.';
                 });
               }
             }
 
             return Dialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
               backgroundColor: Colors.white,
               child: Container(
                 width: 440,
@@ -176,7 +181,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             color: const Color(0xFFFEE2E2),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.lock_reset_rounded, color: Color(0xFFDC2626), size: 22),
+                          child: const Icon(Icons.lock_reset_rounded,
+                              color: Color(0xFFDC2626), size: 22),
                         ),
                         const SizedBox(width: 14),
                         const Expanded(
@@ -194,14 +200,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               SizedBox(height: 2),
                               Text(
                                 'Self-serve OTP reset for registered staff',
-                                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                style: TextStyle(
+                                    fontSize: 12, color: Color(0xFF64748B)),
                               ),
                             ],
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close, size: 20, color: Color(0xFF94A3B8)),
-                          onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+                          icon: const Icon(Icons.close,
+                              size: 20, color: Color(0xFF94A3B8)),
+                          onPressed:
+                              isSubmitting ? null : () => Navigator.pop(ctx),
                         ),
                       ],
                     ),
@@ -209,7 +218,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                     if (errorMessage != null) ...[
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
                           color: const Color(0xFFFEF2F2),
                           borderRadius: BorderRadius.circular(8),
@@ -217,12 +227,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.error_outline, size: 16, color: Color(0xFFDC2626)),
+                            const Icon(Icons.error_outline,
+                                size: 16, color: Color(0xFFDC2626)),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 errorMessage!,
-                                style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626)),
+                                style: const TextStyle(
+                                    fontSize: 12, color: Color(0xFFDC2626)),
                               ),
                             ),
                           ],
@@ -234,7 +246,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     if (!isOtpSent) ...[
                       const Text(
                         'Registered Mobile Number',
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                        style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0F172A)),
                       ),
                       const SizedBox(height: 6),
                       Container(
@@ -247,25 +262,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: Row(
                           children: [
-                            const Icon(Icons.phone_outlined, size: 16, color: Color(0xFF94A3B8)),
+                            const Icon(Icons.phone_outlined,
+                                size: 16, color: Color(0xFF94A3B8)),
                             const SizedBox(width: 8),
                             const Text(
                               '+91',
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                              style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF64748B)),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: TextField(
                                 controller: forgotMobileController,
                                 keyboardType: TextInputType.phone,
-                                style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                                style: const TextStyle(
+                                    fontSize: 13, color: Color(0xFF0F172A)),
                                 decoration: const InputDecoration(
                                   filled: false,
                                   border: InputBorder.none,
                                   enabledBorder: InputBorder.none,
                                   focusedBorder: InputBorder.none,
                                   hintText: '10-digit mobile number',
-                                  hintStyle: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                                  hintStyle: TextStyle(
+                                      fontSize: 13, color: Color(0xFF94A3B8)),
                                   isDense: true,
                                   contentPadding: EdgeInsets.zero,
                                 ),
@@ -283,21 +304,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             backgroundColor: const Color(0xFFDC2626),
                             foregroundColor: Colors.white,
                             elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8)),
                           ),
                           onPressed: isSubmitting ? null : sendOtp,
                           child: isSubmitting
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2, color: Colors.white),
                                 )
-                              : const Text('Send Reset OTP', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                              : const Text('Send Reset OTP',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13.5)),
                         ),
                       ),
                     ] else ...[
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF0FDF4),
                           borderRadius: BorderRadius.circular(8),
@@ -305,20 +332,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.check_circle_outline, size: 16, color: Color(0xFF16A34A)),
+                            const Icon(Icons.check_circle_outline,
+                                size: 16, color: Color(0xFF16A34A)),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'OTP sent to +91 ${forgotMobileController.text.trim()} (Demo OTP: $generatedOtp)',
-                                style: const TextStyle(fontSize: 11.5, color: Color(0xFF166534), fontWeight: FontWeight.w500),
+                                style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: Color(0xFF166534),
+                                    fontWeight: FontWeight.w500),
                               ),
                             ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 14),
-
-                      const Text('6-Digit Verification OTP', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+                      const Text('6-Digit Verification OTP',
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF0F172A))),
                       const SizedBox(height: 6),
                       Container(
                         height: 42,
@@ -331,7 +365,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         child: TextField(
                           controller: otpController,
                           keyboardType: TextInputType.number,
-                          style: const TextStyle(fontSize: 13, letterSpacing: 2, fontWeight: FontWeight.w700),
+                          style: const TextStyle(
+                              fontSize: 13,
+                              letterSpacing: 2,
+                              fontWeight: FontWeight.w700),
                           decoration: const InputDecoration(
                             filled: false,
                             border: InputBorder.none,
@@ -344,8 +381,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-
-                      const Text('New Password', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+                      const Text('New Password',
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF0F172A))),
                       const SizedBox(height: 6),
                       Container(
                         height: 42,
@@ -366,18 +406,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             focusedBorder: InputBorder.none,
                             hintText: 'At least 6 characters',
                             isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                            contentPadding:
+                                const EdgeInsets.symmetric(vertical: 12),
                             suffixIcon: IconButton(
-                              icon: Icon(obscureNew ? Icons.visibility_off : Icons.visibility, size: 16, color: const Color(0xFF94A3B8)),
+                              icon: Icon(
+                                  obscureNew
+                                      ? Icons.visibility_off
+                                      : Icons.visibility,
+                                  size: 16,
+                                  color: const Color(0xFF94A3B8)),
                               padding: EdgeInsets.zero,
-                              onPressed: () => setDialogState(() => obscureNew = !obscureNew),
+                              onPressed: () => setDialogState(
+                                  () => obscureNew = !obscureNew),
                             ),
                           ),
                         ),
                       ),
                       const SizedBox(height: 12),
-
-                      const Text('Confirm New Password', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+                      const Text('Confirm New Password',
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF0F172A))),
                       const SizedBox(height: 6),
                       Container(
                         height: 42,
@@ -403,7 +453,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
-
                       SizedBox(
                         width: double.infinity,
                         height: 44,
@@ -412,16 +461,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             backgroundColor: const Color(0xFFDC2626),
                             foregroundColor: Colors.white,
                             elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8)),
                           ),
                           onPressed: isSubmitting ? null : handleResetPassword,
                           child: isSubmitting
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2, color: Colors.white),
                                 )
-                              : const Text('Reset Password & Sign In', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                              : const Text('Reset Password & Sign In',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13.5)),
                         ),
                       ),
                     ],
@@ -432,12 +486,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.info_outline, size: 14, color: Color(0xFF94A3B8)),
+                        const Icon(Icons.info_outline,
+                            size: 14, color: Color(0xFF94A3B8)),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             'Branch Managers and Super Admins can also reset passwords directly from Admin Panel > Users.',
-                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600, height: 1.4),
+                            style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.grey.shade600,
+                                height: 1.4),
                           ),
                         ),
                       ],
@@ -515,7 +573,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               children: [
                 if (authState.error != null) ...[
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFEF2F2),
                       borderRadius: BorderRadius.circular(8),
@@ -523,12 +582,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.error_outline, size: 18, color: Color(0xFFDC2626)),
+                        const Icon(Icons.error_outline,
+                            size: 18, color: Color(0xFFDC2626)),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             authState.error!,
-                            style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626)),
+                            style: const TextStyle(
+                                fontSize: 12, color: Color(0xFFDC2626)),
                           ),
                         ),
                       ],
@@ -667,7 +728,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       prefixIconConstraints:
                           const BoxConstraints(minWidth: 0, minHeight: 0),
                       suffixIcon: IconButton(
-                        tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                        tooltip: _obscurePassword
+                            ? 'Show password'
+                            : 'Hide password',
                         icon: Icon(
                           _obscurePassword
                               ? Icons.visibility_outlined
@@ -675,8 +738,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           size: 20,
                           color: AppColors.secondary,
                         ),
-                        onPressed: () =>
-                            setState(() => _obscurePassword = !_obscurePassword),
+                        onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword),
                       ),
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 15),
@@ -704,14 +767,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       backgroundColor: const Color(0xFFDC2626),
                       foregroundColor: Colors.white,
                       elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
                     onPressed: authState.isLoading ? null : _submit,
                     child: authState.isLoading
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white),
                           )
                         : const Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -768,7 +833,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: _buildDemoCard(
                   title: 'Sales Executive',
                   icon: Icons.verified_user_outlined,
-                  onTap: () => _fillCredentials('9777777777', 'Sales Executive'),
+                  onTap: () =>
+                      _fillCredentials('9777777777', 'Sales Executive'),
                 ),
               ),
             ],
@@ -783,7 +849,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.star_border_rounded, size: 14, color: Color(0xFFDC2626)),
+                    const Icon(Icons.star_border_rounded,
+                        size: 14, color: Color(0xFFDC2626)),
                     const SizedBox(width: 4),
                     Text(
                       'Or sign in as Dealership Owner (8888888888)',
@@ -879,13 +946,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             color: const Color(0xFF080C14),
             child: Stack(
               children: [
-                Positioned.fill(
+                const Positioned.fill(
                   child: CustomPaint(
-                    painter: const GridLinesPainter(),
+                    painter: GridLinesPainter(),
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 72, vertical: 56),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 72, vertical: 56),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -982,9 +1050,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           // 6 Pune Branches Table Box
                           Container(
                             decoration: BoxDecoration(
-                              color: const Color(0xFF0F172A).withValues(alpha: 0.8),
+                              color: const Color(0xFF0F172A)
+                                  .withValues(alpha: 0.8),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0xFF1E293B)),
+                              border:
+                                  Border.all(color: const Color(0xFF1E293B)),
                             ),
                             child: Column(
                               children: [
@@ -994,14 +1064,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   col2Name: 'Wadki',
                                   col2Badge: 'RedWing',
                                 ),
-                                Container(height: 1, color: const Color(0xFF1E293B)),
+                                Container(
+                                    height: 1, color: const Color(0xFF1E293B)),
                                 _buildBranchRow(
                                   col1Name: 'Saswad',
                                   col1Badge: 'RedWing',
                                   col2Name: 'Uruli Kanchan',
                                   col2Badge: 'RedWing',
                                 ),
-                                Container(height: 1, color: const Color(0xFF1E293B)),
+                                Container(
+                                    height: 1, color: const Color(0xFF1E293B)),
                                 _buildBranchRow(
                                   col1Name: 'BT Kawade',
                                   col1Badge: 'RedWing',
@@ -1038,7 +1110,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             color: const Color(0xFFFAF9F6),
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 40),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 48, vertical: 40),
                 child: _buildLoginForm(authState),
               ),
             ),
@@ -1061,7 +1134,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           Expanded(
             child: Row(
               children: [
-                const Icon(Icons.location_on_outlined, size: 15, color: Color(0xFFDC2626)),
+                const Icon(Icons.location_on_outlined,
+                    size: 15, color: Color(0xFFDC2626)),
                 const SizedBox(width: 8),
                 Text(
                   col1Name,
@@ -1092,7 +1166,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           Expanded(
             child: Row(
               children: [
-                const Icon(Icons.location_on_outlined, size: 15, color: Color(0xFFDC2626)),
+                const Icon(Icons.location_on_outlined,
+                    size: 15, color: Color(0xFFDC2626)),
                 const SizedBox(width: 8),
                 Text(
                   col2Name,

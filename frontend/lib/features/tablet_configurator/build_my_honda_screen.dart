@@ -4993,7 +4993,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                         pw.SizedBox(height: 4),
                         pw.Text(
                             custName.isNotEmpty ? custName : 'Valued Customer',
-                            style: pw.TextStyle(
+                            style: const pw.TextStyle(
                                 fontSize: 13, fontWeight: pw.FontWeight.bold)),
                         if (custMobile.isNotEmpty)
                           pw.Text('Mobile: +91 $custMobile',
@@ -5016,7 +5016,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                           _paymentMode == 'Finance'
                               ? 'Finance (${_selectedFinancierName ?? _selectedFinanceType})'
                               : 'Pay in Cash',
-                          style: pw.TextStyle(
+                          style: const pw.TextStyle(
                               fontSize: 11, fontWeight: pw.FontWeight.bold),
                         ),
                         pw.Text(
@@ -5057,20 +5057,20 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                       pw.Padding(
                         padding: const pw.EdgeInsets.all(8),
                         child: pw.Text('Item / Description',
-                            style: pw.TextStyle(
+                            style: const pw.TextStyle(
                                 fontSize: 10, fontWeight: pw.FontWeight.bold)),
                       ),
                       pw.Padding(
                         padding: const pw.EdgeInsets.all(8),
                         child: pw.Text('Type',
-                            style: pw.TextStyle(
+                            style: const pw.TextStyle(
                                 fontSize: 10, fontWeight: pw.FontWeight.bold)),
                       ),
                       pw.Padding(
                         padding: const pw.EdgeInsets.all(8),
                         child: pw.Text('Amount',
                             textAlign: pw.TextAlign.right,
-                            style: pw.TextStyle(
+                            style: const pw.TextStyle(
                                 fontSize: 10, fontWeight: pw.FontWeight.bold)),
                       ),
                     ],
@@ -5092,7 +5092,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                         padding: const pw.EdgeInsets.all(8),
                         child: pw.Text(_pdfRs(_vehicleBasePrice),
                             textAlign: pw.TextAlign.right,
-                            style: pw.TextStyle(
+                            style: const pw.TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: pw.FontWeight.bold)),
                       ),
@@ -5162,7 +5162,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                   children: [
                     pw.Text(
                       'Estimated Total (${_showOnRoadPrice ? 'On-Road' : 'Ex-Showroom'} + Add-ons)',
-                      style: pw.TextStyle(
+                      style: const pw.TextStyle(
                           fontSize: 11.5, fontWeight: pw.FontWeight.bold),
                     ),
                     pw.Text(

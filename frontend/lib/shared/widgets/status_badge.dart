@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/constants/app_colors.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_status.dart';
@@ -47,7 +46,8 @@ class StatusBadge extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (showIcon) ...[
-              Icon(style.icon, size: AppIcons.sizeInline - 2, color: style.foreground),
+              Icon(style.icon,
+                  size: AppIcons.sizeInline - 2, color: style.foreground),
               const SizedBox(width: AppSpacing.s4),
             ],
             Text(

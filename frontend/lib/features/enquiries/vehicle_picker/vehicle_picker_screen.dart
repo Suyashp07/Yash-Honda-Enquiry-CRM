@@ -8,7 +8,6 @@ import '../../../core/networking/api_client.dart';
 import '../../../core/providers/branch_provider.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_status.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../shared/widgets/app_components.dart';
@@ -17,7 +16,8 @@ class VehiclePickerScreen extends ConsumerStatefulWidget {
   const VehiclePickerScreen({super.key});
 
   @override
-  ConsumerState<VehiclePickerScreen> createState() => _VehiclePickerScreenState();
+  ConsumerState<VehiclePickerScreen> createState() =>
+      _VehiclePickerScreenState();
 }
 
 class _VehiclePickerScreenState extends ConsumerState<VehiclePickerScreen> {
@@ -42,7 +42,8 @@ class _VehiclePickerScreenState extends ConsumerState<VehiclePickerScreen> {
     });
     try {
       final dio = ref.read(dioProvider);
-      final query = _selectedCategory == 'All' ? null : {'category': _selectedCategory};
+      final query =
+          _selectedCategory == 'All' ? null : {'category': _selectedCategory};
       final res = await dio.get('/vehicles', queryParameters: query);
 
       if (!mounted || reqId != _requestId) return;
@@ -57,7 +58,8 @@ class _VehiclePickerScreenState extends ConsumerState<VehiclePickerScreen> {
       ref.read(dataFreshnessErrorProvider.notifier).state = true;
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Could not load vehicles. Check your connection and try again.';
+        _errorMessage =
+            'Could not load vehicles. Check your connection and try again.';
       });
     }
   }
@@ -74,7 +76,8 @@ class _VehiclePickerScreenState extends ConsumerState<VehiclePickerScreen> {
   }
 
   String? _resolveImageUrl(Map<String, dynamic> v) {
-    final raw = v['listingImageUrl']?.toString() ?? v['detailImageUrl']?.toString();
+    final raw =
+        v['listingImageUrl']?.toString() ?? v['detailImageUrl']?.toString();
     if (raw == null || raw.isEmpty) return null;
     if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
     return '${ApiConstants.baseUrl.replaceFirst('/api', '')}$raw';
@@ -108,7 +111,8 @@ class _VehiclePickerScreenState extends ConsumerState<VehiclePickerScreen> {
             FilterBar(
               resultCount: _isLoading ? null : filtered.length,
               resultLabel: 'models',
-              hasActiveFilters: _selectedCategory != 'All' || _searchQuery.isNotEmpty,
+              hasActiveFilters:
+                  _selectedCategory != 'All' || _searchQuery.isNotEmpty,
               onClearAll: () {
                 setState(() {
                   _selectedCategory = 'All';
@@ -147,12 +151,14 @@ class _VehiclePickerScreenState extends ConsumerState<VehiclePickerScreen> {
               child: _isLoading
                   ? const LoadingState(rows: 4)
                   : _errorMessage != null
-                      ? ErrorState(message: _errorMessage!, onRetry: _loadVehicles)
+                      ? ErrorState(
+                          message: _errorMessage!, onRetry: _loadVehicles)
                       : filtered.isEmpty
                           ? EmptyState(
                               icon: AppIcons.vehicle,
                               title: 'No vehicles match',
-                              message: 'Try clearing your search or selecting another category.',
+                              message:
+                                  'Try clearing your search or selecting another category.',
                               actionLabel: 'Show all vehicles',
                               onAction: () {
                                 setState(() {
@@ -163,7 +169,8 @@ class _VehiclePickerScreenState extends ConsumerState<VehiclePickerScreen> {
                               },
                             )
                           : GridView.builder(
-                              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                              gridDelegate:
+                                  const SliverGridDelegateWithMaxCrossAxisExtent(
                                 maxCrossAxisExtent: 340,
                                 crossAxisSpacing: AppSpacing.s16,
                                 mainAxisSpacing: AppSpacing.s16,
@@ -171,9 +178,11 @@ class _VehiclePickerScreenState extends ConsumerState<VehiclePickerScreen> {
                               ),
                               itemCount: filtered.length,
                               itemBuilder: (context, index) {
-                                final v = Map<String, dynamic>.from(filtered[index]);
+                                final v =
+                                    Map<String, dynamic>.from(filtered[index]);
                                 final colours = (v['colours'] as List?) ?? [];
-                                final modelGroup = v['modelGroup']?['name']?.toString() ?? '';
+                                final modelGroup =
+                                    v['modelGroup']?['name']?.toString() ?? '';
                                 final imgUrl = _resolveImageUrl(v);
 
                                 return AppCard(
@@ -182,10 +191,12 @@ class _VehiclePickerScreenState extends ConsumerState<VehiclePickerScreen> {
                                     extra: {'vehicle': v},
                                   ),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
                                         children: [
                                           if (modelGroup.isNotEmpty)
                                             StatusBadge(
@@ -212,7 +223,8 @@ class _VehiclePickerScreenState extends ConsumerState<VehiclePickerScreen> {
                                               ? Image.network(
                                                   imgUrl,
                                                   fit: BoxFit.contain,
-                                                  errorBuilder: (_, __, ___) => const Icon(
+                                                  errorBuilder: (_, __, ___) =>
+                                                      const Icon(
                                                     AppIcons.vehicle,
                                                     size: 48,
                                                     color: AppColors.secondary,
@@ -227,7 +239,8 @@ class _VehiclePickerScreenState extends ConsumerState<VehiclePickerScreen> {
                                       ),
                                       const SizedBox(height: AppSpacing.s8),
                                       Text(
-                                        v['name']?.toString() ?? 'Honda Vehicle',
+                                        v['name']?.toString() ??
+                                            'Honda Vehicle',
                                         style: AppTypography.section,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -239,7 +252,8 @@ class _VehiclePickerScreenState extends ConsumerState<VehiclePickerScreen> {
                                       ),
                                       Text(
                                         'On-road: ${CurrencyFormatter.format(v['onRoadPrice'])}',
-                                        style: AppTypography.bodyStrong.copyWith(
+                                        style:
+                                            AppTypography.bodyStrong.copyWith(
                                           color: AppColors.brand,
                                         ),
                                       ),

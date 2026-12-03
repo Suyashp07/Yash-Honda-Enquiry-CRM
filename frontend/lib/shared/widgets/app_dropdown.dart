@@ -43,7 +43,8 @@ class AppDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDisabled = onChanged == null;
     final selected = items.where((i) => i.value == value).firstOrNull;
-    final useSheet = Breakpoints.isPhone(context) || (searchable && items.length > 6);
+    final useSheet =
+        Breakpoints.isPhone(context) || (searchable && items.length > 6);
 
     Widget field;
     if (useSheet) {
@@ -69,7 +70,7 @@ class AppDropdown<T> extends StatelessWidget {
       );
     } else {
       field = DropdownButtonFormField<T>(
-        value: selected?.value,
+        initialValue: selected?.value,
         isExpanded: true,
         decoration: InputDecoration(
           hintText: hint ?? 'Select $label',
@@ -114,7 +115,8 @@ class AppDropdown<T> extends StatelessWidget {
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.radiusSheet)),
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(AppSpacing.radiusSheet)),
       ),
       builder: (ctx) => _SearchableSelectionSheet<T>(
         title: label,
@@ -140,10 +142,12 @@ class _SearchableSelectionSheet<T> extends StatefulWidget {
   });
 
   @override
-  State<_SearchableSelectionSheet<T>> createState() => _SearchableSelectionSheetState<T>();
+  State<_SearchableSelectionSheet<T>> createState() =>
+      _SearchableSelectionSheetState<T>();
 }
 
-class _SearchableSelectionSheetState<T> extends State<_SearchableSelectionSheet<T>> {
+class _SearchableSelectionSheetState<T>
+    extends State<_SearchableSelectionSheet<T>> {
   String _query = '';
 
   @override
@@ -151,7 +155,8 @@ class _SearchableSelectionSheetState<T> extends State<_SearchableSelectionSheet<
     final filtered = widget.items
         .where((it) =>
             it.label.toLowerCase().contains(_query.toLowerCase()) ||
-            (it.subtitle?.toLowerCase().contains(_query.toLowerCase()) ?? false))
+            (it.subtitle?.toLowerCase().contains(_query.toLowerCase()) ??
+                false))
         .toList();
 
     return SafeArea(
@@ -169,7 +174,8 @@ class _SearchableSelectionSheetState<T> extends State<_SearchableSelectionSheet<
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(widget.title, style: AppTypography.title)),
+                  Expanded(
+                      child: Text(widget.title, style: AppTypography.title)),
                   IconButton(
                     icon: const Icon(AppIcons.close),
                     tooltip: 'Close',
@@ -192,7 +198,8 @@ class _SearchableSelectionSheetState<T> extends State<_SearchableSelectionSheet<
                     ? Center(
                         child: Text(
                           'No matching options',
-                          style: AppTypography.body.copyWith(color: AppColors.secondary),
+                          style: AppTypography.body
+                              .copyWith(color: AppColors.secondary),
                         ),
                       )
                     : ListView.separated(
@@ -205,13 +212,17 @@ class _SearchableSelectionSheetState<T> extends State<_SearchableSelectionSheet<
                             minVerticalPadding: 12,
                             title: Text(
                               item.label,
-                              style: isSelected ? AppTypography.bodyStrong : AppTypography.body,
+                              style: isSelected
+                                  ? AppTypography.bodyStrong
+                                  : AppTypography.body,
                             ),
                             subtitle: item.subtitle != null
-                                ? Text(item.subtitle!, style: AppTypography.caption)
+                                ? Text(item.subtitle!,
+                                    style: AppTypography.caption)
                                 : null,
                             trailing: isSelected
-                                ? const Icon(AppIcons.success, color: AppColors.brand)
+                                ? const Icon(AppIcons.success,
+                                    color: AppColors.brand)
                                 : null,
                             onTap: () => Navigator.of(context).pop(item.value),
                           );

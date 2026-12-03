@@ -187,7 +187,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
     try {
       final storage = ref.read(secureStorageProvider);
       await storage.write(
-        key: 'yash_live_session_${_selectedRepId}',
+        key: 'yash_live_session_$_selectedRepId',
         value: jsonEncode(payload),
       );
     } catch (_) {}
@@ -203,7 +203,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
     if (_selectedRepId == null) return;
     try {
       final storage = ref.read(secureStorageProvider);
-      await storage.delete(key: 'yash_live_session_${_selectedRepId}');
+      await storage.delete(key: 'yash_live_session_$_selectedRepId');
     } catch (_) {}
     try {
       final dio = ref.read(dioProvider);
@@ -442,7 +442,8 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
               ? fId
               : null;
 
-          final rawExch = (editEnq['exchange'] ?? 'No').toString().toLowerCase();
+          final rawExch =
+              (editEnq['exchange'] ?? 'No').toString().toLowerCase();
           _exchange = rawExch.contains('print')
               ? 'yes_print'
               : (rawExch == 'yes' ? 'yes' : 'no');
@@ -939,10 +940,10 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
           // Left: New / Edit Enquiry Title
           Text(
             _isEditMode ? 'Edit Enquiry' : 'New Enquiry',
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF0F172A),
+              color: const Color(0xFF0F172A),
             ),
           ),
 
@@ -1817,8 +1818,8 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                 : (double.tryParse(rawTax?.toString() ?? '') ?? vDefaultTax)))
         : 0.0;
 
-    final insurance = 0.0;
-    final stdAccessories = 0.0;
+    const insurance = 0.0;
+    const stdAccessories = 0.0;
 
     final serverAccs = (_liveCalculation?['accessories'] as List?) ?? [];
     final List<Map<String, dynamic>> calcAccessories = serverAccs.isNotEmpty
@@ -2363,7 +2364,9 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
     if (path == null || path.isEmpty) return '';
     if (path.startsWith('data:') ||
         path.startsWith('http://') ||
-        path.startsWith('https://')) return path;
+        path.startsWith('https://')) {
+      return path;
+    }
     final base = ApiConstants.baseUrl.endsWith('/api')
         ? ApiConstants.baseUrl.substring(0, ApiConstants.baseUrl.length - 4)
         : ApiConstants.baseUrl;

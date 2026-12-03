@@ -1011,10 +1011,10 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                           const SizedBox(height: 6),
                           Builder(builder: (context) {
                             double fin(dynamic raw, double fb) {
-                              final p =
-                                  double.tryParse(raw?.toString() ?? '');
+                              final p = double.tryParse(raw?.toString() ?? '');
                               return (p != null && p > 0) ? p : fb;
                             }
+
                             final dp = fin(vehicle['financeDownpayment'],
                                 grandTotalNum * 0.20);
                             final e24 = fin(vehicle['financeEmi24'],
@@ -1916,17 +1916,21 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                       final isSelected =
                           _activeTab == tab && !_filterFollowUpsDue;
                       String tabTooltip = 'View all enquiries';
-                      if (tab == 'Open')
+                      if (tab == 'Open') {
                         tabTooltip =
                             'Active leads currently in progress or quotation stage';
-                      if (tab == 'Booked')
+                      }
+                      if (tab == 'Booked') {
                         tabTooltip =
                             'Confirmed bookings with vehicle token advances';
-                      if (tab == 'Closed')
+                      }
+                      if (tab == 'Closed') {
                         tabTooltip = 'Discontinued or lost enquiry leads';
-                      if (tab == 'Other Dealer')
+                      }
+                      if (tab == 'Other Dealer') {
                         tabTooltip =
                             'Leads who purchased from rival dealerships';
+                      }
 
                       return Tooltip(
                         message: tabTooltip,
@@ -2814,12 +2818,12 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                             DataCell(Text(
                                                 isExchange
                                                     ? ((e['exchangeOwners']
-                                                                    ?.toString()
-                                                                    .isNotEmpty ==
-                                                                true)
-                                                            ? e['exchangeOwners']
-                                                                .toString()
-                                                            : '1st Owner')
+                                                                ?.toString()
+                                                                .isNotEmpty ==
+                                                            true)
+                                                        ? e['exchangeOwners']
+                                                            .toString()
+                                                        : '1st Owner')
                                                     : '-',
                                                 style: const TextStyle(
                                                     fontSize: 14,
@@ -3261,7 +3265,7 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                 SizedBox(
                                   height: 40,
                                   child: DropdownButtonFormField<String>(
-                                    value: enquiryType,
+                                    initialValue: enquiryType,
                                     items: const [
                                       DropdownMenuItem(
                                           value: 'Walk-in',
@@ -3298,7 +3302,7 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                 SizedBox(
                                   height: 40,
                                   child: DropdownButtonFormField<String>(
-                                    value: buyingWhen,
+                                    initialValue: buyingWhen,
                                     items: buyingOptions
                                         .map((b) => DropdownMenuItem(
                                             value: b,
@@ -3328,7 +3332,7 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                 SizedBox(
                                   height: 40,
                                   child: DropdownButtonFormField<String>(
-                                    value: [
+                                    initialValue: [
                                       'ACTIVE',
                                       'CUSTOMER_BOUGHT',
                                       'INVOICED',
@@ -3387,7 +3391,7 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                 SizedBox(
                                   height: 40,
                                   child: DropdownButtonFormField<String>(
-                                    value: leadSources.any((s) =>
+                                    initialValue: leadSources.any((s) =>
                                             s['id']?.toString() ==
                                             selectedSourceId)
                                         ? selectedSourceId
@@ -3424,7 +3428,7 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                 SizedBox(
                                   height: 40,
                                   child: DropdownButtonFormField<String>(
-                                    value: salesReps.any((r) =>
+                                    initialValue: salesReps.any((r) =>
                                             r['id']?.toString() ==
                                             selectedRepId)
                                         ? selectedRepId
@@ -3461,7 +3465,7 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                 SizedBox(
                                   height: 40,
                                   child: DropdownButtonFormField<String>(
-                                    value: purchaseMode,
+                                    initialValue: purchaseMode,
                                     items: const [
                                       DropdownMenuItem(
                                           value: 'Cash',
@@ -3498,7 +3502,7 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                 SizedBox(
                                   height: 40,
                                   child: DropdownButtonFormField<String>(
-                                    value: purchaseMode == 'Finance' &&
+                                    initialValue: purchaseMode == 'Finance' &&
                                             financiers.any((f) =>
                                                 f['id']?.toString() ==
                                                 selectedFinancierId)
@@ -3584,7 +3588,7 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                   SizedBox(
                                     height: 40,
                                     child: DropdownButtonFormField<String>(
-                                      value: exchOwners,
+                                      initialValue: exchOwners,
                                       items: const [
                                         '1st Owner',
                                         '2nd Owner',

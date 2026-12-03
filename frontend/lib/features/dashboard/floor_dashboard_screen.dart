@@ -40,7 +40,8 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
   final _verticalScrollController = ScrollController();
   String _searchQuery = '';
   String _repStatusFilter = 'all'; // 'all' | 'active' | 'available'
-  String _repSortMode = 'default'; // 'default' | 'active_first' | 'available_first' | 'name_asc'
+  String _repSortMode =
+      'default'; // 'default' | 'active_first' | 'available_first' | 'name_asc'
   String _viewMode = 'rows'; // 'rows' or 'columns'
   int _zoomLevel = 100;
 
@@ -518,9 +519,8 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
             .compareTo((b['name'] ?? '').toString());
       });
     } else if (_repSortMode == 'name_asc') {
-      filteredReps.sort((a, b) => (a['name'] ?? '')
-          .toString()
-          .compareTo((b['name'] ?? '').toString()));
+      filteredReps.sort((a, b) =>
+          (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString()));
     }
 
     // NOTE: the page title ("Live floor" / "Updated just now") is intentionally
@@ -536,60 +536,60 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
         child: SingleChildScrollView(
           controller: _verticalScrollController,
           padding: const EdgeInsets.fromLTRB(24, 6, 24, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 8),
 
-            // 1. Top 4-KPI Row (CURRENT DEALERSHIP, ALL DEALERSHIPS, SALES REPS · LIVE, SESSION OUTCOMES)
-            _buildKpiCards(_dashboardData),
-            const SizedBox(height: 16),
+              // 1. Top 4-KPI Row (CURRENT DEALERSHIP, ALL DEALERSHIPS, SALES REPS · LIVE, SESSION OUTCOMES)
+              _buildKpiCards(_dashboardData),
+              const SizedBox(height: 16),
 
-            // 2. Single Unified White Card Container (wrapping Search, Filters, and Timeline Grid)
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x04000000),
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
-                  ),
-                ],
+              // 2. Single Unified White Card Container (wrapping Search, Filters, and Timeline Grid)
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x04000000),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Row 1: Search Box + Date Selector + [Rows]/Columns + Zoom Bar
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                      child: _buildSearchAndControlsBar(),
+                    ),
+
+                    // Row 2: Filter Chips Row (All reps · 20 + colored status dots)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: _buildFilterChipsRow(reps),
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Row 3: Mobile Rep Agenda OR Desktop Timeline Grid
+                    if (Breakpoints.isPhone(context))
+                      _buildMobileRepAgenda(filteredReps, sessions)
+                    else
+                      _buildTimelineGrid(filteredReps, sessions),
+                  ],
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Row 1: Search Box + Date Selector + [Rows]/Columns + Zoom Bar
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                    child: _buildSearchAndControlsBar(),
-                  ),
+              const SizedBox(height: 16),
 
-                  // Row 2: Filter Chips Row (All reps · 20 + colored status dots)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: _buildFilterChipsRow(reps),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Row 3: Mobile Rep Agenda OR Desktop Timeline Grid
-                  if (Breakpoints.isPhone(context))
-                    _buildMobileRepAgenda(filteredReps, sessions)
-                  else
-                    _buildTimelineGrid(filteredReps, sessions),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // 3. Timeline Legend at Bottom
-            if (!Breakpoints.isPhone(context)) _buildTimelineLegend(),
-            const SizedBox(height: 40),
-          ],
-        ),
+              // 3. Timeline Legend at Bottom
+              if (!Breakpoints.isPhone(context)) _buildTimelineLegend(),
+              const SizedBox(height: 40),
+            ],
+          ),
         ),
       ),
     );
@@ -608,11 +608,12 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.s16, 0, AppSpacing.s16, AppSpacing.s16),
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s16, 0, AppSpacing.s16, AppSpacing.s16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Today at a glance', style: AppTypography.section),
+          const Text('Today at a glance', style: AppTypography.section),
           const SizedBox(height: AppSpacing.s12),
           ...reps.map((rep) {
             final repId = rep['id']?.toString() ?? '';
@@ -649,7 +650,7 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
                       ),
                     ] else ...[
                       const SizedBox(height: AppSpacing.s8),
-                      Text(
+                      const Text(
                         'Available for walk-in or callback',
                         style: AppTypography.caption,
                       ),
@@ -942,11 +943,15 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
               fillColor: const Color(0xFFF8FAFC),
               isDense: true,
               constraints: const BoxConstraints(maxHeight: 36),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
               hintText: 'Search rep or customer',
-              hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
-              prefixIcon: const Icon(Icons.search, size: 17, color: Color(0xFF64748B)),
-              prefixIconConstraints: const BoxConstraints(minWidth: 34, minHeight: 36),
+              hintStyle:
+                  const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+              prefixIcon:
+                  const Icon(Icons.search, size: 17, color: Color(0xFF64748B)),
+              prefixIconConstraints:
+                  const BoxConstraints(minWidth: 34, minHeight: 36),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
@@ -957,13 +962,16 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: AppColors.brand, width: 1.2),
+                borderSide:
+                    const BorderSide(color: AppColors.brand, width: 1.2),
               ),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear, size: 15, color: Color(0xFF64748B)),
+                      icon: const Icon(Icons.clear,
+                          size: 15, color: Color(0xFF64748B)),
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 28, minHeight: 36),
+                      constraints:
+                          const BoxConstraints(minWidth: 28, minHeight: 36),
                       onPressed: () {
                         _searchController.clear();
                         setState(() => _searchQuery = '');
@@ -1053,8 +1061,7 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
                         size: 10, color: Color(0xFF16A34A)),
                     const SizedBox(width: 12),
                     const Expanded(
-                      child:
-                          Text('Available', style: TextStyle(fontSize: 13)),
+                      child: Text('Available', style: TextStyle(fontSize: 13)),
                     ),
                     if (_repStatusFilter == 'available')
                       const Icon(Icons.check,
@@ -1081,8 +1088,8 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
                 child: Row(
                   children: [
                     const Expanded(
-                      child: Text('Active First',
-                          style: TextStyle(fontSize: 13)),
+                      child:
+                          Text('Active First', style: TextStyle(fontSize: 13)),
                     ),
                     if (_repSortMode == 'active_first')
                       const Icon(Icons.check,
@@ -1109,8 +1116,7 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
                 child: Row(
                   children: [
                     const Expanded(
-                      child:
-                          Text('Name (A–Z)', style: TextStyle(fontSize: 13)),
+                      child: Text('Name (A–Z)', style: TextStyle(fontSize: 13)),
                     ),
                     if (_repSortMode == 'name_asc')
                       const Icon(Icons.check,
@@ -1344,9 +1350,11 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
                 message: 'Zoom out timeline (see full day)',
                 child: InkWell(
                   onTap: _zoomLevel > 20
-                      ? () => setState(() => _zoomLevel = math.max(20, _zoomLevel - 15))
+                      ? () => setState(
+                          () => _zoomLevel = math.max(20, _zoomLevel - 15))
                       : null,
-                  borderRadius: const BorderRadius.horizontal(left: Radius.circular(7)),
+                  borderRadius:
+                      const BorderRadius.horizontal(left: Radius.circular(7)),
                   child: Container(
                     width: 32,
                     height: 32,
@@ -1407,9 +1415,11 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
                 message: 'Zoom in timeline (expanded cards)',
                 child: InkWell(
                   onTap: _zoomLevel < 300
-                      ? () => setState(() => _zoomLevel = math.min(300, _zoomLevel + 25))
+                      ? () => setState(
+                          () => _zoomLevel = math.min(300, _zoomLevel + 25))
                       : null,
-                  borderRadius: const BorderRadius.horizontal(right: Radius.circular(7)),
+                  borderRadius:
+                      const BorderRadius.horizontal(right: Radius.circular(7)),
                   child: Container(
                     width: 32,
                     height: 32,
@@ -1580,18 +1590,15 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
       final repMap = Map<String, dynamic>.from(rep as Map);
       final repName = repMap['name'] ?? 'Executive';
       final isBusy = repMap['status'] == 'Busy';
-      final avatarLetter =
-          repName.isNotEmpty ? repName[0].toUpperCase() : 'R';
-      final repSessions = sessions
-          .where((s) => s['sales_exec_id'] == repMap['id'])
-          .toList();
+      final avatarLetter = repName.isNotEmpty ? repName[0].toUpperCase() : 'R';
+      final repSessions =
+          sessions.where((s) => s['sales_exec_id'] == repMap['id']).toList();
       repSessions.sort((a, b) {
         final at = a['created_at']?.toString() ?? '';
         final bt = b['created_at']?.toString() ?? '';
         return bt.compareTo(at);
       });
-      final currentSession =
-          repSessions.isNotEmpty ? repSessions.first : null;
+      final currentSession = repSessions.isNotEmpty ? repSessions.first : null;
       final customerName = repMap['activeCustomerName'] ??
           currentSession?['customer_name'] ??
           'Guest';
@@ -1969,257 +1976,258 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
           controller: _timelineScrollController,
           scrollDirection: Axis.horizontal,
           child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header Row: [ Time ] + [ Rep 1 ] [ Rep 2 ] [ Rep 3 ] ...
-            Container(
-              height: 52,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF8FAFC),
-                border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
-              ),
-              child: Row(
-                children: [
-                  // Time Column Header
-                  Container(
-                    width: timeColWidth,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    alignment: Alignment.centerLeft,
-                    decoration: const BoxDecoration(
-                      border:
-                          Border(right: BorderSide(color: Color(0xFFE2E8F0))),
-                    ),
-                    child: const Text(
-                      'Time',
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569)),
-                    ),
-                  ),
-
-                  // Sales Rep Column Headers
-                  ...reps.map((rep) {
-                    final repName = rep['name'] ?? 'Executive';
-                    final isBusy = rep['status'] == 'Busy';
-                    final avatarLetter =
-                        repName.isNotEmpty ? repName[0].toUpperCase() : 'R';
-
-                    final repSessions = sessions
-                        .where((s) => s['sales_exec_id'] == rep['id'])
-                        .toList();
-                    final currentSession =
-                        repSessions.isNotEmpty ? repSessions.first : null;
-                    final customerName =
-                        currentSession?['customer_name'] ?? 'Guest';
-
-                    return Tooltip(
-                      message:
-                          'Sales Rep: $repName\nStatus: ${isBusy ? 'Attending $customerName' : 'Available (Idle)'}\nActive Sessions: ${repSessions.length}',
-                      child: Container(
-                        width: repColWidth,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        decoration: const BoxDecoration(
-                          border: Border(
-                              right: BorderSide(color: Color(0xFFE2E8F0))),
-                        ),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 14,
-                              backgroundColor: const Color(0xFFF1F5F9),
-                              child: Text(
-                                avatarLetter,
-                                style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF475569)),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    repName,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF0F172A)),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 5, vertical: 1.5),
-                                    decoration: BoxDecoration(
-                                      color: isBusy
-                                          ? const Color(0xFFF0FDF4)
-                                          : const Color(0xFFF8FAFC),
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(
-                                        color: isBusy
-                                            ? const Color(0xFFBBF7D0)
-                                            : const Color(0xFFE2E8F0),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          width: 5,
-                                          height: 5,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: isBusy
-                                                ? const Color(0xFF16A34A)
-                                                : const Color(0xFF22C55E),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Flexible(
-                                          child: Text(
-                                            isBusy
-                                                ? 'Busy: $customerName'
-                                                : 'Idle',
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 9,
-                                              fontWeight: FontWeight.w600,
-                                              color: isBusy
-                                                  ? const Color(0xFF15803D)
-                                                  : const Color(0xFF64748B),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }),
-                ],
-              ),
-            ),
-
-            // Time Slot Rows
-            ..._timeSlots.map((slot) {
-              final isNow = slot == nowSlotTarget;
-
-              return Container(
-                height: rowHeight,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header Row: [ Time ] + [ Rep 1 ] [ Rep 2 ] [ Rep 3 ] ...
+              Container(
+                height: 52,
                 decoration: const BoxDecoration(
-                  border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+                  color: Color(0xFFF8FAFC),
+                  border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
                 ),
                 child: Row(
                   children: [
-                    // Time Slot Label Cell
+                    // Time Column Header
                     Container(
                       width: timeColWidth,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      decoration: BoxDecoration(
-                        color: isNow
-                            ? const Color(0xFFFFFBEB)
-                            : const Color(0xFFF8FAFC),
-                        border: Border(
-                          right: BorderSide(
-                            color: isNow
-                                ? const Color(0xFFDC2626)
-                                : const Color(0xFFE2E8F0),
-                            width: isNow ? 2 : 1,
-                          ),
-                        ),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      alignment: Alignment.centerLeft,
+                      decoration: const BoxDecoration(
+                        border:
+                            Border(right: BorderSide(color: Color(0xFFE2E8F0))),
                       ),
-                      alignment: Alignment.center,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            slot,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight:
-                                  isNow ? FontWeight.w800 : FontWeight.w600,
-                              color: isNow
-                                  ? const Color(0xFFDC2626)
-                                  : const Color(0xFF475569),
-                            ),
-                          ),
-                          if (isNow) ...[
-                            const SizedBox(width: 4),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 3, vertical: 1),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFDC2626),
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                              child: const Text(
-                                'NOW',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 7.5,
-                                    fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                          ],
-                        ],
+                      child: const Text(
+                        'Time',
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF475569)),
                       ),
                     ),
 
-                    // Cells under each Sales Rep Column
+                    // Sales Rep Column Headers
                     ...reps.map((rep) {
                       final repName = rep['name'] ?? 'Executive';
                       final isBusy = rep['status'] == 'Busy';
+                      final avatarLetter =
+                          repName.isNotEmpty ? repName[0].toUpperCase() : 'R';
+
                       final repSessions = sessions
                           .where((s) => s['sales_exec_id'] == rep['id'])
                           .toList();
-                      repSessions.sort((a, b) {
-                        final at = a['created_at']?.toString() ?? '';
-                        final bt = b['created_at']?.toString() ?? '';
-                        return bt.compareTo(at);
-                      });
-                      final slotSessions = _collectSlotSessions(
-                        Map<String, dynamic>.from(rep as Map),
-                        repSessions,
-                        slot,
-                        isNow,
-                        isBusy,
-                      );
-                      return Container(
-                        width: repColWidth,
-                        padding: const EdgeInsets.all(5),
-                        decoration: BoxDecoration(
-                          color: isNow
-                              ? const Color(0xFFFFFBEB).withValues(alpha: 0.6)
-                              : Colors.white,
-                          border: const Border(
-                            right: BorderSide(color: Color(0xFFF1F5F9)),
+                      final currentSession =
+                          repSessions.isNotEmpty ? repSessions.first : null;
+                      final customerName =
+                          currentSession?['customer_name'] ?? 'Guest';
+
+                      return Tooltip(
+                        message:
+                            'Sales Rep: $repName\nStatus: ${isBusy ? 'Attending $customerName' : 'Available (Idle)'}\nActive Sessions: ${repSessions.length}',
+                        child: Container(
+                          width: repColWidth,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: const BoxDecoration(
+                            border: Border(
+                                right: BorderSide(color: Color(0xFFE2E8F0))),
                           ),
-                        ),
-                        child: _buildSlotCellContent(
-                          slotSessions,
-                          repName,
-                          repId: rep['id']?.toString(),
-                          slot: slot,
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 14,
+                                backgroundColor: const Color(0xFFF1F5F9),
+                                child: Text(
+                                  avatarLetter,
+                                  style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF475569)),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      repName,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF0F172A)),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 5, vertical: 1.5),
+                                      decoration: BoxDecoration(
+                                        color: isBusy
+                                            ? const Color(0xFFF0FDF4)
+                                            : const Color(0xFFF8FAFC),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: isBusy
+                                              ? const Color(0xFFBBF7D0)
+                                              : const Color(0xFFE2E8F0),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            width: 5,
+                                            height: 5,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: isBusy
+                                                  ? const Color(0xFF16A34A)
+                                                  : const Color(0xFF22C55E),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Flexible(
+                                            child: Text(
+                                              isBusy
+                                                  ? 'Busy: $customerName'
+                                                  : 'Idle',
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.w600,
+                                                color: isBusy
+                                                    ? const Color(0xFF15803D)
+                                                    : const Color(0xFF64748B),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       );
                     }),
                   ],
                 ),
-              );
-            }),
-          ],
+              ),
+
+              // Time Slot Rows
+              ..._timeSlots.map((slot) {
+                final isNow = slot == nowSlotTarget;
+
+                return Container(
+                  height: rowHeight,
+                  decoration: const BoxDecoration(
+                    border:
+                        Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+                  ),
+                  child: Row(
+                    children: [
+                      // Time Slot Label Cell
+                      Container(
+                        width: timeColWidth,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: isNow
+                              ? const Color(0xFFFFFBEB)
+                              : const Color(0xFFF8FAFC),
+                          border: Border(
+                            right: BorderSide(
+                              color: isNow
+                                  ? const Color(0xFFDC2626)
+                                  : const Color(0xFFE2E8F0),
+                              width: isNow ? 2 : 1,
+                            ),
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              slot,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight:
+                                    isNow ? FontWeight.w800 : FontWeight.w600,
+                                color: isNow
+                                    ? const Color(0xFFDC2626)
+                                    : const Color(0xFF475569),
+                              ),
+                            ),
+                            if (isNow) ...[
+                              const SizedBox(width: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 3, vertical: 1),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFDC2626),
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                                child: const Text(
+                                  'NOW',
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 7.5,
+                                      fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+
+                      // Cells under each Sales Rep Column
+                      ...reps.map((rep) {
+                        final repName = rep['name'] ?? 'Executive';
+                        final isBusy = rep['status'] == 'Busy';
+                        final repSessions = sessions
+                            .where((s) => s['sales_exec_id'] == rep['id'])
+                            .toList();
+                        repSessions.sort((a, b) {
+                          final at = a['created_at']?.toString() ?? '';
+                          final bt = b['created_at']?.toString() ?? '';
+                          return bt.compareTo(at);
+                        });
+                        final slotSessions = _collectSlotSessions(
+                          Map<String, dynamic>.from(rep as Map),
+                          repSessions,
+                          slot,
+                          isNow,
+                          isBusy,
+                        );
+                        return Container(
+                          width: repColWidth,
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            color: isNow
+                                ? const Color(0xFFFFFBEB).withValues(alpha: 0.6)
+                                : Colors.white,
+                            border: const Border(
+                              right: BorderSide(color: Color(0xFFF1F5F9)),
+                            ),
+                          ),
+                          child: _buildSlotCellContent(
+                            slotSessions,
+                            repName,
+                            repId: rep['id']?.toString(),
+                            slot: slot,
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -2231,9 +2239,8 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
     final rawStatus = session['status']?.toString().toUpperCase() ?? '';
     final buyingWhen = session['buying_when']?.toString() ?? '';
     final isImmediate = buyingWhen.toLowerCase().contains('immediate');
-    final isBooked = rawStatus == 'CUSTOMER_BOUGHT' ||
-        rawStatus == 'BOOKED' ||
-        isImmediate;
+    final isBooked =
+        rawStatus == 'CUSTOMER_BOUGHT' || rawStatus == 'BOOKED' || isImmediate;
     final isInProgress = !isBooked &&
         (rawStatus == 'IN_PROGRESS' ||
             session['id']?.toString().startsWith('live-') == true);
@@ -2243,33 +2250,22 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
     // 3. Quoted: Amber (#FEF3C7 bg, #F59E0B left accent)
     final Color bgColor = isBooked
         ? const Color(0xFFDEF7EC)
-        : (isInProgress
-            ? const Color(0xFFFDE8E8)
-            : const Color(0xFFFEF3C7));
+        : (isInProgress ? const Color(0xFFFDE8E8) : const Color(0xFFFEF3C7));
     final Color accentColor = isBooked
         ? const Color(0xFF10B981)
-        : (isInProgress
-            ? const Color(0xFFEF4444)
-            : const Color(0xFFF59E0B));
+        : (isInProgress ? const Color(0xFFEF4444) : const Color(0xFFF59E0B));
     final Color borderColor = isBooked
         ? const Color(0xFFA7F3D0)
-        : (isInProgress
-            ? const Color(0xFFFECACA)
-            : const Color(0xFFFDE68A));
+        : (isInProgress ? const Color(0xFFFECACA) : const Color(0xFFFDE68A));
     final Color titleColor = isBooked
         ? const Color(0xFF065F46)
-        : (isInProgress
-            ? const Color(0xFF991B1B)
-            : const Color(0xFF78350F));
+        : (isInProgress ? const Color(0xFF991B1B) : const Color(0xFF78350F));
     final Color subColor = isBooked
         ? const Color(0xFF047857)
-        : (isInProgress
-            ? const Color(0xFFDC2626)
-            : const Color(0xFF92400E));
+        : (isInProgress ? const Color(0xFFDC2626) : const Color(0xFF92400E));
 
-    final String statusLabel = isBooked
-        ? 'Booked'
-        : (isInProgress ? 'In progress' : 'Quote');
+    final String statusLabel =
+        isBooked ? 'Booked' : (isInProgress ? 'In progress' : 'Quote');
     final bool showClock = isInProgress ||
         (isBooked && vehicle.toString().toLowerCase().contains('unicorn'));
 
@@ -2295,45 +2291,46 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
                 ),
               ),
               child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                customer,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: titleColor,
-                ),
-              ),
-              const SizedBox(height: 1.5),
-              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (showClock) ...[
-                    Icon(Icons.access_time_rounded, size: 9.5, color: subColor),
-                    const SizedBox(width: 3),
-                  ],
-                  Expanded(
-                    child: Text(
-                      '$vehicle · $statusLabel',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        color: subColor,
-                        fontWeight: FontWeight.w500,
-                      ),
+                  Text(
+                    customer,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: titleColor,
                     ),
+                  ),
+                  const SizedBox(height: 1.5),
+                  Row(
+                    children: [
+                      if (showClock) ...[
+                        Icon(Icons.access_time_rounded,
+                            size: 9.5, color: subColor),
+                        const SizedBox(width: 3),
+                      ],
+                      Expanded(
+                        child: Text(
+                          '$vehicle · $statusLabel',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            color: subColor,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),
-    ),
-  ),
-);
+    );
   }
 
   // Empty slot: stays visually clean/blank by default (matching the prototype)

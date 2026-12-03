@@ -121,12 +121,14 @@ export class CommunicationsService {
 
     const brevoApiKey = process.env.BREVO_API_KEY?.trim().replace(/^["']|["']$/g, '');
     const rawSender = process.env.BREVO_SENDER_EMAIL?.trim().replace(/^["']|["']$/g, '');
-    const senderEmail =
+    const companyEmail =
       settings?.email && String(settings.email).includes('@')
         ? String(settings.email).trim()
-        : rawSender && rawSender.includes('@')
+        : '';
+    const senderEmail =
+      rawSender && rawSender.includes('@')
         ? rawSender
-        : 'quotes@yashhonda.com';
+        : companyEmail || 'quotes@yashhonda.com';
     const senderName = settings.companyName || 'Yash Honda Pune';
 
     let deliveryStatus = 'sent';
@@ -181,6 +183,9 @@ export class CommunicationsService {
           },
           body: JSON.stringify({
             sender: { name: senderName, email: senderEmail },
+            ...(companyEmail && companyEmail !== senderEmail
+              ? { replyTo: { email: companyEmail, name: senderName } }
+              : {}),
             to: [{ email: recipientEmail, name: enquiry.customer?.name || 'Customer' }],
             subject,
             htmlContent,
