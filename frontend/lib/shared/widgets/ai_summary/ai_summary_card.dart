@@ -126,7 +126,7 @@ class _AiSummaryCardState extends ConsumerState<AiSummaryCard> {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Image.asset(
-                      'assets/ai_icon.png',
+                      'assets/ai_icon.webp',
                       width: 18,
                       height: 18,
                       fit: BoxFit.contain,

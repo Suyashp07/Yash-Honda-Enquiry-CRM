@@ -806,7 +806,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                           BlendMode.srcIn,
                         ),
                         child: Image.asset(
-                          'assets/honda_wing_logo.png',
+                          'assets/honda_wing_logo.webp',
                           width: 520,
                           height: 300,
                           fit: BoxFit.contain,
@@ -1007,7 +1007,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Image.asset(
-                      'assets/honda_wing_logo.png',
+                      'assets/honda_wing_logo.webp',
                       width: isPhone ? 36 : 44,
                       height: isPhone ? 22 : 26,
                       fit: BoxFit.contain,
@@ -1267,19 +1267,19 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                   code: 'MC',
                   title: 'MOTORCYCLES',
                   subtitle: 'Commuter & Sport',
-                  imagePath: 'assets/configurator/cat_mc_hq.jpg',
+                  imagePath: 'assets/configurator/cat_mc_hq.webp',
                 ),
                 _buildCategoryCard(
                   code: 'Scooter',
                   title: 'SCOOTERS',
                   subtitle: 'Everyday Urban',
-                  imagePath: 'assets/configurator/cat_scooter_hq.jpg',
+                  imagePath: 'assets/configurator/cat_scooter_hq.webp',
                 ),
                 _buildCategoryCard(
                   code: 'BigBike',
                   title: 'BIG BIKES',
                   subtitle: 'BigWing Premium',
-                  imagePath: 'assets/configurator/cat_bigbike_hq.jpg',
+                  imagePath: 'assets/configurator/cat_bigbike_hq.webp',
                 ),
               ];
               if (constraints.maxWidth < 560) {

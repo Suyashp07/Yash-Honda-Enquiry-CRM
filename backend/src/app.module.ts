@@ -55,4 +55,4 @@ import { JobsModule } from './modules/jobs/jobs.module';
     ReportsModule,
   ],
 })
-export class AppModule {}
+export class AppModule { }

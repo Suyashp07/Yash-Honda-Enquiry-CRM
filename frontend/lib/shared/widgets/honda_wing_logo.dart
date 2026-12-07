@@ -15,7 +15,7 @@ class HondaWingLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wing = Image.asset(
-      'assets/honda_wing_logo.png',
+      'assets/honda_wing_logo.webp',
       width: width,
       height: height,
       fit: BoxFit.contain,

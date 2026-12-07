@@ -805,7 +805,7 @@ class _ResponsiveScaffoldState extends ConsumerState<ResponsiveScaffold> {
           IconButton(
             tooltip: 'AI Dealership Assistant',
             icon: Image.asset(
-              'assets/ai_icon.png',
+              'assets/ai_icon.webp',
               width: 22,
               height: 22,
               fit: BoxFit.contain,
@@ -1101,7 +1101,7 @@ class _ResponsiveScaffoldState extends ConsumerState<ResponsiveScaffold> {
                 ),
               ListTile(
                 leading: Image.asset(
-                  'assets/ai_icon.png',
+                  'assets/ai_icon.webp',
                   width: 22,
                   height: 22,
                   fit: BoxFit.contain,

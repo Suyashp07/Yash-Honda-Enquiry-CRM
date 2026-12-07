@@ -2404,7 +2404,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         constraints: const BoxConstraints(maxHeight: 68, maxWidth: 150),
         alignment: Alignment.centerRight,
         child: Image.asset(
-          'assets/honda_bigwing_logo.png',
+          'assets/honda_bigwing_logo.webp',
           height: 58,
           fit: BoxFit.contain,
           errorBuilder: (_, __, ___) => const HondaWingLogo(),
