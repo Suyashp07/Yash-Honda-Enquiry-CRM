@@ -3779,9 +3779,21 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                         );
                       }
                     } catch (e) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Error: $e')),
-                      );
+                      String message = 'Failed to save user';
+                      if (e is DioException && e.response?.data is Map) {
+                        final msg = e.response?.data['message'];
+                        if (msg != null && msg.toString().isNotEmpty) {
+                          message = msg is List ? msg.join(', ') : msg.toString();
+                        }
+                      }
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: const Color(0xFFDC2626),
+                            content: Text(message),
+                          ),
+                        );
+                      }
                     }
                   },
                   child: const Text('Save User'),
