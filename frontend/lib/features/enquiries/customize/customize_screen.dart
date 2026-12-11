@@ -333,10 +333,12 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
           .where((x) => (x['status'] ?? 'Active') == 'Active')
           .toList();
 
-      // Filter sales reps
+      // Filter sales reps & CREs (telecallers)
       final reps = users
-          .where(
-              (u) => u['role'] == 'SALES_EXEC' || u['role'] == 'BRANCH_MANAGER')
+          .where((u) =>
+              u['role'] == 'SALES_EXEC' ||
+              u['role'] == 'BRANCH_MANAGER' ||
+              u['role'] == 'TELE_CALLER')
           .toList();
 
       // Initial vehicle selection: edit enquiry's quotation vehicle -> widget.vehicle
@@ -1243,6 +1245,25 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                 ],
                 onChanged: (val) =>
                     setState(() => _buyingWhen = val ?? 'Immediate'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildDropdownField<String>(
+                label: 'Assigned To (Rep / CRE)',
+                value: _salesReps.any((r) => r['id']?.toString() == _selectedRepId)
+                    ? _selectedRepId
+                    : null,
+                hintText: 'Select rep / CRE',
+                items: _salesReps.map((r) {
+                  final rName = r['name']?.toString() ?? 'Rep';
+                  final isCre = r['role'] == 'TELE_CALLER';
+                  return DropdownMenuItem<String>(
+                    value: r['id'].toString(),
+                    child: Text(isCre ? '$rName (CRE)' : rName),
+                  );
+                }).toList(),
+                onChanged: (val) => setState(() => _selectedRepId = val),
               ),
             ),
           ],
