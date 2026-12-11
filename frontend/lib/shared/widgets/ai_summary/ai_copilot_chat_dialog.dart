@@ -709,30 +709,40 @@ class _AiCopilotChatDialogState extends ConsumerState<AiCopilotChatDialog> {
         border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
             child: Container(
-              height: 44,
+              constraints: const BoxConstraints(minHeight: 44, maxHeight: 110),
               decoration: BoxDecoration(
                 color: const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: const Color(0xFFCBD5E1)),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+              alignment: Alignment.centerLeft,
               child: TextField(
                 controller: _textController,
                 focusNode: _focusNode,
+                minLines: 1,
+                maxLines: 3,
                 textInputAction: TextInputAction.send,
                 onSubmitted: _sendMessage,
                 style:
                     const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
                 decoration: const InputDecoration(
+                  filled: false,
                   border: InputBorder.none,
-                  hintText: 'Ask about branches, leads, models, reps...',
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
+                  focusedErrorBorder: InputBorder.none,
+                  hintText: 'Ask about branches, leads, models, prices, reps...',
                   hintStyle:
                       TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
                   isDense: true,
-                  contentPadding: EdgeInsets.symmetric(vertical: 12),
+                  contentPadding: EdgeInsets.symmetric(vertical: 10),
                 ),
               ),
             ),

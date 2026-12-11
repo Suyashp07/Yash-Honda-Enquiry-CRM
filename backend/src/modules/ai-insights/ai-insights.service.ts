@@ -108,42 +108,77 @@ export class AiInsightsService {
 
     const enquiryWhere: any = branchId ? { branchId } : {};
 
-    const [execSummary, floorData, allBranches, mtdEnquiries, followUps, activeVehiclesCount] =
-      await Promise.all([
-        this.analyticsService.getExecutiveSummary(user, branchId, range),
-        this.analyticsService.getFloorDashboard(user, branchId),
-        this.prisma.branch.findMany({
-          orderBy: { name: 'asc' },
-          select: { id: true, name: true, code: true, wing: true, address: true, status: true },
-        }),
-        this.prisma.enquiry.findMany({
-          where: { ...enquiryWhere, createdAt: { gte: startOfMonth } },
-          orderBy: { createdAt: 'desc' },
-          include: {
-            branch: { select: { id: true, name: true, code: true, wing: true } },
-            customer: { select: { name: true, mobile: true, area: { select: { name: true } } } },
-            leadSource: { select: { name: true } },
-            assignedTo: { select: { id: true, name: true } },
-            quotations: {
-              take: 1,
-              orderBy: { createdAt: 'desc' },
-              include: { vehicle: { select: { name: true, code: true, category: true } } },
+    const [
+      execSummary,
+      floorData,
+      allBranches,
+      mtdEnquiries,
+      followUps,
+      activeVehicles,
+      financiers,
+      companySettings,
+    ] = await Promise.all([
+      this.analyticsService.getExecutiveSummary(user, branchId, range),
+      this.analyticsService.getFloorDashboard(user, branchId),
+      this.prisma.branch.findMany({
+        orderBy: { name: 'asc' },
+        select: { id: true, name: true, code: true, wing: true, address: true, status: true },
+      }),
+      this.prisma.enquiry.findMany({
+        where: { ...enquiryWhere, createdAt: { gte: startOfMonth } },
+        orderBy: { createdAt: 'desc' },
+        include: {
+          branch: { select: { id: true, name: true, code: true, wing: true } },
+          customer: { select: { name: true, mobile: true, area: { select: { name: true } } } },
+          leadSource: { select: { name: true } },
+          assignedTo: { select: { id: true, name: true } },
+          createdBy: { select: { id: true, name: true, role: true } },
+          quotations: {
+            take: 1,
+            orderBy: { createdAt: 'desc' },
+            include: { vehicle: { select: { name: true, code: true, category: true } } },
+          },
+        },
+      }),
+      this.prisma.followUp.findMany({
+        where: branchId ? { enquiry: { branchId } } : {},
+        include: {
+          enquiry: {
+            select: {
+              branch: { select: { name: true } },
+              customer: { select: { name: true, mobile: true } },
             },
           },
-        }),
-        this.prisma.followUp.findMany({
-          where: branchId ? { enquiry: { branchId } } : {},
-          include: {
-            enquiry: {
-              select: {
-                branch: { select: { name: true } },
-                customer: { select: { name: true, mobile: true } },
-              },
-            },
-          },
-        }),
-        this.prisma.vehicle.count({ where: { status: 'Active' } }),
-      ]);
+        },
+      }),
+      this.prisma.vehicle.findMany({
+        where: { status: 'Active' },
+        select: {
+          name: true,
+          code: true,
+          category: true,
+          ccDisplacement: true,
+          exShowroomPrice: true,
+          onRoadPrice: true,
+          rtoIndividual: true,
+          rtoCompany: true,
+          rtoBhPassing: true,
+          insurancePrice: true,
+          financeDownpayment: true,
+          financeEmi24: true,
+          financeEmi36: true,
+          financeEmi48: true,
+          _count: { select: { accessories: true, colours: true } },
+        },
+        orderBy: { name: 'asc' },
+      }),
+      this.prisma.financier.findMany({
+        where: { status: 'Active' },
+        select: { name: true },
+      }),
+      this.prisma.companySettings.findFirst(),
+    ]);
+    const activeVehiclesCount = activeVehicles.length;
 
     const kpis = execSummary.kpis;
     const floor = floorData.summary;
@@ -239,6 +274,32 @@ export class AiInsightsService {
       selectedScope: branch === 'all' ? 'All Branches' : branch,
       selectedRange: range,
       activeCatalogVehicles: activeVehiclesCount,
+      vehicleCatalog: activeVehicles.map((v) => ({
+        name: v.name,
+        code: v.code,
+        category: v.category,
+        cc: v.ccDisplacement,
+        exShowroom: Number(v.exShowroomPrice),
+        onRoad: Number(v.onRoadPrice),
+        rtoIndividual: v.rtoIndividual ? Number(v.rtoIndividual) : null,
+        rtoCompany: v.rtoCompany ? Number(v.rtoCompany) : null,
+        rtoBh: v.rtoBhPassing ? Number(v.rtoBhPassing) : null,
+        insurance: v.insurancePrice ? Number(v.insurancePrice) : null,
+        downpayment: v.financeDownpayment ? Number(v.financeDownpayment) : null,
+        emi24: v.financeEmi24 ? Number(v.financeEmi24) : null,
+        emi36: v.financeEmi36 ? Number(v.financeEmi36) : null,
+        emi48: v.financeEmi48 ? Number(v.financeEmi48) : null,
+        mappedAccessories: v._count.accessories,
+        colours: v._count.colours,
+      })),
+      financiers: financiers.map((f) => f.name),
+      dealershipSettings: {
+        companyName: companySettings?.companyName || 'Yash Honda',
+        defaultTalkMinutes: companySettings?.defaultTalkMinutes ?? 20,
+        hypothecationCharge: companySettings?.hypothecationCharge
+          ? Number(companySettings.hypothecationCharge)
+          : 500,
+      },
       kpis: {
         totalLeads: kpis.totalLeads,
         walkInsToday: floor.walkInsToday,
@@ -440,12 +501,36 @@ Top Areas:
 ${areaLines.length ? areaLines.join('\n') : '- No area data yet.'}`;
     }
 
-    // 6. Finance / Cash / Payment
+    // 6. Vehicle Catalog / Price / EMI / RTO / Accessories lookup
+    const catalog = ctx.vehicleCatalog || [];
+    const matchedVehicles = catalog.filter((v: any) =>
+      q.includes(String(v.name || '').toLowerCase()) ||
+      q.includes(String(v.code || '').toLowerCase()),
+    );
+    if (
+      matchedVehicles.length > 0 ||
+      q.includes('price') ||
+      q.includes('on-road') ||
+      q.includes('ex-showroom') ||
+      q.includes('rto') ||
+      q.includes('emi') ||
+      q.includes('accessories')
+    ) {
+      const targetList = matchedVehicles.length > 0 ? matchedVehicles : catalog.slice(0, 8);
+      const lines = targetList.map(
+        (v: any) =>
+          `- **${v.name}** (${v.category}, ${v.cc || '-'}cc): Ex-Showroom ₹${Number(v.exShowroom).toLocaleString('en-IN')} · On-Road ₹${Number(v.onRoad).toLocaleString('en-IN')} · RTO Ind ₹${Number(v.rtoIndividual || 0).toLocaleString('en-IN')} · EMI 36m ₹${Number(v.emi36 || 0).toLocaleString('en-IN')} (${v.mappedAccessories} mapped accessories)`,
+      );
+      return `### Vehicle Pricing, RTO & EMI Reference\n${lines.join('\n')}`;
+    }
+
+    // 7. Finance / Cash / Payment
     if (q.includes('finance') || q.includes('cash') || q.includes('loan') || q.includes('payment') || q.includes('exchange')) {
       return `### Payment Mode & Exchange Mix
 - Finance Leads: **${kpis.financeCount}** (**${kpis.financePercentage}**)
 - Cash Leads: **${kpis.cashCount}**
-- Exchange Enquiries: **${kpis.exchangeCount}**`;
+- Exchange Enquiries: **${kpis.exchangeCount}**
+- Active Financiers: ${(ctx.financiers || []).join(', ') || 'Standard Bank/NBFC Partners'}`;
     }
 
     // 7. Recent Enquiries / Quotes
@@ -500,7 +585,17 @@ Ask about any specific branch (e.g. Phursungi, BT Kawade, Saswad, Sasane Nagar, 
   }
 
   private async callGeminiApi(apiKey: string, query: string, history: ChatMessage[], context: any): Promise<string> {
-    const systemPrompt = `You are the executive Business Advisor for Yash Honda Two-Wheelers in Pune. You have complete live dealership data: ${JSON.stringify(context)}. Answer any question about any branch, vehicle model, sales executive, follow-up, lead source, area, payment mode, or recent enquiry using ONLY the provided live metrics. Be concise, structured with clean headings (###) and bullet points (- ), and never invent numbers.`;
+    const systemPrompt = `You are the executive AI Copilot for Yash Honda Two-Wheelers in Pune (covering RedWing & BigWing branches: Phursungi, BT Kawade, Saswad, Sasane Nagar, Uruli Kanchan, Wadki).
+You have complete live ground-truth dealership data below:
+${JSON.stringify(context)}
+
+You are trained on every aspect of this CRM:
+1. Dealership Summary & KPIs: Total Leads, Booked (CUSTOMER_BOUGHT), Conversion %, Cash vs Finance vs Exchange mix, Lead Sources (Walk-in, Telephonic, BikeWale, BikeDekho, Meta Ads, Google, Referral), Model-wise leads.
+2. Live Floor Dashboard: Busy vs Idle Sales Reps, active customer sessions, End Talk timer (defaultTalkMinutes).
+3. Vehicle Catalog & Quotations: Ex-Showroom, On-Road, Individual/Company/BH RTO, Insurance, Downpayment, 24m/36m/48m EMIs, model-specific vs universal accessories, and colours across all 42 models.
+4. Follow-ups & Team Workflow: Overdue, due today, upcoming, completed follow-ups; CRE (telecaller) lead generation vs Showroom Sales Rep closing.
+
+Rules: Answer concisely using ONLY the provided live data. Format with clean markdown headings (###) and bullet points (- ). Format currency in INR (₹). Never invent numbers.`;
 
     const contents = [
       ...history.map((h) => ({
