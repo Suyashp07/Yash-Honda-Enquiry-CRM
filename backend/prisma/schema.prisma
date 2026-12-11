@@ -118,8 +118,9 @@ model Vehicle {
   detailImageUrl   String? // Step 3-7 large left panel (default colour image)
   wordmarkImageUrl String? // Stylized Honda model name wordmark (PNG/WebP)
   ccDisplacement   Int? // 100, 110, 125, 150, 160, 300, 650 (CC filter)
-  status           String          @default("Active")
+  status           String             @default("Active")
   colours          VehicleColour[]
+  accessories      VehicleAccessory[]
   quotationItems   QuotationItem[]
   quotations       Quotation[]
 }
@@ -145,14 +146,30 @@ model VehicleColour {
 
 model Accessory {
   id                   String               @id @default(cuid())
-  name                 String               @unique // Ceramic Coating, RSA, etc.
+  name                 String // Ceramic Coating, RSA, Guard Kit - Black, etc.
+  partNo               String?              @unique // Honda OEM Part No (e.g. 08P70K0N600)
+  productType          String? // safety and protection, helmet, utility, Bike Care Products, etc.
+  description          String?
   defaultPrice         Decimal
   isPriceEditable      Boolean              @default(false) // false = FIX tag, true = rep can edit amount
   isStandard           Boolean              @default(false) // true = pre-checked (Standard/Included), admin-controlled
+  isUniversal          Boolean              @default(false) // true = available for all models (Helmets, Oils, Service)
   imageUrl             String? // Product thumbnail image (1:1 square, shown in Step 4 grid)
   sortOrder            Int                  @default(0) // Control display order in configurator
   status               String               @default("Active")
+  vehicles             VehicleAccessory[]
   quotationAccessories QuotationAccessory[]
+}
+
+model VehicleAccessory {
+  id            String    @id @default(cuid())
+  vehicleId     String
+  accessoryId   String
+  overridePrice Decimal?
+  vehicle       Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  accessory     Accessory @relation(fields: [accessoryId], references: [id], onDelete: Cascade)
+
+  @@unique([vehicleId, accessoryId])
 }
 
 model Financier {

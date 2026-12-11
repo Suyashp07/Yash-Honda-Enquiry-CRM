@@ -417,9 +417,19 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
         _backendAccessories = rawAccessories
             .map((raw) {
               final acc = Map<String, dynamic>.from(raw as Map);
+              final vLinks = (acc['vehicles'] as List?) ?? const [];
+              final vehicleIds = vLinks
+                  .map((v) => (v is Map ? v['vehicleId'] : null)?.toString() ?? '')
+                  .where((s) => s.isNotEmpty)
+                  .toSet()
+                  .toList();
               return {
                 'id': acc['id']?.toString() ?? '',
                 'name': acc['name']?.toString() ?? '',
+                'partNo': acc['partNo']?.toString(),
+                'productType': acc['productType']?.toString(),
+                'isUniversal': acc['isUniversal'] == true || vehicleIds.isEmpty,
+                'vehicleIds': vehicleIds,
                 'price':
                     double.tryParse(acc['defaultPrice']?.toString() ?? '0') ??
                         0,
@@ -523,7 +533,21 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
     return pool.where((v) => v['ccDisplacement'] == numOnly).toList();
   }
 
-  List<Map<String, dynamic>> get _effectiveAccessories => _backendAccessories;
+  List<Map<String, dynamic>> get _effectiveAccessories {
+    final selVid = _selectedVehicle?['id']?.toString() ?? '';
+    if (selVid.isEmpty) return _backendAccessories;
+    final specific = <Map<String, dynamic>>[];
+    final universal = <Map<String, dynamic>>[];
+    for (final acc in _backendAccessories) {
+      final vIds = (acc['vehicleIds'] as List?) ?? const [];
+      if (vIds.contains(selVid)) {
+        specific.add(acc);
+      } else if (acc['isUniversal'] == true) {
+        universal.add(acc);
+      }
+    }
+    return [...specific, ...universal];
+  }
 
   static const List<Map<String, dynamic>> _fallbackAccessories = [
     {

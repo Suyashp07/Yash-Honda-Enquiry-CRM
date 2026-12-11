@@ -278,8 +278,13 @@ export class WhatsAppBridgeService implements OnModuleInit, OnModuleDestroy {
         const { state, saveCreds } = await this.createPgAuthState(baileys);
         let version: [number, number, number] | undefined;
         try {
-          const v = await fetchLatestBaileysVersion();
-          version = v?.version;
+          const v = await Promise.race([
+            fetchLatestBaileysVersion(),
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error('version timeout')), 3000),
+            ),
+          ]);
+          version = (v as any)?.version;
         } catch {}
 
         try {
@@ -514,9 +519,11 @@ export class WhatsAppBridgeService implements OnModuleInit, OnModuleDestroy {
       this.connectionState === 'DISCONNECTED' &&
       !this.connectingPromise
     ) {
-      await this.startEmbeddedSession();
-      // Give Baileys up to 3s to emit initial QR
-      for (let i = 0; i < 12; i++) {
+      this.startEmbeddedSession().catch((err) =>
+        this.logger.warn(`startEmbeddedSession error: ${err.message}`),
+      );
+      // Give Baileys up to 4s to emit initial QR without blocking HTTP request
+      for (let i = 0; i < 16; i++) {
         if (
           this.currentQrDataUrl ||
           (this.connectionState as string) === 'WORKING'
@@ -550,7 +557,11 @@ export class WhatsAppBridgeService implements OnModuleInit, OnModuleDestroy {
         body: JSON.stringify({}),
       });
     }
-    await this.startEmbeddedSession();
+    if (this.connectionState === 'DISCONNECTED' && !this.connectingPromise) {
+      this.startEmbeddedSession().catch((err) =>
+        this.logger.warn(`startSession error: ${err.message}`),
+      );
+    }
     return {
       ok: true,
       sessionStatus: this.connectionState,

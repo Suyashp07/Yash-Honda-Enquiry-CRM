@@ -8,6 +8,11 @@ export class AccessoriesService {
 
   async findAll() {
     const existing = await this.prisma.accessory.findMany({
+      include: {
+        vehicles: {
+          include: { vehicle: { select: { id: true, name: true } } },
+        },
+      },
       orderBy: [{ isStandard: 'desc' }, { sortOrder: 'asc' }, { name: 'asc' }],
     });
 
@@ -29,14 +34,13 @@ export class AccessoriesService {
         return n.includes(def.keyword);
       });
       if (!hasMatch) {
-        await this.prisma.accessory.upsert({
-          where: { name: def.name },
-          update: {},
-          create: {
+        await this.prisma.accessory.create({
+          data: {
             name: def.name,
             defaultPrice: def.defaultPrice,
             isPriceEditable: def.isPriceEditable,
             isStandard: false,
+            isUniversal: true,
             status: 'Active',
           },
         });
@@ -46,6 +50,11 @@ export class AccessoriesService {
 
     if (createdAny) {
       return this.prisma.accessory.findMany({
+        include: {
+          vehicles: {
+            include: { vehicle: { select: { id: true, name: true } } },
+          },
+        },
         orderBy: [{ isStandard: 'desc' }, { sortOrder: 'asc' }, { name: 'asc' }],
       });
     }

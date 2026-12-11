@@ -30,11 +30,15 @@ export class VehiclesService {
           include: {
             modelGroup: true,
             colours: { include: { colour: true } },
+            accessories: { include: { accessory: true } },
           },
           orderBy: [{ ccDisplacement: 'asc' }, { exShowroomPrice: 'asc' }],
         }),
         this.prisma.accessory.findMany({
           where: { status: 'Active' },
+          include: {
+            vehicles: { select: { vehicleId: true, overridePrice: true } },
+          },
           orderBy: [{ isStandard: 'desc' }, { sortOrder: 'asc' }, { name: 'asc' }],
         }),
         this.prisma.financier.findMany({
@@ -99,6 +103,11 @@ export class VehiclesService {
             colour: true,
           },
         },
+        accessories: {
+          include: {
+            accessory: true,
+          },
+        },
       },
       orderBy: { name: 'asc' },
     });
@@ -113,6 +122,11 @@ export class VehiclesService {
         colours: {
           include: {
             colour: true,
+          },
+        },
+        accessories: {
+          include: {
+            accessory: true,
           },
         },
       },

@@ -144,6 +144,26 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
   List<dynamic> _vehicles = [];
   List<dynamic> _branches = [];
   List<dynamic> _accessories = [];
+
+  List<dynamic> get _visibleAccessories {
+    final selVid = _selectedVehicleId ?? _selectedVehicle?['id']?.toString() ?? '';
+    if (selVid.isEmpty) return _accessories;
+    final specific = <dynamic>[];
+    final universal = <dynamic>[];
+    for (final raw in _accessories) {
+      final acc = raw is Map ? raw : <String, dynamic>{};
+      final id = acc['id']?.toString() ?? '';
+      final vLinks = (acc['vehicles'] as List?) ?? const [];
+      final isMapped = vLinks.any((v) => (v is Map ? v['vehicleId'] : null)?.toString() == selVid);
+      final isUni = acc['isUniversal'] == true || vLinks.isEmpty;
+      if (isMapped) {
+        specific.add(raw);
+      } else if (isUni || _selectedAccessoryIds.contains(id)) {
+        universal.add(raw);
+      }
+    }
+    return [...specific, ...universal];
+  }
   List<dynamic> _financiers = [];
   List<dynamic> _leadSources = [];
   List<dynamic> _salesReps = [];
@@ -1626,16 +1646,16 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         const SizedBox(height: 10),
         Column(
           children: [
-            for (int i = 0; i < _accessories.length; i += 2) ...[
+            for (int i = 0; i < _visibleAccessories.length; i += 2) ...[
               Row(
                 children: [
                   for (int j = 0; j < 2; j++) ...[
                     if (j > 0) const SizedBox(width: 12),
-                    if (i + j < _accessories.length)
+                    if (i + j < _visibleAccessories.length)
                       Expanded(
                         child: Builder(
                           builder: (context) {
-                            final acc = _accessories[i + j];
+                            final acc = _visibleAccessories[i + j];
                             final id = acc['id'].toString();
                             final isChecked =
                                 _selectedAccessoryIds.contains(id);
@@ -1813,7 +1833,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                   ],
                 ],
               ),
-              if (i + 2 < _accessories.length) const SizedBox(height: 12),
+              if (i + 2 < _visibleAccessories.length) const SizedBox(height: 12),
             ],
           ],
         ),

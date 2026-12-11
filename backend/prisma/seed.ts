@@ -206,11 +206,10 @@ async function main() {
   ];
 
   for (const acc of accessoriesData) {
-    await prisma.accessory.upsert({
-      where: { name: acc.name },
-      update: {},
-      create: acc,
-    });
+    const existing = await prisma.accessory.findFirst({ where: { name: acc.name } });
+    if (!existing) {
+      await prisma.accessory.create({ data: { ...acc, isUniversal: true } });
+    }
   }
   console.log(`✓ Seeded ${accessoriesData.length} accessories`);
 

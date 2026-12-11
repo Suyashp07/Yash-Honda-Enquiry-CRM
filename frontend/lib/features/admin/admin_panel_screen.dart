@@ -6793,15 +6793,24 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
     String statusText = 'Starting WhatsApp Web session...';
     bool connected = false;
     bool loading = true;
+    bool initialized = false;
 
     Future<void> fetchQr(StateSetter setModalState) async {
-      setModalState(() => loading = true);
+      setModalState(() {
+        loading = true;
+        statusText = qrDataUrl != null
+            ? 'Refreshing QR code...'
+            : 'Starting WhatsApp Web session...';
+      });
       try {
-        await dio.post('/whatsapp/session/start', data: {});
         final res = await dio.get('/whatsapp/qr');
-        final data = res.data is Map ? Map<String, dynamic>.from(res.data as Map) : {};
+        final data =
+            res.data is Map ? Map<String, dynamic>.from(res.data as Map) : {};
         setModalState(() {
-          qrDataUrl = data['qrCode']?.toString() ?? data['qr']?.toString();
+          final nextQr = data['qrCode']?.toString() ?? data['qr']?.toString();
+          if (nextQr != null && nextQr.isNotEmpty) {
+            qrDataUrl = nextQr;
+          }
           connected = data['connected'] == true ||
               data['sessionStatus']?.toString() == 'WORKING';
           statusText = connected
@@ -6810,12 +6819,14 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                   ? 'Scan with WhatsApp → Settings → Linked Devices → Link a Device'
                   : (data['message']?.toString() ??
                       data['error']?.toString() ??
-                      'Waiting for QR code...'));
+                      'Waiting for QR code... Tap Refresh QR in a moment.'));
           loading = false;
         });
       } catch (e) {
         setModalState(() {
-          statusText = 'Could not load QR: $e';
+          statusText = qrDataUrl != null
+              ? 'Scan the QR code above, or tap Refresh QR if it expired.'
+              : 'Server is waking up or busy. Tap Refresh QR to retry.';
           loading = false;
         });
       }
@@ -6825,7 +6836,8 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) {
-          if (loading && qrDataUrl == null && !connected) {
+          if (!initialized) {
+            initialized = true;
             Future.microtask(() => fetchQr(setModalState));
           }
           Uint8List? qrBytes;
