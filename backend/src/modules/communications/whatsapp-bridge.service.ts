@@ -273,9 +273,11 @@ export class WhatsAppBridgeService implements OnModuleInit, OnModuleDestroy {
           DisconnectReason,
           fetchLatestBaileysVersion,
           Browsers,
+          makeCacheableSignalKeyStore,
         } = baileys;
 
         const { state, saveCreds } = await this.createPgAuthState(baileys);
+        const waLogger = pino({ level: 'silent' });
         let version: [number, number, number] | undefined;
         try {
           const v = await Promise.race([
@@ -293,14 +295,22 @@ export class WhatsAppBridgeService implements OnModuleInit, OnModuleDestroy {
 
         const nextSock = makeWASocket({
           version,
-          auth: state,
-          logger: pino({ level: 'silent' }),
+          auth: {
+            creds: state.creds,
+            keys: makeCacheableSignalKeyStore
+              ? makeCacheableSignalKeyStore(state.keys, waLogger)
+              : state.keys,
+          },
+          logger: waLogger,
           browser: Browsers?.macOS
             ? Browsers.macOS('Yash Honda CRM')
             : ['Yash Honda CRM', 'Chrome', '1.0.0'],
           printQRInTerminal: false,
           syncFullHistory: false,
           markOnlineOnConnect: false,
+          keepAliveIntervalMs: 25000,
+          connectTimeoutMs: 60000,
+          defaultQueryTimeoutMs: 60000,
         });
 
         this.sock = nextSock;
@@ -636,10 +646,27 @@ export class WhatsAppBridgeService implements OnModuleInit, OnModuleDestroy {
       throw new Error('Invalid recipient mobile number.');
     }
 
+    // Verify & resolve exact WhatsApp JID before dispatching
+    let targetJid = normalized.jid;
     try {
-      await this.sock.sendPresenceUpdate?.('composing', normalized.jid);
+      const waLookup = await this.sock.onWhatsApp?.(normalized.digits);
+      if (Array.isArray(waLookup) && waLookup.length > 0) {
+        const hit = waLookup[0];
+        if (hit && hit.exists === false) {
+          throw new Error(
+            `Number +${normalized.digits} is not registered on WhatsApp.`,
+          );
+        }
+        if (hit?.jid) targetJid = hit.jid;
+      }
+    } catch (lookupErr: any) {
+      if (lookupErr?.message?.includes('not registered')) throw lookupErr;
+    }
+
+    try {
+      await this.sock.sendPresenceUpdate?.('composing', targetJid);
       await new Promise((r) => setTimeout(r, 450));
-      await this.sock.sendPresenceUpdate?.('paused', normalized.jid);
+      await this.sock.sendPresenceUpdate?.('paused', targetJid);
     } catch {}
 
     const caption = String(payload.text || '').trim();
@@ -649,15 +676,19 @@ export class WhatsAppBridgeService implements OnModuleInit, OnModuleDestroy {
         /^data:[^;]+;base64,/,
         '',
       );
-      sent = await this.sock.sendMessage(normalized.jid, {
+      sent = await this.sock.sendMessage(targetJid, {
         document: Buffer.from(cleanB64, 'base64'),
         mimetype: payload.mimetype || 'application/pdf',
         fileName: payload.fileName || 'YashHonda_Quotation.pdf',
         caption: caption || undefined,
       });
     } else {
-      sent = await this.sock.sendMessage(normalized.jid, { text: caption });
+      sent = await this.sock.sendMessage(targetJid, { text: caption });
     }
+
+    this.logger.log(
+      `WhatsApp sent to ${targetJid} (msgId=${sent?.key?.id || 'none'})`,
+    );
 
     this.resetDailyIfNeeded();
     this.sentTodayCount += 1;
