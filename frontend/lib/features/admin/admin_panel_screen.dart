@@ -3718,8 +3718,13 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                       );
                     }
                   } catch (e) {
+                    String errMsg = 'Error saving: $e';
+                    if (e is DioException && e.response?.data is Map) {
+                      final m = e.response?.data['message'];
+                      if (m != null) errMsg = 'Error saving: $m';
+                    }
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error saving: $e')),
+                      SnackBar(content: Text(errMsg)),
                     );
                   }
                 },
