@@ -75,6 +75,12 @@ export class EnquiriesController {
     return this.enquiriesService.assign(id, dto, user);
   }
 
+  @Post(':id/end-talk')
+  @ApiOperation({ summary: 'Mark enquiry talk as ended now and record end time' })
+  endTalk(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.enquiriesService.endTalk(id, user);
+  }
+
   @Delete(':id')
   @ApiOperation({ summary: 'Delete enquiry and related records' })
   remove(@Param('id') id: string, @CurrentUser() user: any) {

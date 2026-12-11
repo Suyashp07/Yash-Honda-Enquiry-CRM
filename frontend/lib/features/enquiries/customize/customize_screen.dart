@@ -16,12 +16,14 @@ class CustomizeScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic> vehicle;
   final String? initialRepId;
   final Map<String, dynamic>? initialEnquiry;
+  final Map<String, dynamic>? wizardDraft;
 
   const CustomizeScreen({
     super.key,
     this.vehicle = const {},
     this.initialRepId,
     this.initialEnquiry,
+    this.wizardDraft,
   });
 
   @override
@@ -250,8 +252,8 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
   }
 
   final Set<String> _selectedAccessoryIds = {};
-  bool _sendEmail = false;
-  bool _sendWhatsApp = false;
+  bool _sendEmail = true;
+  bool _sendWhatsApp = true;
   bool _marketingConsent = true;
 
   bool _isLoadingMasters = true;
@@ -409,6 +411,82 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         _syncAccessoryControllersForVehicle(initialVehicle, accessories);
         _selectedBranchId = initialBranchId;
         _salesReps = reps;
+
+        if (editEnq == null && widget.wizardDraft != null) {
+          final wd = widget.wizardDraft!;
+          final wdBranch = wd['branchId']?.toString();
+          if (wdBranch != null &&
+              branches.any((b) => b['id']?.toString() == wdBranch)) {
+            _selectedBranchId = wdBranch;
+          }
+          final wdCol = wd['colourName']?.toString();
+          if (wdCol != null && wdCol.isNotEmpty) {
+            _selectedColour = wdCol;
+          }
+          final wdRtoType = wd['rtoType']?.toString();
+          if (wdRtoType != null && wdRtoType.isNotEmpty) {
+            _rtoType = wdRtoType;
+            _prefillRtoForVehicle(initialVehicle, _rtoType);
+          }
+          final wdRtoAmt = wd['rtoAmount']?.toString() ?? '';
+          if (wdRtoAmt.isNotEmpty) {
+            _rtoAmountController.text = wdRtoAmt;
+          }
+          final wdAccIds = (wd['accessoryIds'] as List?) ?? [];
+          for (final id in wdAccIds) {
+            _selectedAccessoryIds.add(id.toString());
+          }
+          final wdOver = wd['overriddenAccessoryPrices'] as Map?;
+          if (wdOver != null) {
+            wdOver.forEach((k, v) {
+              final amt = num.tryParse(v.toString());
+              if (amt != null) {
+                final ctrl = _accPriceControllers.putIfAbsent(
+                    k.toString(), () => TextEditingController());
+                ctrl.text = amt.round().toString();
+              }
+            });
+          }
+          final wdMode = wd['purchaseMode']?.toString();
+          if (wdMode == 'Finance' || wdMode == 'Cash') {
+            _purchaseMode = wdMode!;
+          }
+          final wdFin = wd['financierId']?.toString();
+          if (wdFin != null &&
+              financiers.any((f) => f['id']?.toString() == wdFin)) {
+            _selectedFinancierId = wdFin;
+          }
+          for (final entry in [
+            ['downpayment', _downPaymentController],
+            ['emi24', _emi24Controller],
+            ['emi36', _emi36Controller],
+            ['emi48', _emi48Controller],
+            ['hypothecation', _hypothecationController],
+          ]) {
+            final key = entry[0] as String;
+            final ctrl = entry[1] as TextEditingController;
+            final val = wd[key]?.toString() ?? '';
+            if (val.isNotEmpty) ctrl.text = val;
+          }
+          if (wd['wantExchange'] == true) {
+            _exchange = 'yes';
+            _exchangeMakeModelController.text =
+                wd['exchangeModel']?.toString() ?? '';
+            _exchangeYearController.text =
+                wd['exchangeYear']?.toString() ?? '';
+            _exchangeKmsController.text = wd['exchangeKms']?.toString() ?? '';
+            _exchangeExpectedController.text =
+                wd['exchangeExpectedPrice']?.toString() ?? '';
+            _exchangeOfferedController.text =
+                wd['exchangeOfferedPrice']?.toString() ?? '';
+          }
+          final cName = wd['customerName']?.toString() ?? '';
+          if (cName.isNotEmpty) _nameController.text = cName;
+          final cMob = wd['customerMobile']?.toString() ?? '';
+          if (cMob.isNotEmpty) _mobileController.text = cMob;
+          final cEm = wd['customerEmail']?.toString() ?? '';
+          if (cEm.isNotEmpty) _emailController.text = cEm;
+        }
 
         if (editEnq != null) {
           final cust = (editEnq['customer'] as Map?) ?? {};
@@ -816,17 +894,43 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
       }
       _endLiveFloorSession();
 
-      // If user selected "Send by email" and provided customer email, dispatch quotation email
+      // Auto-trigger Quote + Brochure to customer (Email & WhatsApp) and Quote-only to dealership email
       final custEmail = _emailController.text.trim();
-      if (_sendEmail && custEmail.isNotEmpty && quotation['id'] != null) {
-        try {
-          await dio.post('/communications/email', data: {
+      final custMobile = _mobileController.text.trim();
+      final companyEmail = (_settings?['email']?.toString() ?? '').trim();
+      if (quotation['id'] != null) {
+        final dispatchFutures = <Future<dynamic>>[];
+        if (_sendEmail && custEmail.contains('@')) {
+          dispatchFutures.add(dio.post('/communications/email', data: {
             'enquiryId': enquiry['id'],
             'recipientEmail': custEmail,
             'subject': 'Your Official Quotation - Yash Honda Pune',
             'quotationId': quotation['id'],
-          });
-        } catch (_) {}
+            'includeBrochure': true,
+          }));
+        }
+        if (companyEmail.contains('@')) {
+          dispatchFutures.add(dio.post('/communications/email', data: {
+            'enquiryId': enquiry['id'],
+            'recipientEmail': companyEmail,
+            'subject':
+                'New Quotation Copy #${quotation['quoteNumber'] ?? ''} - ${_nameController.text.trim()}',
+            'quotationId': quotation['id'],
+            'includeBrochure': false,
+          }));
+        }
+        if (_sendWhatsApp && custMobile.length >= 10) {
+          dispatchFutures.add(dio.post('/communications/whatsapp', data: {
+            'enquiryId': enquiry['id'],
+            'templateName': 'quotation_send',
+            'quotationId': quotation['id'],
+          }));
+        }
+        if (dispatchFutures.isNotEmpty) {
+          try {
+            await Future.wait(dispatchFutures);
+          } catch (_) {}
+        }
       }
 
       if (mounted) {
@@ -1632,8 +1736,6 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
             _buildExchangeSegment('no', 'No'),
             const SizedBox(width: 8),
             _buildExchangeSegment('yes', 'Yes'),
-            const SizedBox(width: 8),
-            _buildExchangeSegment('yes_print', 'Yes & Print'),
           ],
         ),
         if (_exchange != 'no') ...[

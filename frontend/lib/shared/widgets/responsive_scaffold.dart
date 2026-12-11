@@ -179,20 +179,20 @@ class _ResponsiveScaffoldState extends ConsumerState<ResponsiveScaffold> {
 
   static const List<NavItem> navItems = [
     NavItem(
-      title: 'Dashboard',
-      short: 'Dashboard',
-      icon: Icons.grid_view_rounded,
-      route: '/dashboard',
-      section: 'Work',
-      tooltip: 'Floor Dashboard: Live showroom timeline & rep attendance',
-    ),
-    NavItem(
       title: 'Summary',
       short: 'Summary',
       icon: Icons.bar_chart_rounded,
       route: '/summary',
       section: 'Insight',
       tooltip: 'Dealership Summary: Branch comparison & executive overview',
+    ),
+    NavItem(
+      title: 'Dashboard',
+      short: 'Dashboard',
+      icon: Icons.grid_view_rounded,
+      route: '/dashboard',
+      section: 'Work',
+      tooltip: 'Floor Dashboard: Live showroom timeline & rep attendance',
     ),
     NavItem(
       title: 'Enquiries',
@@ -335,9 +335,13 @@ class _ResponsiveScaffoldState extends ConsumerState<ResponsiveScaffold> {
                                 'Yash Honda Dealership CRM • Official Pune Network',
                             child: InkWell(
                               onTap: () => context.go(
-                                user.canAccessDashboard
-                                    ? '/dashboard'
-                                    : '/enquiries',
+                                hasModulePermission(
+                                        permMatrix, user, 'Summary', 'view')
+                                    ? '/summary'
+                                    : (hasModulePermission(permMatrix, user,
+                                            'Dashboard', 'view')
+                                        ? '/dashboard'
+                                        : '/enquiries'),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -928,7 +932,11 @@ class _ResponsiveScaffoldState extends ConsumerState<ResponsiveScaffold> {
 
     // Role-aware primary mobile tabs (max 3 + "More")
     final List<NavItem> primaryTabs = [];
-    if (hasModulePermission(permMatrix, user, 'Dashboard', 'view')) {
+    if (hasModulePermission(permMatrix, user, 'Summary', 'view')) {
+      final sum =
+          permittedItems.where((i) => i.route == '/summary').firstOrNull;
+      if (sum != null) primaryTabs.add(sum);
+    } else if (hasModulePermission(permMatrix, user, 'Dashboard', 'view')) {
       final dash =
           permittedItems.where((i) => i.route == '/dashboard').firstOrNull;
       if (dash != null) primaryTabs.add(dash);

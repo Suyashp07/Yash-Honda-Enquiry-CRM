@@ -196,6 +196,7 @@ model Enquiry {
   buyingWhen     String?
   remarks        String?
   status         EnquiryStatus          @default(ACTIVE)
+  talkEndedAt    DateTime?
   createdAt      DateTime               @default(now())
   updatedAt      DateTime               @updatedAt
   customer       Customer               @relation(fields: [customerId], references: [id])
@@ -318,6 +319,7 @@ model CompanySettings {
   upiQrUrl                  String?
   hypothecationCharge       Decimal @default(0)
   applyHypothecationDefault Boolean @default(true)
+  defaultTalkMinutes        Int     @default(20)
 }
 
 model AuditLog {

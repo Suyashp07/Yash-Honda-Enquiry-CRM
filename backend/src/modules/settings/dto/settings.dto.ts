@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, IsString, IsNumber, IsBoolean, IsArray } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, IsNumber, IsBoolean, IsArray, IsInt, Min, Max } from 'class-validator';
 
 export class UpdateSettingsDto {
   @ApiProperty({ example: 'Yash Honda Two-Wheelers Pvt Ltd' })
@@ -76,5 +76,12 @@ export class UpdateSettingsDto {
   @IsArray()
   @IsOptional()
   officeWindows?: Array<{ startTime: string; endTime: string; enabled: boolean }>;
+
+  @ApiProperty({ example: 20, required: false, description: 'Default enquiry talk timer in minutes' })
+  @IsInt()
+  @Min(1)
+  @Max(240)
+  @IsOptional()
+  defaultTalkMinutes?: number;
 }
 

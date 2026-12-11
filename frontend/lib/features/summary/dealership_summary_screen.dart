@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:dio/dio.dart';
 import 'package:pdf/pdf.dart';
@@ -8,6 +9,7 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../core/constants/app_colors.dart';
 import '../../core/networking/api_client.dart';
 import '../../core/providers/branch_provider.dart';
+import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/file_download.dart';
 import '../auth/auth_notifier.dart';
 
@@ -1940,12 +1942,24 @@ class _DealershipSummaryScreenState
                       ),
                     ],
                   ),
-                  Text(
-                    '$convAll Conv',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFFDC2626),
+                  InkWell(
+                    onTap: () => _openDrilldown(
+                      title: 'Booked / Sold Conversion ($convAll)',
+                      branchId: _selectedBranch,
+                      bookedOnly: true,
+                    ),
+                    borderRadius: BorderRadius.circular(6),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      child: Text(
+                        '$convAll Conv',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFFDC2626),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -1959,18 +1973,59 @@ class _DealershipSummaryScreenState
                   runSpacing: 14,
                   alignment: WrapAlignment.spaceAround,
                   children: [
-                    _buildLargeKpi('Total Leads', leadsAll.toString(),
-                        const Color(0xFF0F172A)),
                     _buildLargeKpi(
-                        'Walk-ins', walkIns.toString(), const Color(0xFF2563EB)),
+                        'Total Leads',
+                        leadsAll.toString(),
+                        const Color(0xFF0F172A),
+                        onTap: () => _openDrilldown(
+                              title: 'Total Leads',
+                              branchId: _selectedBranch,
+                            )),
                     _buildLargeKpi(
-                        'Calls', calls.toString(), const Color(0xFF0D9488)),
+                        'Walk-ins',
+                        walkIns.toString(),
+                        const Color(0xFF2563EB),
+                        onTap: () => _openDrilldown(
+                              title: 'Walk-ins',
+                              branchId: _selectedBranch,
+                              sourceBucket: 'WALK IN',
+                            )),
                     _buildLargeKpi(
-                        'Online', online.toString(), const Color(0xFFF59E0B)),
-                    _buildLargeKpi('Referrals', referrals.toString(),
-                        const Color(0xFF8B5CF6)),
-                    _buildLargeKpi('Booked / Sold', bkAll.toString(),
-                        const Color(0xFF16A34A)),
+                        'Calls',
+                        calls.toString(),
+                        const Color(0xFF0D9488),
+                        onTap: () => _openDrilldown(
+                              title: 'Calls (Tele)',
+                              branchId: _selectedBranch,
+                              sourceBucket: 'TELE',
+                            )),
+                    _buildLargeKpi(
+                        'Online',
+                        online.toString(),
+                        const Color(0xFFF59E0B),
+                        onTap: () => _openDrilldown(
+                              title: 'Online Leads',
+                              branchId: _selectedBranch,
+                              sourceBucket: 'ONLINE',
+                            )),
+                    _buildLargeKpi(
+                        'Referrals',
+                        referrals.toString(),
+                        const Color(0xFF8B5CF6),
+                        onTap: () => _openDrilldown(
+                              title: 'Referrals',
+                              branchId: _selectedBranch,
+                              sourceBucket: 'REFERRAL',
+                            )),
+                    _buildLargeKpi(
+                        'Booked / Sold',
+                        bkAll.toString(),
+                        const Color(0xFF16A34A),
+                        onTap: () => _openDrilldown(
+                              title: 'Booked / Sold',
+                              branchId: _selectedBranch,
+                              bookedOnly: true,
+                            )),
                   ],
                 ),
               ),
@@ -2032,11 +2087,19 @@ class _DealershipSummaryScreenState
                                         fontSize: 12,
                                         fontWeight: FontWeight.w800,
                                         color: Color(0xFF64748B))),
-                                Text(conv,
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w900,
-                                        color: Color(0xFFDC2626))),
+                                InkWell(
+                                  onTap: () => _openDrilldown(
+                                    title: '${b['name'] ?? ''} · Booked ($conv)',
+                                    branchId: bId,
+                                    bookedOnly: true,
+                                  ),
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: Text(conv,
+                                      style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w900,
+                                          color: Color(0xFFDC2626))),
+                                ),
                               ],
                             ),
                             const SizedBox(height: 4),
@@ -2053,10 +2116,29 @@ class _DealershipSummaryScreenState
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                _buildMiniSubKpi('$leads', 'Total'),
-                                _buildMiniSubKpi('$bWalk', 'Walk'),
-                                _buildMiniSubKpi('$bCalls', 'Calls'),
-                                _buildMiniSubKpi('$bRef', 'Ref'),
+                                _buildMiniSubKpi('$leads', 'Total',
+                                    onTap: () => _openDrilldown(
+                                          title: '${b['name'] ?? ''} · Total Leads',
+                                          branchId: bId,
+                                        )),
+                                _buildMiniSubKpi('$bWalk', 'Walk',
+                                    onTap: () => _openDrilldown(
+                                          title: '${b['name'] ?? ''} · Walk-ins',
+                                          branchId: bId,
+                                          sourceBucket: 'WALK IN',
+                                        )),
+                                _buildMiniSubKpi('$bCalls', 'Calls',
+                                    onTap: () => _openDrilldown(
+                                          title: '${b['name'] ?? ''} · Calls',
+                                          branchId: bId,
+                                          sourceBucket: 'TELE',
+                                        )),
+                                _buildMiniSubKpi('$bRef', 'Ref',
+                                    onTap: () => _openDrilldown(
+                                          title: '${b['name'] ?? ''} · Referrals',
+                                          branchId: bId,
+                                          sourceBucket: 'REFERRAL',
+                                        )),
                               ],
                             ),
                           ],
@@ -2127,11 +2209,22 @@ class _DealershipSummaryScreenState
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w700,
                                         color: Color(0xFF1E293B))),
-                                Text('${l}L / ${bk}BK ($c)',
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        color: Color(0xFFDC2626))),
+                                InkWell(
+                                  onTap: () => _openDrilldown(
+                                    title: '${b['name'] ?? ''} · Leads & Bookings',
+                                    branchId: bId,
+                                  ),
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4, vertical: 2),
+                                    child: Text('${l}L / ${bk}BK ($c)',
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
+                                            color: Color(0xFFDC2626))),
+                                  ),
+                                ),
                               ],
                             ),
                             const SizedBox(height: 5),
@@ -2233,16 +2326,36 @@ class _DealershipSummaryScreenState
                       children: [
                         _buildLegendItem(
                             'WALK IN $walkIns (${leadsAll > 0 ? ((walkIns / leadsAll) * 100).round() : 0}%)',
-                            const Color(0xFF2563EB)),
+                            const Color(0xFF2563EB),
+                            onTap: () => _openDrilldown(
+                                  title: 'Walk-in Leads',
+                                  branchId: _selectedBranch,
+                                  sourceBucket: 'WALK IN',
+                                )),
                         _buildLegendItem(
                             'TELE $calls (${leadsAll > 0 ? ((calls / leadsAll) * 100).round() : 0}%)',
-                            const Color(0xFF0D9488)),
+                            const Color(0xFF0D9488),
+                            onTap: () => _openDrilldown(
+                                  title: 'Tele / Call Leads',
+                                  branchId: _selectedBranch,
+                                  sourceBucket: 'TELE',
+                                )),
                         _buildLegendItem(
                             'ONLINE $online (${leadsAll > 0 ? ((online / leadsAll) * 100).round() : 0}%)',
-                            const Color(0xFFF59E0B)),
+                            const Color(0xFFF59E0B),
+                            onTap: () => _openDrilldown(
+                                  title: 'Online Leads',
+                                  branchId: _selectedBranch,
+                                  sourceBucket: 'ONLINE',
+                                )),
                         _buildLegendItem(
                             'REFERRAL $referrals (${leadsAll > 0 ? ((referrals / leadsAll) * 100).round() : 0}%)',
-                            const Color(0xFF8B5CF6)),
+                            const Color(0xFF8B5CF6),
+                            onTap: () => _openDrilldown(
+                                  title: 'Referral Leads',
+                                  branchId: _selectedBranch,
+                                  sourceBucket: 'REFERRAL',
+                                )),
                       ],
                     ),
 
@@ -2283,13 +2396,28 @@ class _DealershipSummaryScreenState
                       children: [
                         _buildLegendItem(
                             'CASH ${_findBreakupVal(modeBreakup, "CASH", "all")} (${leadsAll > 0 ? ((_findBreakupVal(modeBreakup, "CASH", "all") / leadsAll) * 100).round() : 0}%)',
-                            const Color(0xFF16A34A)),
+                            const Color(0xFF16A34A),
+                            onTap: () => _openDrilldown(
+                                  title: 'Cash Enquiries',
+                                  branchId: _selectedBranch,
+                                  purchaseMode: 'Cash',
+                                )),
                         _buildLegendItem(
                             'FINANCE ${_findBreakupVal(modeBreakup, "FINANCE", "all")} (${leadsAll > 0 ? ((_findBreakupVal(modeBreakup, "FINANCE", "all") / leadsAll) * 100).round() : 0}%)',
-                            const Color(0xFF2563EB)),
+                            const Color(0xFF2563EB),
+                            onTap: () => _openDrilldown(
+                                  title: 'Finance Enquiries',
+                                  branchId: _selectedBranch,
+                                  purchaseMode: 'Finance',
+                                )),
                         _buildLegendItem(
                             'EXCHANGE ${_findBreakupVal(modeBreakup, "EXCHANGE", "all")} (${leadsAll > 0 ? ((_findBreakupVal(modeBreakup, "EXCHANGE", "all") / leadsAll) * 100).round() : 0}%)',
-                            const Color(0xFFEA580C)),
+                            const Color(0xFFEA580C),
+                            onTap: () => _openDrilldown(
+                                  title: 'Exchange Enquiries',
+                                  branchId: _selectedBranch,
+                                  exchangeOnly: true,
+                                )),
                       ],
                     ),
 
@@ -2304,6 +2432,11 @@ class _DealershipSummaryScreenState
                             '${topSourceEntry.key} (${leadsAll > 0 ? ((topSourceEntry.value / leadsAll) * 100).round() : 0}%)',
                             const Color(0xFFEFF6FF),
                             const Color(0xFF1D4ED8),
+                            onTap: () => _openDrilldown(
+                              title: 'Top Source: ${topSourceEntry.key}',
+                              branchId: _selectedBranch,
+                              sourceBucket: topSourceEntry.key,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -2313,6 +2446,11 @@ class _DealershipSummaryScreenState
                             '${leadsAll > 0 ? ((_findBreakupVal(modeBreakup, "FINANCE", "all") / leadsAll) * 100).round() : 0}% (${_findBreakupVal(modeBreakup, "FINANCE", "all")})',
                             const Color(0xFFEFF6FF),
                             const Color(0xFF1D4ED8),
+                            onTap: () => _openDrilldown(
+                              title: 'Finance Enquiries',
+                              branchId: _selectedBranch,
+                              purchaseMode: 'Finance',
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -2322,6 +2460,11 @@ class _DealershipSummaryScreenState
                             '${leadsAll > 0 ? ((_findBreakupVal(modeBreakup, "EXCHANGE", "all") / leadsAll) * 100).round() : 0}% (${_findBreakupVal(modeBreakup, "EXCHANGE", "all")})',
                             const Color(0xFFFFF7ED),
                             const Color(0xFFC2410C),
+                            onTap: () => _openDrilldown(
+                              title: 'Exchange Enquiries',
+                              branchId: _selectedBranch,
+                              exchangeOnly: true,
+                            ),
                           ),
                         ),
                       ],
@@ -2446,25 +2589,59 @@ class _DealershipSummaryScreenState
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 8),
                                   child: Center(
+                                      child: InkWell(
+                                    onTap: () => _openDrilldown(
+                                      title: '$label · Leads',
+                                      branchId: _selectedBranch,
+                                      modelName: label,
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 2),
                                       child: Text('$tLeads',
                                           style: const TextStyle(
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.w700,
-                                              color: Color(0xFF2563EB))))),
+                                              color: Color(0xFF2563EB))),
+                                    ),
+                                  ))),
                               Padding(
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 8),
                                   child: Center(
+                                      child: InkWell(
+                                    onTap: () => _openDrilldown(
+                                      title: '$label · Booked',
+                                      branchId: _selectedBranch,
+                                      modelName: label,
+                                      bookedOnly: true,
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 2),
                                       child: Text('$tBk',
                                           style: const TextStyle(
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.w700,
-                                              color: Color(0xFF16A34A))))),
+                                              color: Color(0xFF16A34A))),
+                                    ),
+                                  ))),
                               Padding(
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 8),
                                   child: Center(
-                                      child: _buildMtdShortText(mtdVal))),
+                                      child: InkWell(
+                                    onTap: () => _openDrilldown(
+                                      title: '$label · MTD',
+                                      branchId: _selectedBranch,
+                                      modelName: label,
+                                      forceMtd: true,
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: _buildMtdShortText(mtdVal),
+                                  ))),
                             ],
                           );
                         }),
@@ -2599,36 +2776,92 @@ class _DealershipSummaryScreenState
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 8),
                                   child: Center(
+                                      child: InkWell(
+                                    onTap: () => _openDrilldown(
+                                      title: '$label · Booked',
+                                      branchId: _selectedBranch,
+                                      salesExecName: label,
+                                      bookedOnly: true,
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 2),
                                       child: Text('$todayBk',
                                           style: const TextStyle(
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.bold,
-                                              color: Color(0xFF16A34A))))),
+                                              color: Color(0xFF16A34A))),
+                                    ),
+                                  ))),
                               Padding(
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 8),
                                   child: Center(
+                                      child: InkWell(
+                                    onTap: () => _openDrilldown(
+                                      title: '$label · MTD Leads',
+                                      branchId: _selectedBranch,
+                                      salesExecName: label,
+                                      forceMtd: true,
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 2),
                                       child: Text(mtdL,
                                           style: const TextStyle(
                                               fontSize: 12.5,
-                                              color: Color(0xFF475569))))),
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFF2563EB))),
+                                    ),
+                                  ))),
                               Padding(
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 8),
                                   child: Center(
+                                      child: InkWell(
+                                    onTap: () => _openDrilldown(
+                                      title: '$label · MTD Booked',
+                                      branchId: _selectedBranch,
+                                      salesExecName: label,
+                                      bookedOnly: true,
+                                      forceMtd: true,
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 2),
                                       child: Text(mtdB,
                                           style: const TextStyle(
                                               fontSize: 12.5,
-                                              color: Color(0xFF475569))))),
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFF16A34A))),
+                                    ),
+                                  ))),
                               Padding(
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 8),
                                   child: Center(
+                                      child: InkWell(
+                                    onTap: () => _openDrilldown(
+                                      title: '$label · MTD Booked ($mtdC%)',
+                                      branchId: _selectedBranch,
+                                      salesExecName: label,
+                                      bookedOnly: true,
+                                      forceMtd: true,
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 2),
                                       child: Text('$mtdC%',
                                           style: const TextStyle(
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.w800,
-                                              color: Color(0xFFDC2626))))),
+                                              color: Color(0xFFDC2626))),
+                                    ),
+                                  ))),
                             ],
                           );
                         }),
@@ -2684,8 +2917,10 @@ class _DealershipSummaryScreenState
     );
   }
 
-  Widget _buildMixHighlightCard(String title, String val, Color bg, Color fg) {
-    return Container(
+  Widget _buildMixHighlightCard(
+      String title, String val, Color bg, Color fg,
+      {VoidCallback? onTap}) {
+    final card = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: bg,
@@ -2706,56 +2941,520 @@ class _DealershipSummaryScreenState
         ],
       ),
     );
-  }
-
-  Widget _buildLargeKpi(String label, String value, Color color) {
-    return Column(
-      children: [
-        Text(value,
-            style: TextStyle(
-                fontSize: 26, fontWeight: FontWeight.w900, color: color)),
-        const SizedBox(height: 2),
-        Text(label,
-            style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF64748B))),
-      ],
+    if (onTap == null) return card;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: card,
     );
   }
 
-  Widget _buildMiniSubKpi(String val, String label) {
-    return Column(
-      children: [
-        Text(val,
-            style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF0F172A))),
-        Text(label,
-            style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF94A3B8))),
-      ],
+  Widget _buildLargeKpi(String label, String value, Color color,
+      {VoidCallback? onTap}) {
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      child: Column(
+        children: [
+          Text(value,
+              style: TextStyle(
+                  fontSize: 26, fontWeight: FontWeight.w900, color: color)),
+          const SizedBox(height: 2),
+          Text(label,
+              style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF64748B))),
+        ],
+      ),
+    );
+    if (onTap == null) return content;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: content,
     );
   }
 
-  Widget _buildLegendItem(String label, Color color) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-        const SizedBox(width: 4),
-        Text(label,
-            style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF475569))),
-      ],
+  Widget _buildMiniSubKpi(String val, String label, {VoidCallback? onTap}) {
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      child: Column(
+        children: [
+          Text(val,
+              style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900,
+                  color: Color(0xFF0F172A))),
+          Text(label,
+              style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF94A3B8))),
+        ],
+      ),
+    );
+    if (onTap == null) return content;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: content,
+    );
+  }
+
+  Widget _buildLegendItem(String label, Color color, {VoidCallback? onTap}) {
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 4),
+          Text(label,
+              style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF475569))),
+        ],
+      ),
+    );
+    if (onTap == null) return row;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: row,
+    );
+  }
+
+  bool _matchesSourceBucket(Map<String, dynamic> e, String bucket) {
+    final srcName =
+        (e['leadSource']?['name'] ?? e['enquiryType'] ?? '').toString().toUpperCase();
+    switch (bucket.toUpperCase()) {
+      case 'WALK IN':
+      case 'WALK-IN':
+        return srcName.contains('WALK') || srcName.contains('SHOWROOM');
+      case 'TELE':
+      case 'CALL':
+      case 'CALLS':
+        return srcName.contains('TELE') || srcName.contains('CALL');
+      case 'REFERRAL':
+        return srcName.contains('REFERRAL');
+      case 'ONLINE':
+        return srcName.contains('ONLINE') ||
+            srcName.contains('WEB') ||
+            srcName.contains('BIKE') ||
+            srcName.contains('CAR') ||
+            srcName.contains('GOOGLE') ||
+            srcName.contains('META') ||
+            srcName.contains('FACEBOOK') ||
+            srcName.contains('INSTAGRAM') ||
+            srcName.contains('ADS') ||
+            srcName.contains('DIGITAL');
+      default:
+        return srcName.contains(bucket.toUpperCase());
+    }
+  }
+
+  Future<void> _openDrilldown({
+    required String title,
+    String branchId = 'all',
+    String? sourceBucket,
+    String? purchaseMode,
+    bool bookedOnly = false,
+    bool exchangeOnly = false,
+    String? modelName,
+    String? salesExecName,
+    bool forceMtd = false,
+  }) async {
+    final period = forceMtd ? 'mtd' : _selectedPeriod;
+    final refDate = _selectedDate;
+    late final DateTime startDt;
+    late final DateTime endDt;
+
+    if (period == 'custom' && !forceMtd) {
+      startDt = _fromDate;
+      endDt = _toDate;
+    } else if (period == 'week') {
+      startDt = refDate.subtract(const Duration(days: 7));
+      endDt = refDate;
+    } else if (period == 'mtd') {
+      startDt = DateTime(refDate.year, refDate.month, 1);
+      endDt = refDate;
+    } else if (period == 'ytd') {
+      startDt = DateTime(refDate.year, 1, 1);
+      endDt = refDate;
+    } else {
+      startDt = refDate;
+      endDt = refDate;
+    }
+
+    final fromIso = '${DateFormat('yyyy-MM-dd').format(startDt)}T00:00:00.000Z';
+    final toIso = '${DateFormat('yyyy-MM-dd').format(endDt)}T23:59:59.999Z';
+
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) {
+        return FutureBuilder<List<Map<String, dynamic>>>(
+          future: () async {
+            final dio = ref.read(dioProvider);
+            final params = <String, dynamic>{
+              'from': fromIso,
+              'to': toIso,
+              if (branchId != 'all' && branchId.isNotEmpty) 'branchId': branchId,
+            };
+            final res = await dio.get('/enquiries', queryParameters: params);
+            final rawList = (res.data is List ? res.data as List : <dynamic>[])
+                .map((x) => Map<String, dynamic>.from(x as Map))
+                .toList();
+
+            return rawList.where((e) {
+              if (bookedOnly) {
+                final st = (e['status'] ?? '').toString().toUpperCase();
+                if (st != 'BOOKED' && st != 'INVOICED') return false;
+              }
+              if (sourceBucket != null && sourceBucket.isNotEmpty) {
+                if (!_matchesSourceBucket(e, sourceBucket)) return false;
+              }
+              if (purchaseMode != null && purchaseMode.isNotEmpty) {
+                final pm = (e['purchaseMode'] ?? '').toString().toLowerCase();
+                if (pm != purchaseMode.toLowerCase()) return false;
+              }
+              if (exchangeOnly) {
+                final ex = (e['exchange'] ?? 'No').toString().toLowerCase();
+                if (!ex.startsWith('yes')) return false;
+              }
+              if (modelName != null && modelName.isNotEmpty) {
+                final quotes = (e['quotations'] as List?) ?? [];
+                final vName = quotes.isNotEmpty
+                    ? (quotes.first['vehicle']?['name'] ?? '').toString()
+                    : '';
+                if (!vName.toLowerCase().contains(modelName.toLowerCase())) {
+                  return false;
+                }
+              }
+              if (salesExecName != null && salesExecName.isNotEmpty) {
+                final repName = (e['assignedTo']?['name'] ??
+                        e['createdBy']?['name'] ??
+                        '')
+                    .toString();
+                if (repName.toLowerCase() != salesExecName.toLowerCase()) {
+                  return false;
+                }
+              }
+              return true;
+            }).toList();
+          }(),
+          builder: (ctx, snap) {
+            final items = snap.data ?? [];
+            return Dialog(
+              backgroundColor: Colors.white,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+              child: ConstrainedBox(
+                constraints:
+                    const BoxConstraints(maxWidth: 920, maxHeight: 640),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 16),
+                      decoration: const BoxDecoration(
+                        border: Border(
+                            bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '$title (${period.toUpperCase()})',
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF0F172A),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  snap.connectionState ==
+                                          ConnectionState.waiting
+                                      ? 'Loading matching enquiries...'
+                                      : '${items.length} ${items.length == 1 ? 'record' : 'records'} found',
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            icon: const Icon(Icons.close),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: snap.connectionState == ConnectionState.waiting
+                          ? const Center(child: CircularProgressIndicator())
+                          : snap.hasError
+                              ? Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(24),
+                                    child: Text(
+                                      'Could not load details: ${snap.error}',
+                                      style: const TextStyle(
+                                          color: Color(0xFFDC2626)),
+                                    ),
+                                  ),
+                                )
+                              : items.isEmpty
+                                  ? const Center(
+                                      child: Text(
+                                        'No enquiries match this metric for the selected period.',
+                                        style: TextStyle(
+                                            fontSize: 13.5,
+                                            color: Color(0xFF64748B)),
+                                      ),
+                                    )
+                                  : ListView.separated(
+                                      padding: const EdgeInsets.all(16),
+                                      itemCount: items.length,
+                                      separatorBuilder: (_, __) =>
+                                          const SizedBox(height: 8),
+                                      itemBuilder: (_, idx) {
+                                        final e = items[idx];
+                                        final cust =
+                                            (e['customer'] as Map?) ?? {};
+                                        final quotes =
+                                            (e['quotations'] as List?) ?? [];
+                                        final q = quotes.isNotEmpty
+                                            ? quotes.first as Map
+                                            : null;
+                                        final vName =
+                                            q?['vehicle']?['name']?.toString() ??
+                                                '-';
+                                        final colour =
+                                            q?['colourName']?.toString() ?? '';
+                                        final qNo =
+                                            q?['quoteNumber']?.toString() ??
+                                                '';
+                                        final total = q?['grandTotal'];
+                                        final status =
+                                            (e['status'] ?? 'ACTIVE')
+                                                .toString()
+                                                .toUpperCase();
+                                        final branchName =
+                                            e['branch']?['name']?.toString() ??
+                                                '-';
+                                        final repName = (e['assignedTo']
+                                                    ?['name'] ??
+                                                e['createdBy']?['name'] ??
+                                                '-')
+                                            .toString();
+                                        final sourceLabel = (e['leadSource']
+                                                    ?['name'] ??
+                                                e['enquiryType'] ??
+                                                '-')
+                                            .toString();
+                                        final modeLabel =
+                                            (e['purchaseMode'] ?? 'Cash')
+                                                .toString();
+                                        final dt = DateTime.tryParse(
+                                            e['createdAt']?.toString() ?? '');
+                                        final dtStr = dt != null
+                                            ? DateFormat('dd MMM, hh:mm a')
+                                                .format(dt.toLocal())
+                                            : '';
+
+                                        return InkWell(
+                                          onTap: () {
+                                            Navigator.pop(ctx);
+                                            context.push('/enquiries/customize',
+                                                extra: {'enquiry': e});
+                                          },
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          child: Container(
+                                            padding: const EdgeInsets.all(12),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFF8FAFC),
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                              border: Border.all(
+                                                  color:
+                                                      const Color(0xFFE2E8F0)),
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Expanded(
+                                                  flex: 3,
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        cust['name']
+                                                                ?.toString() ??
+                                                            'Customer',
+                                                        style: const TextStyle(
+                                                          fontSize: 13.5,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          color:
+                                                              Color(0xFF0F172A),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 2),
+                                                      Text(
+                                                        '${cust['mobile'] ?? '-'} • $branchName • $repName',
+                                                        style: const TextStyle(
+                                                          fontSize: 12,
+                                                          color:
+                                                              Color(0xFF64748B),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                Expanded(
+                                                  flex: 3,
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        colour.isNotEmpty
+                                                            ? '$vName ($colour)'
+                                                            : vName,
+                                                        style: const TextStyle(
+                                                          fontSize: 13,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color:
+                                                              Color(0xFF1E293B),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 2),
+                                                      Text(
+                                                        '$sourceLabel · $modeLabel${qNo.isNotEmpty ? ' · #$qNo' : ''}',
+                                                        style: const TextStyle(
+                                                          fontSize: 11.5,
+                                                          color:
+                                                              Color(0xFF64748B),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.end,
+                                                  children: [
+                                                    if (total != null)
+                                                      Text(
+                                                        CurrencyFormatter
+                                                            .format(total),
+                                                        style: const TextStyle(
+                                                          fontSize: 13.5,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color:
+                                                              Color(0xFFDC2626),
+                                                        ),
+                                                      ),
+                                                    const SizedBox(height: 3),
+                                                    Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        Container(
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .symmetric(
+                                                                  horizontal: 7,
+                                                                  vertical: 2),
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            color: status ==
+                                                                        'BOOKED' ||
+                                                                    status ==
+                                                                        'INVOICED'
+                                                                ? const Color(
+                                                                    0xFFDCFCE7)
+                                                                : const Color(
+                                                                    0xFFEFF6FF),
+                                                            borderRadius:
+                                                                BorderRadius
+                                                                    .circular(
+                                                                        6),
+                                                          ),
+                                                          child: Text(
+                                                            status,
+                                                            style: TextStyle(
+                                                              fontSize: 10.5,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                              color: status ==
+                                                                          'BOOKED' ||
+                                                                      status ==
+                                                                          'INVOICED'
+                                                                  ? const Color(
+                                                                      0xFF15803D)
+                                                                  : const Color(
+                                                                      0xFF1D4ED8),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        if (dtStr
+                                                            .isNotEmpty) ...[
+                                                          const SizedBox(
+                                                              width: 6),
+                                                          Text(
+                                                            dtStr,
+                                                            style:
+                                                                const TextStyle(
+                                                              fontSize: 11,
+                                                              color: Color(
+                                                                  0xFF94A3B8),
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ],
+                                                    ),
+                                                  ],
+                                                ),
+                                                const SizedBox(width: 8),
+                                                const Icon(
+                                                  Icons.chevron_right,
+                                                  size: 18,
+                                                  color: Color(0xFF94A3B8),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

@@ -383,5 +383,14 @@ export class EnquiriesService {
       });
     });
   }
+
+  async endTalk(id: string, user: any) {
+    await this.findOne(id, user);
+    return this.prisma.enquiry.update({
+      where: { id },
+      data: { talkEndedAt: new Date() },
+      select: { id: true, talkEndedAt: true },
+    });
+  }
 }
 

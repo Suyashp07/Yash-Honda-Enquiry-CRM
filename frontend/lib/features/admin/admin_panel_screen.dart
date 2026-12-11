@@ -45,6 +45,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
   final _ifscCtrl = TextEditingController();
   final _upiCtrl = TextEditingController();
   final _hypoCtrl = TextEditingController(text: '500');
+  final _defaultTalkMinsCtrl = TextEditingController(text: '20');
   bool _applyHypo = true;
   String? _logoUrl;
   String? _upiQrUrl;
@@ -82,6 +83,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
     _ifscCtrl.dispose();
     _upiCtrl.dispose();
     _hypoCtrl.dispose();
+    _defaultTalkMinsCtrl.dispose();
     super.dispose();
   }
 
@@ -126,6 +128,8 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
           _ifscCtrl.text = data['ifsc'] ?? 'HDFC0001234';
           _upiCtrl.text = data['upiId'] ?? 'yashhonda@hdfcbank';
           _hypoCtrl.text = data['hypothecationCharge']?.toString() ?? '500';
+          _defaultTalkMinsCtrl.text =
+              data['defaultTalkMinutes']?.toString() ?? '20';
           _applyHypo = data['applyHypothecationDefault'] ?? true;
           _logoUrl = data['logoUrl']?.toString();
           _upiQrUrl = data['upiQrUrl']?.toString();
@@ -3930,6 +3934,8 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
         'ifsc': _ifscCtrl.text.trim(),
         'upiId': _upiCtrl.text.trim(),
         'hypothecationCharge': num.tryParse(_hypoCtrl.text.trim()) ?? 0,
+        'defaultTalkMinutes':
+            (int.tryParse(_defaultTalkMinsCtrl.text.trim()) ?? 20).clamp(1, 240),
         'applyHypothecationDefault': _applyHypo,
         'logoUrl': _logoUrl,
         'upiQrUrl': _upiQrUrl,
@@ -6307,6 +6313,34 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
               const SizedBox(width: 4),
               const Text('Apply by default on Finance leads',
                   style: TextStyle(fontSize: 13, color: Color(0xFF1E293B))),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Text('Default Enquiry Talk Timer (Minutes)',
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF334155))),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              SizedBox(
+                width: 180,
+                child: TextField(
+                  controller: _defaultTalkMinsCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: _companyProfileInputDecoration('20'),
+                  style:
+                      const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'Auto-closes rep talk session on Live Floor dashboard after sending quotation.',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                ),
+              ),
             ],
           ),
         ],

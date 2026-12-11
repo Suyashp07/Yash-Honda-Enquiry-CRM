@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -40,22 +41,118 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
   String? _waStatus;
   String? _emailStatus;
   Map<String, dynamic>? _companySettings;
+  bool _talkEnded = false;
+  DateTime? _talkEndedAt;
+  bool _isEndingTalk = false;
+  int _remainingSeconds = 0;
+  Timer? _talkTimer;
 
   @override
   void initState() {
     super.initState();
+    final existingEnd = widget.enquiry['talkEndedAt']?.toString();
+    if (existingEnd != null && existingEnd.isNotEmpty) {
+      _talkEnded = true;
+      _talkEndedAt = DateTime.tryParse(existingEnd)?.toLocal();
+    }
     _loadCompanySettings();
+  }
+
+  @override
+  void dispose() {
+    _talkTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadCompanySettings() async {
     try {
       final res = await ref.read(dioProvider).get('/settings');
       if (res.data is Map && mounted) {
+        final settings = Map<String, dynamic>.from(res.data as Map);
         setState(() {
-          _companySettings = Map<String, dynamic>.from(res.data as Map);
+          _companySettings = settings;
         });
+        _startTalkCountdown(settings);
       }
     } catch (_) {}
+  }
+
+  void _startTalkCountdown(Map<String, dynamic> settings) {
+    if (_talkEnded) return;
+    final mins = int.tryParse(settings['defaultTalkMinutes']?.toString() ?? '') ?? 20;
+    final createdAt =
+        DateTime.tryParse(widget.enquiry['createdAt']?.toString() ?? '') ??
+            DateTime.now();
+    final deadline = createdAt.add(Duration(minutes: mins));
+    final diff = deadline.difference(DateTime.now()).inSeconds;
+    if (diff <= 0) {
+      _endEnquiryTalk(autoClosed: true);
+      return;
+    }
+    setState(() => _remainingSeconds = diff);
+    _talkTimer?.cancel();
+    _talkTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      final left = deadline.difference(DateTime.now()).inSeconds;
+      if (left <= 0) {
+        t.cancel();
+        _endEnquiryTalk(autoClosed: true);
+      } else {
+        setState(() => _remainingSeconds = left);
+      }
+    });
+  }
+
+  Future<void> _endEnquiryTalk({bool autoClosed = false}) async {
+    if (_talkEnded || _isEndingTalk) return;
+    final enqId = widget.enquiry['id']?.toString();
+    if (enqId == null || enqId.isEmpty) return;
+
+    setState(() => _isEndingTalk = true);
+    try {
+      final res = await ref.read(dioProvider).post('/enquiries/$enqId/end-talk');
+      _talkTimer?.cancel();
+      final endedStr = res.data is Map ? res.data['talkEndedAt']?.toString() : null;
+      final endedDt = (endedStr != null ? DateTime.tryParse(endedStr) : null)?.toLocal() ??
+          DateTime.now();
+      if (mounted) {
+        setState(() {
+          _talkEnded = true;
+          _talkEndedAt = endedDt;
+          _remainingSeconds = 0;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFF16A34A),
+            content: Text(
+              autoClosed
+                  ? 'Enquiry talk timer completed — end time recorded (${DateFormat('hh:mm a').format(endedDt)}).'
+                  : 'Enquiry talk ended at ${DateFormat('hh:mm a').format(endedDt)}.',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!autoClosed && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppColors.danger,
+            content: Text('Could not record end time: $e'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isEndingTalk = false);
+    }
+  }
+
+  String _formatCountdown(int secs) {
+    final m = (secs ~/ 60).toString().padLeft(2, '0');
+    final s = (secs % 60).toString().padLeft(2, '0');
+    return '$m:$s';
   }
 
   String _pdfRs(num amount) =>
@@ -355,12 +452,16 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
       String lastMsg = 'Quotation accepted for email delivery.';
 
       for (final recipientEmail in recipients) {
+        final isCompanyRecipient =
+            recipientEmail.toLowerCase() == initialCompanyEmail.toLowerCase() &&
+                initialCompanyEmail.isNotEmpty;
         final res = await dio.post('/communications/email', data: {
           'enquiryId': widget.enquiry['id'],
           'recipientEmail': recipientEmail,
           'subject':
               'Your Vehicle Quotation - ${widget.quotation['vehicle']?['name'] ?? 'Yash Honda'}',
           'quotationId': widget.quotation['id'],
+          'includeBrochure': !isCompanyRecipient,
         });
         final ok = res.data is Map && res.data['success'] == true;
         if (!ok) allOk = false;
@@ -1037,6 +1138,52 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
                         ),
                       ),
                       const SizedBox(width: 12),
+                      if (_talkEnded)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDCFCE7),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFF86EFAC)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.check_circle_outline,
+                                  size: 16, color: Color(0xFF15803D)),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Talk Ended · ${DateFormat('hh:mm a').format(_talkEndedAt ?? DateTime.now())}',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF15803D),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFDC2626),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 11),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
+                          ),
+                          onPressed: _isEndingTalk ? null : () => _endEnquiryTalk(),
+                          icon: const Icon(Icons.stop_circle_outlined, size: 17),
+                          label: Text(
+                            _remainingSeconds > 0
+                                ? 'End Talk (${_formatCountdown(_remainingSeconds)})'
+                                : 'End Enquiry Talk',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      const SizedBox(width: 8),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           foregroundColor: const Color(0xFF0F172A),

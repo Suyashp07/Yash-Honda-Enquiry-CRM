@@ -1150,6 +1150,39 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
             ),
           );
         }),
+        const SizedBox(width: 8),
+        Tooltip(
+          message: 'View trackcard icon guide',
+          child: InkWell(
+            onTap: _showIconLegendDialog,
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.info_outline_rounded,
+                      size: 16, color: Color(0xFF475569)),
+                  SizedBox(width: 5),
+                  Text(
+                    'Icon Guide',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF475569),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
 
         const Spacer(),
 
@@ -1576,6 +1609,212 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
     return _buildRowsTimelineGrid(reps, sessions, cellWidth, nowSlotTarget);
   }
 
+  void _showIconLegendDialog() {
+    Widget item(Widget badge, String label, String desc) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
+          children: [
+            badge,
+            const SizedBox(width: 10),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF0F172A),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                desc,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget iconBadge(IconData icon, Color fg, Color bg) {
+      return Container(
+        width: 24,
+        height: 24,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        alignment: Alignment.center,
+        child: Icon(icon, size: 14, color: fg),
+      );
+    }
+
+    Widget textBadge(String txt, Color fg, Color bg) {
+      return Container(
+        width: 24,
+        height: 24,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          txt,
+          style: TextStyle(
+            fontSize: 9.5,
+            fontWeight: FontWeight.w900,
+            color: fg,
+          ),
+        ),
+      );
+    }
+
+    Widget section(String title, List<Widget> children) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF64748B),
+              letterSpacing: 0.6,
+            ),
+          ),
+          const SizedBox(height: 4),
+          ...children,
+          const SizedBox(height: 12),
+        ],
+      );
+    }
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        title: const Row(
+          children: [
+            Icon(Icons.grid_view_rounded, size: 18, color: Color(0xFFDC2626)),
+            SizedBox(width: 8),
+            Text(
+              'Trackcard Icon Guide',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                section('LEAD SOURCE', [
+                  item(
+                    iconBadge(Icons.storefront_rounded,
+                        const Color(0xFF2563EB), const Color(0xFFEFF6FF)),
+                    'Walk-in',
+                    'Showroom walk-in customer',
+                  ),
+                  item(
+                    iconBadge(Icons.call_rounded, const Color(0xFF0D9488),
+                        const Color(0xFFF0FDFA)),
+                    'Telephonic',
+                    'Inbound or outbound phone enquiry',
+                  ),
+                  item(
+                    iconBadge(Icons.handshake_rounded,
+                        const Color(0xFF7C3AED), const Color(0xFFF5F3FF)),
+                    'Referral',
+                    'Customer / partner reference',
+                  ),
+                  item(
+                    iconBadge(Icons.public_rounded, const Color(0xFFD97706),
+                        const Color(0xFFFFFBEB)),
+                    'Online',
+                    'Website, BikeDekho, Google or Meta',
+                  ),
+                ]),
+                section('DEALERSHIP WING', [
+                  item(
+                    textBadge('BW', const Color(0xFFFBBF24),
+                        const Color(0xFF0F172A)),
+                    'BigWing',
+                    'Premium 300cc–1800cc motorcycle',
+                  ),
+                  item(
+                    textBadge('RW', const Color(0xFFDC2626),
+                        const Color(0xFFFEF2F2)),
+                    'RedWing',
+                    'Commuter scooter & motorcycle',
+                  ),
+                ]),
+                section('VEHICLE & CUSTOMER', [
+                  item(
+                    iconBadge(Icons.moped_outlined, const Color(0xFF334155),
+                        const Color(0xFFF1F5F9)),
+                    'Scooter',
+                    'Activa, Dio, ADV 160',
+                  ),
+                  item(
+                    iconBadge(Icons.two_wheeler_rounded,
+                        const Color(0xFF334155), const Color(0xFFF1F5F9)),
+                    'Bike',
+                    'Motorcycles & BigBikes',
+                  ),
+                  item(
+                    iconBadge(Icons.male_rounded, const Color(0xFF2563EB),
+                        const Color(0xFFEFF6FF)),
+                    'Male',
+                    'Male customer',
+                  ),
+                  item(
+                    iconBadge(Icons.female_rounded, const Color(0xFFDB2777),
+                        const Color(0xFFFDF2F8)),
+                    'Female',
+                    'Female customer',
+                  ),
+                ]),
+                section('PAYMENT & TRADE-IN', [
+                  item(
+                    iconBadge(Icons.account_balance_outlined,
+                        const Color(0xFF4F46E5), const Color(0xFFEEF2FF)),
+                    'Finance',
+                    'Loan / EMI purchase mode',
+                  ),
+                  item(
+                    iconBadge(Icons.currency_rupee_rounded,
+                        const Color(0xFF15803D), const Color(0xFFF0FDF4)),
+                    'Cash',
+                    'Full cash payment',
+                  ),
+                  item(
+                    iconBadge(Icons.sync_alt_rounded, const Color(0xFFEA580C),
+                        const Color(0xFFFFF7ED)),
+                    'Exchange',
+                    'Old two-wheeler exchange',
+                  ),
+                ]),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   // --- Rows Mode: Reps as Rows (Horizontal Time with Pinned Left Rep Column) ---
   Widget _buildRowsTimelineGrid(
     List<dynamic> reps,
@@ -1583,7 +1822,7 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
     double cellWidth,
     String? nowSlotTarget,
   ) {
-    final double rowHeight = (72.0 * (_zoomLevel / 100.0)).clamp(54.0, 160.0);
+    final double rowHeight = (48.0 * (_zoomLevel / 100.0)).clamp(38.0, 120.0);
 
     // Precompute per-rep session metadata so left pinned column and right grid stay in sync
     final repRowsData = reps.map((rep) {
@@ -1727,56 +1966,50 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
                         child: Row(
                           children: [
                             CircleAvatar(
-                              radius: 15,
-                              backgroundColor: const Color(0xFFF1F5F9),
+                              radius: 13,
+                              backgroundColor: isBusy
+                                  ? const Color(0xFFFEE2E2)
+                                  : const Color(0xFFDCFCE7),
                               child: Text(
                                 avatarLetter,
-                                style: const TextStyle(
-                                  fontSize: 12.5,
+                                style: TextStyle(
+                                  fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF475569),
+                                  color: isBusy
+                                      ? const Color(0xFFDC2626)
+                                      : const Color(0xFF15803D),
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 8),
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
+                              child: Row(
                                 children: [
-                                  Text(
-                                    repName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF0F172A),
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: isBusy
+                                          ? const Color(0xFFDC2626)
+                                          : const Color(0xFF16A34A),
+                                      shape: BoxShape.circle,
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
-                                  if (isBusy)
-                                    Text(
-                                      'With $customerName',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w500,
-                                        color: Color(0xFFDC2626),
-                                      ),
-                                    )
-                                  else
-                                    const Text(
-                                      'Available',
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      repName,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w500,
-                                        color: Color(0xFF16A34A),
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: isBusy
+                                            ? const Color(0xFFDC2626)
+                                            : const Color(0xFF15803D),
                                       ),
                                     ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -1907,7 +2140,7 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
 
                                 return Container(
                                   width: cellWidth,
-                                  padding: const EdgeInsets.all(5),
+                                  padding: const EdgeInsets.all(3),
                                   decoration: BoxDecoration(
                                     color: isNow
                                         ? const Color(0xFFFFFBEB)
@@ -2233,6 +2466,49 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
   }
 
   // --- Session Block matching prototype screenshot ---
+  static const Set<String> _femaleFirstNames = {
+    'anita', 'anjali', 'ashwini', 'jyoti', 'kavita', 'manisha', 'meena',
+    'namrata', 'neha', 'pallavi', 'pooja', 'priya', 'rupali', 'sheetal',
+    'shruti', 'sneha', 'snehal', 'sonali', 'sunita', 'supriya', 'swati',
+    'tanvi', 'vandana', 'varsha', 'aarti', 'aditi', 'amruta', 'archana',
+    'bhavna', 'deepali', 'divya', 'gauri', 'geeta', 'komal', 'lakshmi',
+    'madhuri', 'mayuri', 'monika', 'nikita', 'nisha', 'prachi', 'pragati',
+    'pranali', 'priyanka', 'radha', 'rashmi', 'rekha', 'revati', 'rohini',
+    'roshni', 'rutuja', 'sadhana', 'sakshi', 'sayali', 'seema', 'shilpa',
+    'shital', 'shradha', 'shweta', 'smita', 'sonal', 'vaishali', 'vidya',
+  };
+
+  bool _isFemaleCustomer(Map<String, dynamic> session, String customerName) {
+    final g = (session['gender'] ?? session['customer_gender'] ?? '')
+        .toString()
+        .toLowerCase();
+    if (g == 'f' || g == 'female') return true;
+    if (g == 'm' || g == 'male') return false;
+    final lower = customerName.trim().toLowerCase();
+    if (lower.startsWith('mrs') ||
+        lower.startsWith('ms.') ||
+        lower.startsWith('ms ') ||
+        lower.startsWith('miss ')) {
+      return true;
+    }
+    final firstWord =
+        lower.split(RegExp(r'\s+')).firstWhere((w) => w.isNotEmpty, orElse: () => '');
+    return _femaleFirstNames.contains(firstWord);
+  }
+
+  bool _isScooterSession(Map<String, dynamic> session, String vehicleName) {
+    final cat = (session['vehicle_category'] ?? session['category'] ?? '')
+        .toString()
+        .toLowerCase();
+    if (cat.contains('scooter')) return true;
+    final v = vehicleName.toLowerCase();
+    return v.contains('activa') ||
+        v.contains('dio') ||
+        v.contains('adv') ||
+        v.contains('grazia') ||
+        v.contains('scooter');
+  }
+
   Widget _buildSessionBlock(Map<String, dynamic> session, String repName) {
     final customer = session['customer_name'] ?? 'Guest';
     final vehicle = session['vehicle_name'] ?? 'Honda Model';
@@ -2268,10 +2544,108 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
         isBooked ? 'Booked' : (isInProgress ? 'In progress' : 'Quote');
     final bool showClock = isInProgress ||
         (isBooked && vehicle.toString().toLowerCase().contains('unicorn'));
+    final bool isFemale = _isFemaleCustomer(session, customer.toString());
+    final bool isScooter = _isScooterSession(session, vehicle.toString());
+
+    // Source icon (Walk-in / Telephonic / Referral / Online)
+    final enqType = (session['enquiryType'] ?? 'Walk-in').toString().toLowerCase();
+    final IconData sourceIcon;
+    final Color sourceColor;
+    final Color sourceBg;
+    final String sourceLabel;
+    if (enqType.contains('tele') || enqType.contains('call')) {
+      sourceIcon = Icons.call_rounded;
+      sourceColor = const Color(0xFF0D9488);
+      sourceBg = const Color(0xFFF0FDFA);
+      sourceLabel = 'Telephonic';
+    } else if (enqType.contains('ref')) {
+      sourceIcon = Icons.handshake_rounded;
+      sourceColor = const Color(0xFF7C3AED);
+      sourceBg = const Color(0xFFF5F3FF);
+      sourceLabel = 'Referral';
+    } else if (enqType.contains('online') || enqType.contains('web')) {
+      sourceIcon = Icons.public_rounded;
+      sourceColor = const Color(0xFFD97706);
+      sourceBg = const Color(0xFFFFFBEB);
+      sourceLabel = 'Online';
+    } else {
+      sourceIcon = Icons.storefront_rounded;
+      sourceColor = const Color(0xFF2563EB);
+      sourceBg = const Color(0xFFEFF6FF);
+      sourceLabel = 'Walk-in';
+    }
+
+    // Wing badge (BigWing vs RedWing)
+    final wingRaw = (session['wing'] ?? '').toString().toLowerCase();
+    final catRaw = (session['vehicle_category'] ?? '').toString().toLowerCase();
+    final enqNum = (session['enquiryNumber'] ?? '').toString().toUpperCase();
+    final bool isBigWing = wingRaw.contains('bigwing') ||
+        catRaw == 'bigbike' ||
+        enqNum.startsWith('BWQ');
+
+    // Payment / Trade-in icon (Exchange / Finance / Cash)
+    final purchaseMode = (session['purchaseMode'] ?? 'Cash').toString().toLowerCase();
+    final hasExchange = (session['exchange'] ?? 'No').toString().toLowerCase().startsWith('yes');
+    final IconData modeIcon;
+    final Color modeColor;
+    final Color modeBg;
+    final String modeLabel;
+    if (hasExchange || purchaseMode == 'exchange') {
+      modeIcon = Icons.sync_alt_rounded;
+      modeColor = const Color(0xFFEA580C);
+      modeBg = const Color(0xFFFFF7ED);
+      modeLabel = 'Exchange';
+    } else if (purchaseMode == 'finance') {
+      modeIcon = Icons.account_balance_outlined;
+      modeColor = const Color(0xFF4F46E5);
+      modeBg = const Color(0xFFEEF2FF);
+      modeLabel = 'Finance';
+    } else {
+      modeIcon = Icons.currency_rupee_rounded;
+      modeColor = const Color(0xFF15803D);
+      modeBg = const Color(0xFFF0FDF4);
+      modeLabel = 'Cash';
+    }
+
+    Widget microBadge(IconData icon, Color fg, Color bg) {
+      return Container(
+        width: 15,
+        height: 15,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(4),
+        ),
+        alignment: Alignment.center,
+        child: Icon(icon, size: 9.5, color: fg),
+      );
+    }
+
+    final wingBadge = Container(
+      height: 15,
+      padding: const EdgeInsets.symmetric(horizontal: 3.5),
+      decoration: BoxDecoration(
+        color: isBigWing ? const Color(0xFF0F172A) : const Color(0xFFFEF2F2),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        isBigWing ? 'BW' : 'RW',
+        style: TextStyle(
+          fontSize: 7.5,
+          fontWeight: FontWeight.w900,
+          color: isBigWing ? const Color(0xFFFBBF24) : const Color(0xFFDC2626),
+        ),
+      ),
+    );
+
+    final String startTime = _formatSessionTime(session['created_at']);
+    final String endTime = session['end_time'] != null
+        ? _formatSessionTime(session['end_time'])
+        : 'Live';
 
     return Tooltip(
       message:
-          'Customer: $customer\nInterested Model: $vehicle\nShowroom Rep: $repName\nStage: $statusLabel\nTime: ${_formatSessionTime(session["created_at"])}\nClick to inspect details',
+          'Customer: $customer (${isFemale ? 'Female' : 'Male'})\nModel: $vehicle (${isScooter ? 'Scooter' : 'Bike'} · ${isBigWing ? 'BigWing' : 'RedWing'})\nSource: $sourceLabel · Mode: $modeLabel\nShowroom Rep: $repName · Stage: $statusLabel\nTime: $startTime – $endTime\nClick to inspect details',
       child: InkWell(
         onTap: () => _showSessionDetails(session, repName),
         borderRadius: BorderRadius.circular(6),
@@ -2284,39 +2658,71 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(5.5),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 border: Border(
                   left: BorderSide(color: accentColor, width: 3.5),
                 ),
               ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    customer,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: titleColor,
-                    ),
-                  ),
-                  const SizedBox(height: 1.5),
                   Row(
                     children: [
+                      Icon(
+                        isFemale ? Icons.female_rounded : Icons.male_rounded,
+                        size: 11,
+                        color: isFemale
+                            ? const Color(0xFFDB2777)
+                            : const Color(0xFF2563EB),
+                      ),
+                      const SizedBox(width: 2),
+                      Expanded(
+                        child: Text(
+                          customer,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            height: 1.15,
+                            fontWeight: FontWeight.w700,
+                            color: titleColor,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      microBadge(sourceIcon, sourceColor, sourceBg),
+                      const SizedBox(width: 2),
+                      wingBadge,
+                      const SizedBox(width: 2),
+                      microBadge(modeIcon, modeColor, modeBg),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Icon(
+                        isScooter
+                            ? Icons.moped_rounded
+                            : Icons.two_wheeler_rounded,
+                        size: 10.5,
+                        color: subColor,
+                      ),
+                      const SizedBox(width: 3),
                       if (showClock) ...[
                         Icon(Icons.access_time_rounded,
-                            size: 9.5, color: subColor),
-                        const SizedBox(width: 3),
+                            size: 9, color: subColor),
+                        const SizedBox(width: 2),
                       ],
                       Expanded(
                         child: Text(
-                          '$vehicle · $statusLabel',
+                          '$vehicle · $startTime–$endTime',
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 9.5,
+                            fontSize: 9,
+                            height: 1.15,
                             color: subColor,
                             fontWeight: FontWeight.w500,
                           ),
@@ -2520,9 +2926,39 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
                       CurrencyFormatter.format(session['grand_total'])),
                 _buildDetailRow('Sales Executive', repName),
                 _buildDetailRow('Status', session['status'] ?? 'Active'),
+                _buildDetailRow(
+                    'Start Time', _formatSessionTime(session['created_at'])),
+                _buildDetailRow(
+                    'End Time',
+                    session['end_time'] != null
+                        ? _formatSessionTime(session['end_time'])
+                        : 'Live (In Talk)'),
               ],
             ),
             actions: [
+              if (session['end_time'] == null &&
+                  session['id'] != null &&
+                  !session['id'].toString().startsWith('live-'))
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFDC2626),
+                    side: const BorderSide(color: Color(0xFFFCA5A5)),
+                  ),
+                  onPressed: () async {
+                    try {
+                      await ref
+                          .read(dioProvider)
+                          .post('/enquiries/${session['id']}/end-talk');
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      _loadDashboard(
+                        branchId: ref.read(selectedBranchIdProvider),
+                        date: _currentDate,
+                      );
+                    } catch (_) {}
+                  },
+                  icon: const Icon(Icons.stop_circle_outlined, size: 16),
+                  label: const Text('End Talk'),
+                ),
               TextButton(
                   onPressed: () => Navigator.pop(ctx),
                   child: const Text('Close')),

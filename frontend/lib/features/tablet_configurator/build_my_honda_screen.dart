@@ -1162,14 +1162,49 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
 
           SizedBox(width: isPhone ? 8 : 16),
 
-          // Right: Open the standard Quick Enquiry form directly
+          // Right: Open the standard Quick Enquiry form directly with current wizard state
           OutlinedButton.icon(
             onPressed: () {
-              final repId = widget.initialRepId;
+              final draft = <String, dynamic>{
+                if (_selectedVehicle != null) 'vehicle': _selectedVehicle,
+                if (_selectedColourName.isNotEmpty)
+                  'colourName': _selectedColourName,
+                'accessoryIds': _selectedOptionalAccessoryIds.toList(),
+                'overriddenAccessoryPrices': _overriddenAccessoryPrices
+                    .map((k, v) => MapEntry(k, v)),
+                'rtoType': _rtoType,
+                'rtoAmount': _rtoAmountController.text.trim(),
+                'purchaseMode': _paymentMode,
+                if (_selectedFinancierId != null)
+                  'financierId': _selectedFinancierId,
+                'downpayment': _downPaymentController.text.trim(),
+                'emi24': _emi24Controller.text.trim(),
+                'emi36': _emi36Controller.text.trim(),
+                'emi48': _emi48Controller.text.trim(),
+                'hypothecation': _hypothecationController.text.trim(),
+                'wantExchange': _wantExchange,
+                'exchangeModel': _exchangeModelController.text.trim(),
+                'exchangeYear':
+                    _exchangeYear != 'Select Year' ? _exchangeYear : '',
+                'exchangeKms': _exchangeKmsController.text.trim(),
+                'exchangeExpectedPrice':
+                    _exchangeExpectedPriceController.text.trim(),
+                'exchangeOfferedPrice':
+                    _exchangeOfferedPriceController.text.trim(),
+                'customerName': _customerNameController.text.trim(),
+                'customerMobile': _customerMobileController.text.trim(),
+                'customerEmail': _customerEmailController.text.trim(),
+                if (_selectedBranchId != null) 'branchId': _selectedBranchId,
+              };
+              final extraData = <String, dynamic>{
+                if (_selectedVehicle != null) 'vehicle': _selectedVehicle,
+                'wizardDraft': draft,
+              };
+              final repId = _selectedRepId ?? widget.initialRepId;
               if (repId != null && repId.isNotEmpty) {
-                context.go('/tablet?repId=$repId');
+                context.go('/tablet?repId=$repId', extra: extraData);
               } else {
-                context.go('/tablet');
+                context.go('/tablet', extra: extraData);
               }
             },
             style: OutlinedButton.styleFrom(
@@ -2453,7 +2488,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFFDC2626),
+                          color: Color(0xFF0F172A),
                         ),
                       ),
                       const SizedBox(width: 4),
@@ -3833,7 +3868,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                         _selectedVehicle != null ? _selectedColourValue : null,
                     valueText: _selectedVehicle == null ? '—' : 'Included',
                     valueColor: _selectedVehicle != null
-                        ? const Color(0xFF16A34A)
+                        ? const Color(0xFF0F172A)
                         : const Color(0xFF94A3B8),
                   ),
                   const SizedBox(height: 14),
@@ -3859,9 +3894,9 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                                   ? '+${CurrencyFormatter.format(_selectedOptionalAccessoriesTotal)}'
                                   : (_currentStep >= 4 ? '₹0' : '—')),
                           valueColor: _selectedOptionalAccessoriesTotal > 0
-                              ? const Color(0xFFDC2626)
+                              ? const Color(0xFF0F172A)
                               : (_currentStep >= 4 && _selectedVehicle != null
-                                  ? const Color(0xFF475569)
+                                  ? const Color(0xFF0F172A)
                                   : const Color(0xFF94A3B8)),
                         ),
                         if (selectedOptionals.isNotEmpty) ...[
@@ -3878,7 +3913,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                                   child: _buildSidebarSubRow(
                                     '• $accName',
                                     '+${CurrencyFormatter.format(accPrice)}',
-                                    valueColor: const Color(0xFFDC2626),
+                                    valueColor: const Color(0xFF0F172A),
                                   ),
                                 );
                               }).toList(),
@@ -3953,7 +3988,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                             _buildSidebarSubRow(
                               '• Hypothecation',
                               '+₹${_hypothecationController.text.trim()}',
-                              valueColor: const Color(0xFFDC2626),
+                              valueColor: const Color(0xFF0F172A),
                             ),
                         ],
                       ),
@@ -3977,9 +4012,9 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                               : 'Yes')
                           : (_currentStep >= 6 ? 'No' : '—'),
                       valueColor: _wantExchange
-                          ? const Color(0xFF16A34A)
+                          ? const Color(0xFF0F172A)
                           : (_currentStep >= 6
-                              ? const Color(0xFF475569)
+                              ? const Color(0xFF0F172A)
                               : const Color(0xFF94A3B8)),
                     );
                   }),
@@ -4003,7 +4038,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                   _buildSidebarSubRow(
                     'Net Payable (after Exchange)',
                     CurrencyFormatter.format(netAfterExchange),
-                    valueColor: const Color(0xFF16A34A),
+                    valueColor: const Color(0xFF0F172A),
                   ),
                   const SizedBox(height: 6),
                 ],
@@ -4660,6 +4695,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
           'recipientEmail': email,
           'subject': 'Your Vehicle Quotation - Yash Honda',
           'quotationId': _createdQuotationId,
+          'includeBrochure': true,
         });
         final emailOk =
             emailRes.data is Map && emailRes.data['success'] == true;
@@ -4668,6 +4704,24 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
         parts.add('Email pending');
       }
     }
+
+    // Simultaneously send Quote-only copy to dealership email
+    try {
+      final settingsRes = await dio.get('/settings');
+      final compEmail = (settingsRes.data is Map
+              ? settingsRes.data['email']?.toString()
+              : null)
+          ?.trim();
+      if (compEmail != null && compEmail.contains('@')) {
+        await dio.post('/communications/email', data: {
+          'enquiryId': _createdEnquiryId,
+          'recipientEmail': compEmail,
+          'subject': 'New Quotation Copy #$quoteNo - Yash Honda',
+          'quotationId': _createdQuotationId,
+          'includeBrochure': false,
+        });
+      }
+    } catch (_) {}
 
     try {
       await dio.post('/communications/whatsapp', data: {
@@ -4696,16 +4750,33 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
 
     if (actionType == 'print') {
       if (quoteNo.isEmpty) return;
-      final printUrl = '${ApiConstants.baseUrl}/quotations/$quoteNo/print';
-      final uri = Uri.parse(printUrl);
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: const Color(0xFF16A34A),
-            content: Text('Opening printable quotation #$quoteNo...'),
-          ),
-        );
+      try {
+        final res = await dio.get('/quotations/$quoteNo/signed-print-url');
+        final relUrl = res.data?['url']?.toString() ?? '';
+        if (relUrl.isEmpty) throw Exception('Empty print URL');
+        final baseOrigin =
+            ApiConstants.baseUrl.replaceFirst(RegExp(r'/api/?$'), '');
+        final uri = Uri.parse('$baseOrigin$relUrl');
+        final launched =
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+        if (!launched) await launchUrl(uri);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: const Color(0xFF16A34A),
+              content: Text('Opening printable quotation #$quoteNo...'),
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: const Color(0xFFDC2626),
+              content: Text('Could not open print window: $e'),
+            ),
+          );
+        }
       }
       return;
     }

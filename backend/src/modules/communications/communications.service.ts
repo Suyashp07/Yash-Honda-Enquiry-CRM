@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
+import { PDFDocument } from 'pdf-lib';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SendWhatsAppDto, SendEmailDto } from './dto/communication.dto';
 import {
@@ -140,34 +141,47 @@ export class CommunicationsService {
       sentAt: new Date().toISOString(),
     };
 
-    // Build 2 PDF attachments: (1) Generated Quotation PDF + (2) Official Vehicle Brochure PDF
+    // Build single PDF attachment:
+    // - Customer email (includeBrochure !== false): Quotation first + Brochure following in ONE merged PDF
+    // - Company/dealership email (includeBrochure === false): Quotation PDF only
     const attachments: Array<{ name: string; content: string }> = [];
+    const wantBrochure = dto.includeBrochure !== false;
     try {
       const quotePdfBuf = await generateQuotationPdfBuffer(quotation, enquiry, settings);
+      let finalPdfBuf = quotePdfBuf;
+
+      const brochureUrl = quotation.vehicle?.brochureUrl?.toString()?.trim();
+      if (wantBrochure && brochureUrl && /^https?:\/\//i.test(brochureUrl)) {
+        try {
+          const bRes = await fetch(brochureUrl, { signal: AbortSignal.timeout(10000) });
+          if (bRes.ok) {
+            const bBuf = Buffer.from(await bRes.arrayBuffer());
+            const mergedPdf = await PDFDocument.create();
+            const quoteDoc = await PDFDocument.load(quotePdfBuf);
+            const quotePages = await mergedPdf.copyPages(quoteDoc, quoteDoc.getPageIndices());
+            for (const p of quotePages) mergedPdf.addPage(p);
+
+            const brochureDoc = await PDFDocument.load(bBuf, { ignoreEncryption: true });
+            const brochurePages = await mergedPdf.copyPages(
+              brochureDoc,
+              brochureDoc.getPageIndices(),
+            );
+            for (const p of brochurePages) mergedPdf.addPage(p);
+
+            finalPdfBuf = Buffer.from(await mergedPdf.save());
+            responsePayload.mergedBrochure = true;
+          }
+        } catch (bErr: any) {
+          this.logger.warn(`Could not fetch/merge brochure PDF (${brochureUrl}): ${bErr.message}`);
+        }
+      }
+
       attachments.push({
         name: `YashHonda_Enquiry_${quotation.quoteNumber}.pdf`,
-        content: quotePdfBuf.toString('base64'),
+        content: finalPdfBuf.toString('base64'),
       });
     } catch (pdfErr: any) {
       this.logger.warn(`Could not generate quotation PDF buffer: ${pdfErr.message}`);
-    }
-
-    const brochureUrl = quotation.vehicle?.brochureUrl?.toString()?.trim();
-    if (brochureUrl && /^https?:\/\//i.test(brochureUrl)) {
-      try {
-        const bRes = await fetch(brochureUrl, { signal: AbortSignal.timeout(8000) });
-        if (bRes.ok) {
-          const bBuf = Buffer.from(await bRes.arrayBuffer());
-          const safeModel = (quotation.vehicle?.name || 'Honda_Vehicle')
-            .replace(/[^a-zA-Z0-9_-]+/g, '_');
-          attachments.push({
-            name: `${safeModel}_Brochure.pdf`,
-            content: bBuf.toString('base64'),
-          });
-        }
-      } catch (bErr: any) {
-        this.logger.warn(`Could not fetch brochure PDF (${brochureUrl}): ${bErr.message}`);
-      }
     }
     responsePayload.attachments = attachments.map((a) => a.name);
 

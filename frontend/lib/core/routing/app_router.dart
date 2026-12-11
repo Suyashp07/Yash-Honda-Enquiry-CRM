@@ -21,7 +21,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final permMatrix = ref.watch(rolePermissionsProvider).valueOrNull;
 
   return GoRouter(
-    initialLocation: '/dashboard',
+    initialLocation: '/summary',
     redirect: (context, state) {
       if (authState.isLoading) return null;
 
@@ -38,11 +38,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // If user is authenticated and on login page, route according to role:
       if (isLoggingIn) {
-        if (user != null &&
-            !hasModulePermission(permMatrix, user, 'Dashboard', 'view')) {
-          return '/enquiries';
+        if (user != null) {
+          if (hasModulePermission(permMatrix, user, 'Summary', 'view')) {
+            return '/summary';
+          }
+          if (hasModulePermission(permMatrix, user, 'Dashboard', 'view')) {
+            return '/dashboard';
+          }
         }
-        return '/dashboard';
+        return '/enquiries';
       }
 
       if (user == null) {
@@ -58,7 +62,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
       if (path == '/summary') {
         if (!hasModulePermission(permMatrix, user, 'Summary', 'view')) {
-          return '/enquiries';
+          return hasModulePermission(permMatrix, user, 'Dashboard', 'view')
+              ? '/dashboard'
+              : '/enquiries';
         }
       }
 
@@ -122,6 +128,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             vehicle: extra['vehicle'] ?? {},
             initialRepId: repId,
             initialEnquiry: extra['enquiry'] as Map<String, dynamic>?,
+            wizardDraft: extra['wizardDraft'] as Map<String, dynamic>?,
           );
         },
       ),
@@ -149,6 +156,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             vehicle: extra['vehicle'] ?? {},
             initialRepId: repId,
             initialEnquiry: extra['enquiry'] as Map<String, dynamic>?,
+            wizardDraft: extra['wizardDraft'] as Map<String, dynamic>?,
           );
         },
       ),

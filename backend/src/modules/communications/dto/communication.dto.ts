@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, IsString, IsEmail } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, IsEmail, IsBoolean } from 'class-validator';
 
 export class SendWhatsAppDto {
   @ApiProperty({ example: 'enquiryId' })
@@ -16,6 +16,11 @@ export class SendWhatsAppDto {
   @IsString()
   @IsOptional()
   quotationId?: string;
+
+  @ApiProperty({ example: true, required: false, description: 'Merge vehicle brochure after quotation in single PDF' })
+  @IsBoolean()
+  @IsOptional()
+  includeBrochure?: boolean;
 }
 
 export class SendEmailDto {
@@ -38,5 +43,10 @@ export class SendEmailDto {
   @IsString()
   @IsOptional()
   quotationId?: string;
+
+  @ApiProperty({ example: true, required: false, description: 'Merge vehicle brochure after quotation in single PDF' })
+  @IsBoolean()
+  @IsOptional()
+  includeBrochure?: boolean;
 }
 

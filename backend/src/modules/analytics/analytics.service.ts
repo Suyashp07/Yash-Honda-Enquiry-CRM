@@ -172,6 +172,8 @@ export class AnalyticsService {
                 id: true,
                 code: true,
                 name: true,
+                category: true,
+                modelGroup: { select: { name: true } },
               },
             },
           },
@@ -230,6 +232,11 @@ export class AnalyticsService {
     ).length;
 
     const activeSessions = this.getActiveFloorSessions(currentBranchIds);
+    const companySettings = await this.prisma.companySettings.findFirst({
+      select: { defaultTalkMinutes: true },
+    });
+    const defaultTalkMinutes = companySettings?.defaultTalkMinutes ?? 20;
+    const nowMs = Date.now();
 
     // Rep workload mapping
     const repStats = salesReps.map((rep) => {
@@ -260,6 +267,7 @@ export class AnalyticsService {
 
     return {
       date: effectiveDateStr,
+      defaultTalkMinutes,
       currentDealership: {
         name: currentBranchName,
         total: currentTotal + liveSessionsCount,
@@ -310,20 +318,34 @@ export class AnalyticsService {
           const isBooked = e.status === EnquiryStatus.CUSTOMER_BOUGHT;
           const isInProgress = !isBooked && (e.remarks?.includes('In progress') || (e.status as any) === 'IN_PROGRESS' || !q);
           const computedStatus = isBooked ? 'BOOKED' : (isInProgress ? 'IN_PROGRESS' : 'QUOTED');
+          const startMs = e.createdAt.getTime();
+          const autoEndMs = startMs + defaultTalkMinutes * 60 * 1000;
+          const endedAtDate = e.talkEndedAt
+            ? e.talkEndedAt
+            : nowMs >= autoEndMs
+              ? new Date(autoEndMs)
+              : null;
           return {
             id: e.id,
             enquiryNumber: q?.quoteNumber || `ENQ-${e.id.slice(-5).toUpperCase()}`,
             branchId: e.branchId,
             enquiryType: e.enquiryType,
+            purchaseMode: e.purchaseMode,
+            exchange: e.exchange,
             status: computedStatus,
             sales_exec_id: e.assignedToId,
             customer_name: e.customer?.name ?? 'Walk-in Guest',
             customer_mobile: e.customer?.mobile ?? '',
             vehicle_name: q?.vehicle?.name ?? (e.remarks?.split('·')[0]?.trim() || 'Honda Model'),
+            vehicle_category: q?.vehicle?.category ?? '',
+            wing: q?.vehicle?.modelGroup?.name ?? '',
             colour: q?.colourName ?? '',
             buying_when: e.buyingWhen ?? '',
             grand_total: q?.grandTotal ? Number(q.grandTotal) : null,
             created_at: e.createdAt.toISOString(),
+            end_time: endedAtDate ? endedAtDate.toISOString() : null,
+            expected_end_time: new Date(autoEndMs).toISOString(),
+            is_talk_ended: endedAtDate !== null,
           };
         }),
       ],
