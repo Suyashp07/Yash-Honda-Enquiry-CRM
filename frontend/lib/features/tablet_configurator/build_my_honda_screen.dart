@@ -2611,7 +2611,8 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
               ),
             ],
           ],
-        ),
+        );
+      },
       ),
     );
   }
@@ -4447,263 +4448,340 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setDlgState) => AlertDialog(
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.transparent,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDC2626),
-                  borderRadius: BorderRadius.circular(9),
+        builder: (context, setDlgState) {
+          final dlgWidth =
+              (MediaQuery.of(context).size.width * 0.9).clamp(320.0, 680.0);
+          InputDecoration fieldDec(String label, String hint, IconData icon) =>
+              InputDecoration(
+                labelText: label,
+                hintText: hint,
+                prefixIcon: Icon(icon, size: 18, color: const Color(0xFF64748B)),
+                filled: true,
+                fillColor: const Color(0xFFF8FAFC),
+                isDense: true,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
                 ),
-                child: const Icon(Icons.receipt_long_rounded,
-                    color: Colors.white, size: 19),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  actionType == 'register'
-                      ? 'Customer Details & Quote'
-                      : actionType == 'email'
-                          ? 'Email Your Quotation'
-                          : (actionType == 'whatsapp'
-                              ? 'Send Quote on WhatsApp'
-                              : 'Generate Official Quote'),
-                  style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A)),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
                 ),
-              ),
-            ],
-          ),
-          content: SizedBox(
-            width: 440,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide:
+                      const BorderSide(color: Color(0xFFDC2626), width: 1.5),
+                ),
+              );
+
+          return AlertDialog(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            contentPadding: const EdgeInsets.fromLTRB(24, 14, 24, 10),
+            actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 18),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Row(
               children: [
-                Text(
-                  '${_selectedVehicle?['name'] ?? 'Honda'} · $_selectedColourName',
-                  style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF0F172A)),
-                ),
-                Text(
-                  'Estimated Price: ${CurrencyFormatter.format(_estimatedTotal)}*',
-                  style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFFDC2626)),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _customerNameController,
-                  decoration: InputDecoration(
-                    labelText: 'Full Name *',
-                    hintText: 'Enter your name',
-                    prefixIcon: const Icon(Icons.person_outline),
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10)),
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDC2626),
+                    borderRadius: BorderRadius.circular(10),
                   ),
+                  child: const Icon(Icons.receipt_long_rounded,
+                      color: Colors.white, size: 19),
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _customerMobileController,
-                  keyboardType: TextInputType.phone,
-                  maxLength: 10,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(10),
-                  ],
-                  decoration: InputDecoration(
-                    counterText: '',
-                    labelText: 'Mobile Number (WhatsApp) *',
-                    hintText: '10-digit mobile number',
-                    prefixIcon: const Icon(Icons.phone_outlined),
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        actionType == 'register'
+                            ? 'Customer Details & Quote'
+                            : actionType == 'email'
+                                ? 'Email Your Quotation'
+                                : (actionType == 'whatsapp'
+                                    ? 'Send Quote on WhatsApp'
+                                    : 'Generate Official Quote'),
+                        style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A)),
+                      ),
+                      const Text(
+                        'Enter customer details to generate and share the official quotation.',
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF64748B)),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _customerEmailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    labelText:
-                        needsEmail ? 'Email Address *' : 'Email (Optional)',
-                    hintText: 'name@example.com',
-                    prefixIcon: const Icon(Icons.email_outlined),
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'When are you planning to buy?',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF334155),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    ...buyingOptions.map((opt) {
-                      final val = opt['value']!;
-                      final isSel =
-                          customBuyDate == null && chosenBuyingWhen == val;
-                      return ChoiceChip(
-                        label: Text(opt['label']!),
-                        selected: isSel,
-                        onSelected: (_) => setDlgState(() {
-                          customBuyDate = null;
-                          chosenBuyingWhen = val;
-                        }),
-                        selectedColor: const Color(0xFFDC2626),
-                        backgroundColor: const Color(0xFFF8FAFC),
-                        side: BorderSide(
-                          color: isSel
-                              ? const Color(0xFFDC2626)
-                              : const Color(0xFFE2E8F0),
-                        ),
-                        labelStyle: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: isSel ? Colors.white : const Color(0xFF0F172A),
-                        ),
-                        showCheckmark: false,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                      );
-                    }),
-                    ChoiceChip(
-                      avatar: Icon(
-                        Icons.calendar_today_outlined,
-                        size: 14,
-                        color: customBuyDate != null
-                            ? Colors.white
-                            : const Color(0xFF475569),
-                      ),
-                      label: Text(
-                        customBuyDate != null
-                            ? '${customBuyDate!.day.toString().padLeft(2, '0')}/${customBuyDate!.month.toString().padLeft(2, '0')}/${customBuyDate!.year}'
-                            : 'Custom Date',
-                      ),
-                      selected: customBuyDate != null,
-                      onSelected: (_) async {
-                        final now = DateTime.now();
-                        final picked = await showDatePicker(
-                          context: ctx,
-                          initialDate:
-                              customBuyDate ?? now.add(const Duration(days: 7)),
-                          firstDate: now,
-                          lastDate: now.add(const Duration(days: 365)),
-                        );
-                        if (picked != null) {
-                          setDlgState(() {
-                            customBuyDate = picked;
-                            chosenBuyingWhen =
-                                '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
-                          });
-                        }
-                      },
-                      selectedColor: const Color(0xFFDC2626),
-                      backgroundColor: const Color(0xFFF8FAFC),
-                      side: BorderSide(
-                        color: customBuyDate != null
-                            ? const Color(0xFFDC2626)
-                            : const Color(0xFFE2E8F0),
-                      ),
-                      labelStyle: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: customBuyDate != null
-                            ? Colors.white
-                            : const Color(0xFF0F172A),
-                      ),
-                      showCheckmark: false,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _selectedEnquiryType,
-                        isExpanded: true,
-                        decoration: InputDecoration(
-                          labelText: 'Type',
-                          filled: true,
-                          fillColor: const Color(0xFFF8FAFC),
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 10),
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                        ),
-                        items: const [
-                          DropdownMenuItem(
-                              value: 'Walk-in', child: Text('Walk-in')),
-                          DropdownMenuItem(
-                              value: 'Telephonic', child: Text('Telephonic')),
-                          DropdownMenuItem(
-                              value: 'Online', child: Text('Online / Web')),
-                        ],
-                        onChanged: (v) => setDlgState(
-                            () => _selectedEnquiryType = v ?? 'Walk-in'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _backendLeadSources.any((s) =>
-                                s['id']?.toString() == _selectedLeadSourceId)
-                            ? _selectedLeadSourceId
-                            : null,
-                        isExpanded: true,
-                        hint: const Text('Select source',
-                            style: TextStyle(fontSize: 13)),
-                        decoration: InputDecoration(
-                          labelText: 'Source',
-                          filled: true,
-                          fillColor: const Color(0xFFF8FAFC),
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 10),
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                        ),
-                        items: _backendLeadSources
-                            .map((ls) => DropdownMenuItem<String>(
-                                  value: ls['id'].toString(),
-                                  child: Text(
-                                    ls['name']?.toString() ?? '',
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ))
-                            .toList(),
-                        onChanged: (v) =>
-                            setDlgState(() => _selectedLeadSourceId = v),
-                      ),
-                    ),
-                  ],
                 ),
               ],
             ),
-          ),
+            content: SizedBox(
+              width: dlgWidth,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.two_wheeler_rounded,
+                              size: 18, color: Color(0xFF475569)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${_selectedVehicle?['name'] ?? 'Honda'} · $_selectedColourName',
+                              style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0F172A)),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFEF2F2),
+                              borderRadius: BorderRadius.circular(8),
+                              border:
+                                  Border.all(color: const Color(0xFFFECACA)),
+                            ),
+                            child: Text(
+                              'Est. ${CurrencyFormatter.format(_estimatedTotal)}*',
+                              style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFFDC2626)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _customerNameController,
+                            decoration: fieldDec(
+                              'Full Name *',
+                              'Enter customer name',
+                              Icons.person_outline,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            controller: _customerMobileController,
+                            keyboardType: TextInputType.phone,
+                            maxLength: 10,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(10),
+                            ],
+                            decoration: fieldDec(
+                              'Mobile Number (WhatsApp) *',
+                              '10-digit mobile number',
+                              Icons.phone_outlined,
+                            ).copyWith(counterText: ''),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 5,
+                          child: TextField(
+                            controller: _customerEmailController,
+                            keyboardType: TextInputType.emailAddress,
+                            decoration: fieldDec(
+                              needsEmail
+                                  ? 'Email Address *'
+                                  : 'Email (Optional)',
+                              'name@example.com',
+                              Icons.email_outlined,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 3,
+                          child: DropdownButtonFormField<String>(
+                            initialValue: _selectedEnquiryType,
+                            isExpanded: true,
+                            decoration: fieldDec(
+                              'Type',
+                              'Walk-in',
+                              Icons.swap_horiz_rounded,
+                            ),
+                            items: const [
+                              DropdownMenuItem(
+                                  value: 'Walk-in', child: Text('Walk-in')),
+                              DropdownMenuItem(
+                                  value: 'Telephonic',
+                                  child: Text('Telephonic')),
+                              DropdownMenuItem(
+                                  value: 'Online', child: Text('Online / Web')),
+                            ],
+                            onChanged: (v) => setDlgState(
+                                () => _selectedEnquiryType = v ?? 'Walk-in'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 4,
+                          child: DropdownButtonFormField<String>(
+                            initialValue: _backendLeadSources.any((s) =>
+                                    s['id']?.toString() ==
+                                    _selectedLeadSourceId)
+                                ? _selectedLeadSourceId
+                                : null,
+                            isExpanded: true,
+                            hint: const Text('Select source',
+                                style: TextStyle(fontSize: 13)),
+                            decoration: fieldDec(
+                              'Source',
+                              'Select source',
+                              Icons.campaign_outlined,
+                            ),
+                            items: _backendLeadSources
+                                .map((ls) => DropdownMenuItem<String>(
+                                      value: ls['id'].toString(),
+                                      child: Text(
+                                        ls['name']?.toString() ?? '',
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ))
+                                .toList(),
+                            onChanged: (v) =>
+                                setDlgState(() => _selectedLeadSourceId = v),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'When are you planning to buy?',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ...buyingOptions.map((opt) {
+                          final val = opt['value']!;
+                          final isSel =
+                              customBuyDate == null && chosenBuyingWhen == val;
+                          return ChoiceChip(
+                            label: Text(opt['label']!),
+                            selected: isSel,
+                            onSelected: (_) => setDlgState(() {
+                              customBuyDate = null;
+                              chosenBuyingWhen = val;
+                            }),
+                            selectedColor: const Color(0xFFDC2626),
+                            backgroundColor: const Color(0xFFF8FAFC),
+                            side: BorderSide(
+                              color: isSel
+                                  ? const Color(0xFFDC2626)
+                                  : const Color(0xFFE2E8F0),
+                            ),
+                            labelStyle: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: isSel
+                                  ? Colors.white
+                                  : const Color(0xFF0F172A),
+                            ),
+                            showCheckmark: false,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 7),
+                          );
+                        }),
+                        ChoiceChip(
+                          avatar: Icon(
+                            Icons.calendar_today_outlined,
+                            size: 14,
+                            color: customBuyDate != null
+                                ? Colors.white
+                                : const Color(0xFF475569),
+                          ),
+                          label: Text(
+                            customBuyDate != null
+                                ? '${customBuyDate!.day.toString().padLeft(2, '0')}/${customBuyDate!.month.toString().padLeft(2, '0')}/${customBuyDate!.year}'
+                                : 'Custom Date',
+                          ),
+                          selected: customBuyDate != null,
+                          onSelected: (_) async {
+                            final now = DateTime.now();
+                            final picked = await showDatePicker(
+                              context: ctx,
+                              initialDate: customBuyDate ??
+                                  now.add(const Duration(days: 7)),
+                              firstDate: now,
+                              lastDate: now.add(const Duration(days: 365)),
+                            );
+                            if (picked != null) {
+                              setDlgState(() {
+                                customBuyDate = picked;
+                                chosenBuyingWhen =
+                                    '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+                              });
+                            }
+                          },
+                          selectedColor: const Color(0xFFDC2626),
+                          backgroundColor: const Color(0xFFF8FAFC),
+                          side: BorderSide(
+                            color: customBuyDate != null
+                                ? const Color(0xFFDC2626)
+                                : const Color(0xFFE2E8F0),
+                          ),
+                          labelStyle: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: customBuyDate != null
+                                ? Colors.white
+                                : const Color(0xFF0F172A),
+                          ),
+                          showCheckmark: false,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 7),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
           actions: [
             TextButton(
               onPressed: _isSubmitting ? null : () => Navigator.pop(ctx),
@@ -4714,6 +4792,8 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFDC2626),
                 foregroundColor: Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10)),
               ),
@@ -4771,7 +4851,8 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                       style: TextStyle(fontWeight: FontWeight.w800)),
             ),
           ],
-        ),
+        );
+      },
       ),
     );
   }
@@ -5671,7 +5752,8 @@ class _ExchangeChoicePill extends StatelessWidget {
               ),
             ),
           ],
-        ),
+        );
+      },
       ),
     );
   }
