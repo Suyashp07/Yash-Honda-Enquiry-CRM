@@ -1255,7 +1255,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Row 1: Customer Name, Mobile, Email
+        // Row 1: Customer Name, Mobile, Email (+ Send by email / WhatsApp under Email)
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1282,50 +1282,37 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _buildInputField(
-                label: 'Email',
-                controller: _emailController,
-                hint: 'name@email.com',
-                keyboardType: TextInputType.emailAddress,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildInputField(
+                    label: 'Email',
+                    controller: _emailController,
+                    hint: 'name@email.com',
+                    keyboardType: TextInputType.emailAddress,
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      _buildCheckboxOption('Send by email', _sendEmail,
+                          (v) => setState(() => _sendEmail = v ?? false)),
+                      const SizedBox(width: 10),
+                      _buildCheckboxOption('Send by WhatsApp', _sendWhatsApp,
+                          (v) => setState(() => _sendWhatsApp = v ?? false)),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],
         ),
         const SizedBox(height: 12),
 
-        // Remarks & Auto-send options (top left under Email)
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: _buildInputField(
-                label: 'Remarks',
-                controller: _remarksController,
-                hint: 'Notes about customer preferences...',
-              ),
-            ),
-            const SizedBox(width: 14),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildCheckboxOption('Send by email', _sendEmail,
-                      (v) => setState(() => _sendEmail = v ?? false)),
-                  const SizedBox(width: 12),
-                  _buildCheckboxOption('Send by WhatsApp', _sendWhatsApp,
-                      (v) => setState(() => _sendWhatsApp = v ?? false)),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-
-        // Row 2: Type, Source, Buying When
+        // Row 2: Type, Source, Buying When, Remarks
         Row(
           children: [
             Expanded(
+              flex: 2,
               child: _buildDropdownField<String>(
                 label: 'Type',
                 value: _selectedType,
@@ -1342,6 +1329,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
             ),
             const SizedBox(width: 10),
             Expanded(
+              flex: 3,
               child: _buildDropdownField<String>(
                 label: 'Source',
                 value: _selectedSourceId,
@@ -1355,6 +1343,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
             ),
             const SizedBox(width: 10),
             Expanded(
+              flex: 2,
               child: _buildDropdownField<String>(
                 label: 'Buying When',
                 value: _buyingWhen,
@@ -1375,21 +1364,11 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: _buildDropdownField<String>(
-                label: 'Assigned To (Rep / CRE)',
-                value: _salesReps.any((r) => r['id']?.toString() == _selectedRepId)
-                    ? _selectedRepId
-                    : null,
-                hintText: 'Select rep / CRE',
-                items: _salesReps.map((r) {
-                  final rName = r['name']?.toString() ?? 'Rep';
-                  final isCre = r['role'] == 'TELE_CALLER';
-                  return DropdownMenuItem<String>(
-                    value: r['id'].toString(),
-                    child: Text(isCre ? '$rName (CRE)' : rName),
-                  );
-                }).toList(),
-                onChanged: (val) => setState(() => _selectedRepId = val),
+              flex: 3,
+              child: _buildInputField(
+                label: 'Remarks',
+                controller: _remarksController,
+                hint: 'Notes about preferences...',
               ),
             ),
           ],
