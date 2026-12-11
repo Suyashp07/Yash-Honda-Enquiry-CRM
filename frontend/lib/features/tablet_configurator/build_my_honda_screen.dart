@@ -5368,6 +5368,16 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
     }
   }
 
+  String _pdfSafe(String text) => text
+      .replaceAll('\u201C', '"')
+      .replaceAll('\u201D', '"')
+      .replaceAll('\u2018', "'")
+      .replaceAll('\u2019', "'")
+      .replaceAll('\u2013', '-')
+      .replaceAll('\u2014', '-')
+      .replaceAll('₹', 'Rs. ')
+      .replaceAll(RegExp(r'[^\x20-\x7E]'), ' ');
+
   String _pdfRs(num amount) =>
       CurrencyFormatter.format(amount).replaceAll('₹', 'Rs. ');
 
@@ -5609,7 +5619,8 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                       children: [
                         pw.Padding(
                           padding: const pw.EdgeInsets.all(8),
-                          child: pw.Text(acc['name']?.toString() ?? '',
+                          child: pw.Text(
+                              _pdfSafe(acc['name']?.toString() ?? ''),
                               style: const pw.TextStyle(fontSize: 10)),
                         ),
                         pw.Padding(
@@ -5630,7 +5641,8 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                       children: [
                         pw.Padding(
                           padding: const pw.EdgeInsets.all(8),
-                          child: pw.Text(acc['name']?.toString() ?? '',
+                          child: pw.Text(
+                              _pdfSafe(acc['name']?.toString() ?? ''),
                               style: const pw.TextStyle(fontSize: 10)),
                         ),
                         pw.Padding(
