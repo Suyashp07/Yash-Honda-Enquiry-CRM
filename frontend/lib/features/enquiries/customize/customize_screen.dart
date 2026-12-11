@@ -290,6 +290,11 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
   void initState() {
     super.initState();
 
+    if (!_isEditMode &&
+        ref.read(authStateProvider).user?.role == 'TELE_CALLER') {
+      _selectedType = 'Telephonic';
+    }
+
     // Listen to text changes for immediate dynamic update of the Quote Preview and Live Floor Session!
     _nameController.addListener(_debouncedSyncSession);
     _mobileController.addListener(_debouncedSyncSession);
@@ -1317,18 +1322,35 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
           children: [
             Expanded(
               flex: 2,
-              child: _buildDropdownField<String>(
-                label: 'Type',
-                value: _selectedType,
-                items: const [
-                  DropdownMenuItem(value: 'Walk-in', child: Text('Walk-in')),
-                  DropdownMenuItem(
-                      value: 'Telephonic', child: Text('Telephonic')),
-                  DropdownMenuItem(
-                      value: 'Online', child: Text('Online / Web')),
-                ],
-                onChanged: (val) =>
-                    setState(() => _selectedType = val ?? 'Walk-in'),
+              child: Builder(
+                builder: (context) {
+                  final isTeleCaller = !_isEditMode &&
+                      ref.read(authStateProvider).user?.role == 'TELE_CALLER';
+                  if (isTeleCaller) {
+                    _selectedType = 'Telephonic';
+                  }
+                  return _buildDropdownField<String>(
+                    label: 'Type',
+                    value: isTeleCaller ? 'Telephonic' : _selectedType,
+                    items: isTeleCaller
+                        ? const [
+                            DropdownMenuItem(
+                                value: 'Telephonic', child: Text('Telephonic')),
+                          ]
+                        : const [
+                            DropdownMenuItem(
+                                value: 'Walk-in', child: Text('Walk-in')),
+                            DropdownMenuItem(
+                                value: 'Telephonic', child: Text('Telephonic')),
+                            DropdownMenuItem(
+                                value: 'Online', child: Text('Online / Web')),
+                          ],
+                    onChanged: isTeleCaller
+                        ? null
+                        : (val) =>
+                            setState(() => _selectedType = val ?? 'Walk-in'),
+                  );
+                },
               ),
             ),
             const SizedBox(width: 10),

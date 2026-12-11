@@ -280,6 +280,9 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
   void initState() {
     super.initState();
     _selectedRepId = widget.initialRepId;
+    if (ref.read(authStateProvider).user?.role == 'TELE_CALLER') {
+      _selectedEnquiryType = 'Telephonic';
+    }
     _vehicleCarouselCtrl.addListener(_onCarouselScroll);
     _fetchBackendData();
   }
@@ -4703,32 +4706,55 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                               const SizedBox(width: 14),
                               Expanded(
                                 flex: 3,
-                                child: labeledField(
-                                  'ENQUIRY TYPE',
-                                  DropdownButtonFormField<String>(
-                                    initialValue: _selectedEnquiryType,
-                                    isExpanded: true,
-                                    style: const TextStyle(
-                                        fontSize: 13.5,
-                                        color: Color(0xFF0F172A)),
-                                    decoration: cleanDec(
-                                      'Walk-in',
-                                      Icons.swap_horiz_rounded,
-                                    ),
-                                    items: const [
-                                      DropdownMenuItem(
-                                          value: 'Walk-in',
-                                          child: Text('Walk-in')),
-                                      DropdownMenuItem(
-                                          value: 'Telephonic',
-                                          child: Text('Telephonic')),
-                                      DropdownMenuItem(
-                                          value: 'Online',
-                                          child: Text('Online / Web')),
-                                    ],
-                                    onChanged: (v) => setDlgState(() =>
-                                        _selectedEnquiryType = v ?? 'Walk-in'),
-                                  ),
+                                child: Builder(
+                                  builder: (context) {
+                                    final isTeleCaller = ref
+                                            .read(authStateProvider)
+                                            .user
+                                            ?.role ==
+                                        'TELE_CALLER';
+                                    if (isTeleCaller) {
+                                      _selectedEnquiryType = 'Telephonic';
+                                    }
+                                    return labeledField(
+                                      'ENQUIRY TYPE',
+                                      DropdownButtonFormField<String>(
+                                        initialValue: isTeleCaller
+                                            ? 'Telephonic'
+                                            : _selectedEnquiryType,
+                                        isExpanded: true,
+                                        style: const TextStyle(
+                                            fontSize: 13.5,
+                                            color: Color(0xFF0F172A)),
+                                        decoration: cleanDec(
+                                          isTeleCaller ? 'Telephonic' : 'Walk-in',
+                                          Icons.swap_horiz_rounded,
+                                        ),
+                                        items: isTeleCaller
+                                            ? const [
+                                                DropdownMenuItem(
+                                                    value: 'Telephonic',
+                                                    child: Text('Telephonic')),
+                                              ]
+                                            : const [
+                                                DropdownMenuItem(
+                                                    value: 'Walk-in',
+                                                    child: Text('Walk-in')),
+                                                DropdownMenuItem(
+                                                    value: 'Telephonic',
+                                                    child: Text('Telephonic')),
+                                                DropdownMenuItem(
+                                                    value: 'Online',
+                                                    child: Text('Online / Web')),
+                                              ],
+                                        onChanged: isTeleCaller
+                                            ? null
+                                            : (v) => setDlgState(() =>
+                                                _selectedEnquiryType =
+                                                    v ?? 'Walk-in'),
+                                      ),
+                                    );
+                                  },
                                 ),
                               ),
                               const SizedBox(width: 14),
