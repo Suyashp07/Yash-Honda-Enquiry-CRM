@@ -2816,13 +2816,240 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
     );
   }
 
+  Future<void> _showPriceLogsDialog() async {
+    List<dynamic> serverLogs = [];
+    bool loading = _isEditMode;
+    String? errorMsg;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) {
+          if (loading) {
+            loading = false;
+            final enqId = widget.initialEnquiry?['id']?.toString();
+            if (enqId != null) {
+              ref.read(dioProvider).get('/enquiries/$enqId/price-logs').then((r) {
+                if (ctx.mounted && r.data is List) {
+                  setDlgState(() => serverLogs = r.data as List);
+                }
+              }).catchError((e) {
+                if (ctx.mounted) {
+                  setDlgState(() => errorMsg = 'Could not load price logs');
+                }
+              });
+            }
+          }
+
+          // Also detect unsaved local overrides in current form vs catalog defaults
+          final currentUserName =
+              ref.read(authStateProvider).user?.name ?? 'Current User';
+          final localOverrides = <String>[];
+          for (final accId in _selectedAccessoryIds) {
+            final acc = _accessories.cast<Map<String, dynamic>?>().firstWhere(
+                  (a) => a?['id']?.toString() == accId,
+                  orElse: () => null,
+                );
+            if (acc != null) {
+              final defP = _resolveAccessoryPriceForVehicle(
+                _selectedVehicle,
+                Map<String, dynamic>.from(acc),
+              );
+              final curP =
+                  double.tryParse(_accPriceControllers[accId]?.text.trim() ?? '') ??
+                      defP;
+              if (defP > 0 && curP.round() != defP.round()) {
+                localOverrides.add(
+                  '$currentUserName: ${acc['name']} changed from ${CurrencyFormatter.format(defP)} to ${CurrencyFormatter.format(curP)} (unsaved)',
+                );
+              }
+            }
+          }
+
+          return AlertDialog(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: const Icon(Icons.history_rounded,
+                      color: Color(0xFFDC2626), size: 19),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Price Change Logs',
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w800)),
+                      Text(
+                        'History of accessory, RTO & total price overrides',
+                        style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w400,
+                            color: Color(0xFF64748B)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            content: SizedBox(
+              width: 520,
+              height: 360,
+              child: errorMsg != null
+                  ? Center(
+                      child: Text(errorMsg!,
+                          style: const TextStyle(color: Color(0xFFDC2626))))
+                  : (serverLogs.isEmpty && localOverrides.isEmpty)
+                      ? const Center(
+                          child: Text(
+                            'No price changes recorded yet for this enquiry.',
+                            style: TextStyle(
+                                fontSize: 13, color: Color(0xFF64748B)),
+                          ),
+                        )
+                      : ListView(
+                          children: [
+                            if (localOverrides.isNotEmpty) ...[
+                              const Padding(
+                                padding: EdgeInsets.only(bottom: 6),
+                                child: Text('UNSAVED DRAFT CHANGES',
+                                    style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFFB45309))),
+                              ),
+                              ...localOverrides.map((line) => Container(
+                                    margin: const EdgeInsets.only(bottom: 8),
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFFBEB),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                          color: const Color(0xFFFDE68A)),
+                                    ),
+                                    child: Text(line,
+                                        style: const TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: Color(0xFF92400E))),
+                                  )),
+                              const SizedBox(height: 8),
+                            ],
+                            ...serverLogs.map((raw) {
+                              final log = Map<String, dynamic>.from(raw as Map);
+                              final meta = log['metadata'] is Map
+                                  ? Map<String, dynamic>.from(
+                                      log['metadata'] as Map)
+                                  : <String, dynamic>{};
+                              final changes =
+                                  (meta['changes'] as List? ?? const []);
+                              final dt = DateTime.tryParse(
+                                      log['createdAt']?.toString() ?? '')
+                                  ?.toLocal();
+                              final dtStr = dt != null
+                                  ? DateFormat('dd MMM yyyy, hh:mm a')
+                                      .format(dt)
+                                  : '';
+                              final quoteNo =
+                                  meta['quoteNumber']?.toString() ?? '';
+
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 10),
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF8FAFC),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                      color: const Color(0xFFE2E8F0)),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Text(
+                                          '${meta['actorName'] ?? 'Staff'} (${meta['actorRole'] ?? 'Rep'})',
+                                          style: const TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFF0F172A)),
+                                        ),
+                                        if (quoteNo.isNotEmpty) ...[
+                                          const SizedBox(width: 8),
+                                          Text('#$quoteNo',
+                                              style: const TextStyle(
+                                                  fontSize: 11,
+                                                  color: Color(0xFF64748B))),
+                                        ],
+                                        const Spacer(),
+                                        Text(dtStr,
+                                            style: const TextStyle(
+                                                fontSize: 11,
+                                                color: Color(0xFF64748B))),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    for (final c in changes)
+                                      Padding(
+                                        padding:
+                                            const EdgeInsets.only(bottom: 3),
+                                        child: Text(
+                                          '• ${c is Map ? (c['summary'] ?? '') : c}',
+                                          style: const TextStyle(
+                                              fontSize: 12.5,
+                                              color: Color(0xFF334155)),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              );
+                            }),
+                          ],
+                        ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Close'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildBottomFooterBar() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       color: Colors.white,
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
         children: [
+          OutlinedButton.icon(
+            onPressed: _showPriceLogsDialog,
+            icon: const Icon(Icons.history_rounded, size: 17),
+            label: const Text('Price Logs',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF334155),
+              side: const BorderSide(color: Color(0xFFCBD5E1)),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
+            ),
+          ),
+          const Spacer(),
           OutlinedButton(
             onPressed: () {
               if (context.canPop()) {

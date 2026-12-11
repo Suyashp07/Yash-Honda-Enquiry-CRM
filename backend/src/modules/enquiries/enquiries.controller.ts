@@ -53,6 +53,12 @@ export class EnquiriesController {
     return this.enquiriesService.findOne(id, user);
   }
 
+  @Get(':id/price-logs')
+  @ApiOperation({ summary: 'Get price change audit logs for an enquiry' })
+  getPriceLogs(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.enquiriesService.getPriceLogs(id, user);
+  }
+
   @Patch(':id')
   @ApiOperation({ summary: 'Update enquiry details, customer info, and exchange fields' })
   update(

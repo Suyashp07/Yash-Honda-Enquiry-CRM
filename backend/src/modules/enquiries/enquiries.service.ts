@@ -122,6 +122,7 @@ export class EnquiriesService {
             rtoAmount: dto.quotation.rtoAmount,
           },
           tx,
+          userId,
         );
       }
 
@@ -223,6 +224,18 @@ export class EnquiriesService {
       },
       orderBy: { createdAt: 'desc' },
       take: 100,
+    });
+  }
+
+  async getPriceLogs(id: string, user: any) {
+    await this.findOne(id, user);
+    return this.prisma.auditLog.findMany({
+      where: {
+        entity: 'Enquiry',
+        entityId: id,
+        action: 'PRICE_CHANGE',
+      },
+      orderBy: { createdAt: 'desc' },
     });
   }
 

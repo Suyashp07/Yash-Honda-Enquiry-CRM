@@ -6,6 +6,7 @@ import { CalculateQuotationDto, CreateQuotationDto } from './dto/quotation.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { BranchAccessGuard } from '../../common/guards/branch-access.guard';
 import { Public } from '../../common/decorators/public.decorator';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { verifyPrintToken } from './quotation-renderer';
 
 @ApiTags('quotations')
@@ -50,8 +51,8 @@ export class QuotationsController {
 
   @Post()
   @ApiOperation({ summary: 'Create and snapshot official quotation for an enquiry' })
-  create(@Body() dto: CreateQuotationDto) {
-    return this.quotationsService.create(dto);
+  create(@Body() dto: CreateQuotationDto, @CurrentUser('id') userId: string) {
+    return this.quotationsService.create(dto, undefined, userId);
   }
 
   @Get()

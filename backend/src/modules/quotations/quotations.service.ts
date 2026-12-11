@@ -182,8 +182,32 @@ export class QuotationsService {
     return `${basePrefix}${sequence}`;
   }
 
-  async create(dto: CreateQuotationDto, prismaTx?: any) {
+  private formatRoleLabel(role?: string | null): string {
+    switch (role) {
+      case 'SALES_EXEC':
+        return 'Sales Rep';
+      case 'TELE_CALLER':
+        return 'CRE';
+      case 'BRANCH_MANAGER':
+        return 'Branch Manager';
+      case 'SUPER_ADMIN':
+      case 'OWNER':
+        return 'Admin';
+      default:
+        return 'Staff';
+    }
+  }
+
+  async create(dto: CreateQuotationDto, prismaTx?: any, actorUserId?: string) {
     const runInTx = async (tx: any) => {
+      const prevQuote = await tx.quotation.findFirst({
+        where: { enquiryId: dto.enquiryId },
+        orderBy: { createdAt: 'desc' },
+        include: {
+          accessories: { include: { accessory: true } },
+        },
+      });
+
       const calc = await this.calculate(dto);
       const quoteNumber = await this.generateQuoteNumber(
         calc.vehicle.quotePrefix,
@@ -231,6 +255,141 @@ export class QuotationsService {
           },
         },
       });
+
+      // Record price change audit log (for sales reps & managers revisiting the enquiry)
+      try {
+        const actor = actorUserId
+          ? await tx.user.findUnique({
+              where: { id: actorUserId },
+              select: { id: true, name: true, role: true },
+            })
+          : null;
+        const actorName = actor?.name || 'System';
+        const actorRole = this.formatRoleLabel(actor?.role);
+        const actorLabel = `${actorName} (${actorRole})`;
+        const fmt = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+        const changes: Array<{
+          label: string;
+          oldPrice: number | null;
+          newPrice: number | null;
+          summary: string;
+        }> = [];
+
+        if (prevQuote) {
+          const oldRto = Number(prevQuote.roadTax || 0);
+          const newRto = Number(quotation.roadTax || 0);
+          if (Math.round(oldRto) !== Math.round(newRto)) {
+            changes.push({
+              label: 'RTO Registration',
+              oldPrice: oldRto,
+              newPrice: newRto,
+              summary: `${actorLabel} changed RTO Registration price from ${fmt(oldRto)} to ${fmt(newRto)}`,
+            });
+          }
+
+          const oldEx = Number(prevQuote.exShowroom || 0);
+          const newEx = Number(quotation.exShowroom || 0);
+          if (Math.round(oldEx) !== Math.round(newEx)) {
+            changes.push({
+              label: 'Ex-Showroom',
+              oldPrice: oldEx,
+              newPrice: newEx,
+              summary: `${actorLabel} changed Ex-Showroom price from ${fmt(oldEx)} to ${fmt(newEx)}`,
+            });
+          }
+
+          const prevAccMap = new Map<string, any>();
+          for (const pa of prevQuote.accessories || []) {
+            prevAccMap.set(pa.accessoryId, pa);
+          }
+          const newAccMap = new Map<string, any>();
+          for (const na of quotation.accessories || []) {
+            newAccMap.set(na.accessoryId, na);
+          }
+
+          for (const [accId, na] of newAccMap.entries()) {
+            const accName = na.accessory?.name || 'Accessory';
+            const newAmt = Number(na.amount || 0);
+            const pa = prevAccMap.get(accId);
+            if (pa) {
+              const oldAmt = Number(pa.amount || 0);
+              if (Math.round(oldAmt) !== Math.round(newAmt)) {
+                changes.push({
+                  label: accName,
+                  oldPrice: oldAmt,
+                  newPrice: newAmt,
+                  summary: `${actorLabel} changed ${accName} price from ${fmt(oldAmt)} to ${fmt(newAmt)}`,
+                });
+              }
+            } else {
+              changes.push({
+                label: accName,
+                oldPrice: null,
+                newPrice: newAmt,
+                summary: `${actorLabel} added ${accName} at ${fmt(newAmt)}`,
+              });
+            }
+          }
+
+          for (const [accId, pa] of prevAccMap.entries()) {
+            if (!newAccMap.has(accId)) {
+              const accName = pa.accessory?.name || 'Accessory';
+              const oldAmt = Number(pa.amount || 0);
+              changes.push({
+                label: accName,
+                oldPrice: oldAmt,
+                newPrice: null,
+                summary: `${actorLabel} removed ${accName} (was ${fmt(oldAmt)})`,
+              });
+            }
+          }
+
+          const oldGt = Number(prevQuote.grandTotal || 0);
+          const newGt = Number(quotation.grandTotal || 0);
+          if (Math.round(oldGt) !== Math.round(newGt)) {
+            changes.push({
+              label: 'Grand Total',
+              oldPrice: oldGt,
+              newPrice: newGt,
+              summary: `${actorLabel} changed Grand Total from ${fmt(oldGt)} to ${fmt(newGt)}`,
+            });
+          }
+        } else {
+          // On initial creation, log any overridden accessory prices vs default master price
+          for (const na of quotation.accessories || []) {
+            const accName = na.accessory?.name || 'Accessory';
+            const defAmt = Number(na.accessory?.defaultPrice || 0);
+            const newAmt = Number(na.amount || 0);
+            if (defAmt > 0 && Math.round(defAmt) !== Math.round(newAmt)) {
+              changes.push({
+                label: accName,
+                oldPrice: defAmt,
+                newPrice: newAmt,
+                summary: `${actorLabel} changed ${accName} price from ${fmt(defAmt)} to ${fmt(newAmt)}`,
+              });
+            }
+          }
+        }
+
+        if (changes.length > 0) {
+          await tx.auditLog.create({
+            data: {
+              userId: actorUserId || null,
+              action: 'PRICE_CHANGE',
+              entity: 'Enquiry',
+              entityId: dto.enquiryId,
+              metadata: {
+                actorName,
+                actorRole,
+                quoteNumber: quotation.quoteNumber,
+                changes,
+              },
+            },
+          });
+        }
+      } catch {
+        // Non-blocking audit log
+      }
 
       return quotation;
     };
