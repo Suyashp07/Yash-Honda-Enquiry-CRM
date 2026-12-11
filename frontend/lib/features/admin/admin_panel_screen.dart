@@ -1819,6 +1819,13 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
     };
     List<Map<String, dynamic>> allColours = [];
     bool coloursLoaded = false;
+    final Set<String> selectedAccessoryIds = {
+      for (final va in (editingItem?['accessories'] as List? ?? []))
+        if (va['accessory']?['id'] != null || va['accessoryId'] != null)
+          (va['accessory']?['id'] ?? va['accessoryId']).toString(),
+    };
+    List<Map<String, dynamic>> allAccessories = [];
+    bool accessoriesLoaded = false;
     List<Map<String, dynamic>> allModelGroups = [];
     final String? initialModelGroupId =
         editingItem?['modelGroupId']?.toString() ??
@@ -1849,6 +1856,19 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                   allColours = (res.data as List)
                       .map((e) => Map<String, dynamic>.from(e as Map))
                       .where((c) => (c['status'] ?? 'Active') == 'Active')
+                      .toList();
+                });
+              }
+            }).catchError((_) {});
+          }
+          if (_currentSection == 'vehicles' && !accessoriesLoaded) {
+            accessoriesLoaded = true;
+            ref.read(dioProvider).get('/accessories').then((res) {
+              if (res.data is List && context.mounted) {
+                setDlgState(() {
+                  allAccessories = (res.data as List)
+                      .map((e) => Map<String, dynamic>.from(e as Map))
+                      .where((a) => (a['status'] ?? 'Active') == 'Active')
                       .toList();
                 });
               }
@@ -2761,6 +2781,195 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                             ),
                           ),
 
+                        // 5B. MAPPED VEHICLE ACCESSORIES (MULTI-SELECT)
+                        buildSectionCard(
+                          'Mapped Accessories (${selectedAccessoryIds.length} selected)',
+                          Icons.build_circle_outlined,
+                          InkWell(
+                            onTap: allAccessories.isEmpty
+                                ? null
+                                : () async {
+                                    final tempAcc = Set<String>.from(
+                                        selectedAccessoryIds);
+                                    String accSearch = '';
+                                    final confirmed = await showDialog<bool>(
+                                      context: context,
+                                      builder: (dCtx) => StatefulBuilder(
+                                        builder: (dCtx, setDrawerState) {
+                                          final filteredAcc = allAccessories
+                                              .where((acc) {
+                                            if (accSearch.isEmpty) return true;
+                                            final q = accSearch.toLowerCase();
+                                            final nm = (acc['name'] ?? '')
+                                                .toString()
+                                                .toLowerCase();
+                                            final pn = (acc['partNo'] ?? '')
+                                                .toString()
+                                                .toLowerCase();
+                                            return nm.contains(q) ||
+                                                pn.contains(q);
+                                          }).toList();
+                                          return AlertDialog(
+                                            title: const Text(
+                                                'Select Vehicle Accessories'),
+                                            content: SizedBox(
+                                              width: 480,
+                                              height: 440,
+                                              child: Column(
+                                                children: [
+                                                  TextField(
+                                                    decoration:
+                                                        const InputDecoration(
+                                                      hintText:
+                                                          'Search accessory or part no...',
+                                                      prefixIcon:
+                                                          Icon(Icons.search),
+                                                      isDense: true,
+                                                      border:
+                                                          OutlineInputBorder(),
+                                                    ),
+                                                    onChanged: (v) =>
+                                                        setDrawerState(() =>
+                                                            accSearch =
+                                                                v.trim()),
+                                                  ),
+                                                  const SizedBox(height: 8),
+                                                  Expanded(
+                                                    child: ListView.builder(
+                                                      itemCount:
+                                                          filteredAcc.length,
+                                                      itemBuilder: (_, idx) {
+                                                        final acc =
+                                                            filteredAcc[idx];
+                                                        final aid = acc['id']
+                                                            .toString();
+                                                        final isChecked =
+                                                            tempAcc
+                                                                .contains(aid);
+                                                        final partNo =
+                                                            (acc['partNo'] ??
+                                                                    '')
+                                                                .toString();
+                                                        final price = acc[
+                                                                'defaultPrice']
+                                                            ?.toString() ??
+                                                            '0';
+                                                        return CheckboxListTile(
+                                                          dense: true,
+                                                          controlAffinity:
+                                                              ListTileControlAffinity
+                                                                  .leading,
+                                                          activeColor:
+                                                              const Color(
+                                                                  0xFFDC2626),
+                                                          value: isChecked,
+                                                          onChanged: (val) =>
+                                                              setDrawerState(
+                                                                  () {
+                                                            if (val == true) {
+                                                              tempAcc.add(aid);
+                                                            } else {
+                                                              tempAcc
+                                                                  .remove(aid);
+                                                            }
+                                                          }),
+                                                          title: Text(
+                                                            acc['name']
+                                                                    ?.toString() ??
+                                                                '',
+                                                            style: const TextStyle(
+                                                                fontSize: 13,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600),
+                                                          ),
+                                                          subtitle: Text(
+                                                            '${partNo.isNotEmpty ? 'Part: $partNo · ' : ''}₹$price${acc['isUniversal'] == true ? ' · Universal' : ''}',
+                                                            style: const TextStyle(
+                                                                fontSize: 11.5,
+                                                                color: Color(
+                                                                    0xFF64748B)),
+                                                          ),
+                                                        );
+                                                      },
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () => Navigator.pop(
+                                                    dCtx, false),
+                                                child: const Text('Cancel'),
+                                              ),
+                                              ElevatedButton(
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor:
+                                                      const Color(0xFFDC2626),
+                                                  foregroundColor: Colors.white,
+                                                ),
+                                                onPressed: () => Navigator.pop(
+                                                    dCtx, true),
+                                                child: Text(
+                                                    'Apply (${tempAcc.length})'),
+                                              ),
+                                            ],
+                                          );
+                                        },
+                                      ),
+                                    );
+                                    if (confirmed == true) {
+                                      setDlgState(() {
+                                        selectedAccessoryIds
+                                          ..clear()
+                                          ..addAll(tempAcc);
+                                      });
+                                    }
+                                  },
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              width: double.infinity,
+                              height: 36,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 12),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(8),
+                                border:
+                                    Border.all(color: const Color(0xFFCBD5E1)),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      !accessoriesLoaded
+                                          ? 'Loading accessories...'
+                                          : selectedAccessoryIds.isEmpty
+                                              ? 'No model-specific accessories mapped (click to assign)...'
+                                              : '${selectedAccessoryIds.length} mapped: ${allAccessories.where((a) => selectedAccessoryIds.contains(a['id'].toString())).map((a) => a['name']?.toString() ?? '').where((n) => n.isNotEmpty).take(3).join(', ')}${selectedAccessoryIds.length > 3 ? ' (+${selectedAccessoryIds.length - 3} more)' : ''}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: selectedAccessoryIds.isEmpty
+                                            ? FontWeight.w400
+                                            : FontWeight.w600,
+                                        color: selectedAccessoryIds.isEmpty
+                                            ? const Color(0xFF64748B)
+                                            : const Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Icon(Icons.keyboard_arrow_down_rounded,
+                                      size: 20, color: Color(0xFF64748B)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+
                         // 6. FINANCE & 7. PDF / ACTIVE (Equal height)
                         IntrinsicHeight(
                           child: Row(
@@ -3328,6 +3537,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                         'brochureUrl': bUrl,
                         'wordmarkImageUrl': wUrl,
                         'colourIds': selectedColourIds.toList(),
+                        'accessoryIds': selectedAccessoryIds.toList(),
                       };
 
                       String? savedVehicleId;

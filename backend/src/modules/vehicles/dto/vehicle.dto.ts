@@ -178,6 +178,11 @@ export class CreateVehicleDto {
   @IsOptional()
   colourIds?: string[];
 
+  @ApiProperty({ type: [String], example: ['accId1', 'accId2'], required: false })
+  @IsArray()
+  @IsOptional()
+  accessoryIds?: string[];
+
   @ApiProperty({ example: 'https://example.com/activa-brochure.pdf', required: false })
   @IsString()
   @IsOptional()
@@ -349,4 +354,9 @@ export class UpdateVehicleDto {
   @IsArray()
   @IsOptional()
   colourIds?: string[];
+
+  @ApiProperty({ type: [String], required: false })
+  @IsArray()
+  @IsOptional()
+  accessoryIds?: string[];
 }

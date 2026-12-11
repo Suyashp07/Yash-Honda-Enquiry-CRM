@@ -145,7 +145,7 @@ export class VehiclesService {
       throw new ConflictException(`Vehicle with code ${dto.code} already exists`);
     }
 
-    const { colourIds, ...data } = dto;
+    const { colourIds, accessoryIds, ...data } = dto;
     return this.prisma.$transaction(async (tx) => {
       const vehicle = await tx.vehicle.create({
         data,
@@ -160,16 +160,30 @@ export class VehiclesService {
         });
       }
 
+      if (accessoryIds && accessoryIds.length > 0) {
+        await tx.vehicleAccessory.createMany({
+          data: accessoryIds.map((aid) => ({
+            vehicleId: vehicle.id,
+            accessoryId: aid,
+          })),
+          skipDuplicates: true,
+        });
+      }
+
       return tx.vehicle.findUnique({
         where: { id: vehicle.id },
-        include: { modelGroup: true, colours: { include: { colour: true } } },
+        include: {
+          modelGroup: true,
+          colours: { include: { colour: true } },
+          accessories: { include: { accessory: true } },
+        },
       });
     });
   }
 
   async updateVehicle(id: string, dto: UpdateVehicleDto) {
     await this.findOneVehicle(id);
-    const { colourIds, ...data } = dto;
+    const { colourIds, accessoryIds, ...data } = dto;
 
     return this.prisma.$transaction(async (tx) => {
       await tx.vehicle.update({
@@ -202,9 +216,28 @@ export class VehiclesService {
         }
       }
 
+      if (accessoryIds !== undefined) {
+        await tx.vehicleAccessory.deleteMany({
+          where: { vehicleId: id },
+        });
+        if (accessoryIds.length > 0) {
+          await tx.vehicleAccessory.createMany({
+            data: accessoryIds.map((aid) => ({
+              vehicleId: id,
+              accessoryId: aid,
+            })),
+            skipDuplicates: true,
+          });
+        }
+      }
+
       return tx.vehicle.findUnique({
         where: { id },
-        include: { modelGroup: true, colours: { include: { colour: true } } },
+        include: {
+          modelGroup: true,
+          colours: { include: { colour: true } },
+          accessories: { include: { accessory: true } },
+        },
       });
     });
   }
