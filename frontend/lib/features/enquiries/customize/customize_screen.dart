@@ -323,7 +323,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
     setState(() => _isLoadingMasters = true);
     try {
       final dio = ref.read(dioProvider);
-      final results = await Future.wait([
+      final results = await Future.wait<dynamic>([
         dio.get('/vehicles'),
         dio.get('/branches'),
         dio.get('/settings'),
@@ -331,9 +331,12 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         dio.get('/financiers'),
         dio.get('/areas'),
         dio.get('/lead-sources'),
-        dio.get('/users').catchError((_) => Response(
-            requestOptions: RequestOptions(path: '/users'), data: [])),
       ]);
+      List<dynamic> rawUsers = [];
+      try {
+        final uRes = await dio.get('/users');
+        if (uRes.data is List) rawUsers = uRes.data as List;
+      } catch (_) {}
 
       final vehicles = (results[0].data as List)
           .where((x) => (x['status'] ?? 'Active') == 'Active')
@@ -354,7 +357,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
       final leadSources = (results[6].data as List)
           .where((x) => (x['status'] ?? 'Active') == 'Active')
           .toList();
-      final users = (results[7].data as List)
+      final users = rawUsers
           .where((x) => (x['status'] ?? 'Active') == 'Active')
           .toList();
 
