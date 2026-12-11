@@ -837,6 +837,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       _fillCredentials('9777777777', 'Sales Executive'),
                 ),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildDemoCard(
+                  title: 'Tele-caller',
+                  icon: Icons.headset_mic_outlined,
+                  onTap: () => _fillCredentials('9666666666', 'Tele-caller'),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),

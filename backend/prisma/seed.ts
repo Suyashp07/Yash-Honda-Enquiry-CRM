@@ -310,6 +310,25 @@ async function main() {
     create: { userId: salesExec.id, branchId: branches['RWWDK'].id },
   });
 
+  // Tele-caller / CRE (All Branches)
+  const teleCaller = await prisma.user.upsert({
+    where: { mobile: '9666666666' },
+    update: {},
+    create: {
+      name: 'Sneha Kulkarni (CRE)',
+      mobile: '9666666666',
+      passwordHash: defaultPassword,
+      role: Role.TELE_CALLER,
+    },
+  });
+  for (const b of Object.values(branches)) {
+    await prisma.userBranch.upsert({
+      where: { userId_branchId: { userId: teleCaller.id, branchId: b.id } },
+      update: {},
+      create: { userId: teleCaller.id, branchId: b.id },
+    });
+  }
+
   // Additional Sales Executives across Pune Showrooms
   const moreReps = [
     { name: 'Aditya Deshmukh', mobile: '9765432100', branchCode: 'BWPHUR' }, // BigWing Phursungi
