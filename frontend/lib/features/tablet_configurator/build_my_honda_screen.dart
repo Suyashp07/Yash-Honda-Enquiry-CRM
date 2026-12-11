@@ -536,17 +536,22 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
   List<Map<String, dynamic>> get _effectiveAccessories {
     final selVid = _selectedVehicle?['id']?.toString() ?? '';
     if (selVid.isEmpty) return _backendAccessories;
+    final standardFirst = <Map<String, dynamic>>[];
     final specific = <Map<String, dynamic>>[];
     final universal = <Map<String, dynamic>>[];
     for (final acc in _backendAccessories) {
+      final nameLow = (acc['name']?.toString() ?? '').toLowerCase();
+      final isStd = acc['isStandard'] == true || nameLow.contains('standard accessories');
       final vIds = (acc['vehicleIds'] as List?) ?? const [];
-      if (vIds.contains(selVid)) {
+      if (isStd) {
+        standardFirst.add(acc);
+      } else if (vIds.contains(selVid)) {
         specific.add(acc);
       } else if (acc['isUniversal'] == true) {
         universal.add(acc);
       }
     }
-    return [...specific, ...universal];
+    return [...standardFirst, ...specific, ...universal];
   }
 
   static const List<Map<String, dynamic>> _fallbackAccessories = [
@@ -2390,7 +2395,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                               fontWeight: FontWeight.w800,
                               color: Color(0xFF0F172A)),
                           children: [
-                            TextSpan(text: 'Optional Accessories '),
+                            TextSpan(text: 'Accessories '),
                             TextSpan(
                                 text: '(Add to your build)',
                                 style: TextStyle(

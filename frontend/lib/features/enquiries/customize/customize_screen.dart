@@ -148,21 +148,26 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
   List<dynamic> get _visibleAccessories {
     final selVid = _selectedVehicleId ?? _selectedVehicle?['id']?.toString() ?? '';
     if (selVid.isEmpty) return _accessories;
+    final standardFirst = <dynamic>[];
     final specific = <dynamic>[];
     final universal = <dynamic>[];
     for (final raw in _accessories) {
       final acc = raw is Map ? raw : <String, dynamic>{};
       final id = acc['id']?.toString() ?? '';
+      final nameLow = (acc['name']?.toString() ?? '').toLowerCase();
+      final isStd = acc['isStandard'] == true || nameLow.contains('standard accessories');
       final vLinks = (acc['vehicles'] as List?) ?? const [];
       final isMapped = vLinks.any((v) => (v is Map ? v['vehicleId'] : null)?.toString() == selVid);
       final isUni = acc['isUniversal'] == true || vLinks.isEmpty;
-      if (isMapped) {
+      if (isStd) {
+        standardFirst.add(raw);
+      } else if (isMapped) {
         specific.add(raw);
       } else if (isUni || _selectedAccessoryIds.contains(id)) {
         universal.add(raw);
       }
     }
-    return [...specific, ...universal];
+    return [...standardFirst, ...specific, ...universal];
   }
   List<dynamic> _financiers = [];
   List<dynamic> _leadSources = [];
@@ -274,7 +279,6 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
   final Set<String> _selectedAccessoryIds = {};
   bool _sendEmail = true;
   bool _sendWhatsApp = true;
-  bool _marketingConsent = true;
 
   bool _isLoadingMasters = true;
   bool _isCalculating = false;
@@ -1287,6 +1291,35 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
             ),
           ],
         ),
+        const SizedBox(height: 12),
+
+        // Remarks & Auto-send options (top left under Email)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: _buildInputField(
+                label: 'Remarks',
+                controller: _remarksController,
+                hint: 'Notes about customer preferences...',
+              ),
+            ),
+            const SizedBox(width: 14),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildCheckboxOption('Send by email', _sendEmail,
+                      (v) => setState(() => _sendEmail = v ?? false)),
+                  const SizedBox(width: 12),
+                  _buildCheckboxOption('Send by WhatsApp', _sendWhatsApp,
+                      (v) => setState(() => _sendWhatsApp = v ?? false)),
+                ],
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 14),
 
         // Row 2: Type, Source, Buying When
@@ -1634,6 +1667,99 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
           const SizedBox(height: 16),
         ],
 
+        // EXCHANGE Section (placed above Accessories)
+        const Text(
+          'EXCHANGE',
+          style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF64748B),
+              letterSpacing: 0.5),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            _buildExchangeSegment('no', 'No'),
+            const SizedBox(width: 8),
+            _buildExchangeSegment('yes', 'Yes'),
+          ],
+        ),
+        if (_exchange != 'no') ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _buildInputField(
+                  label: 'Make & Model',
+                  controller: _exchangeMakeModelController,
+                  hint: 'e.g. Hero Splendor',
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildInputField(
+                  label: 'Year',
+                  controller: _exchangeYearController,
+                  hint: 'e.g. 2018',
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildInputField(
+                  label: 'Kms Run',
+                  controller: _exchangeKmsController,
+                  hint: 'e.g. 18000',
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildDropdownField<String>(
+                  label: 'Owners',
+                  value: _exchangeOwners,
+                  items: const [
+                    DropdownMenuItem(
+                        value: '1st Owner', child: Text('1st Owner')),
+                    DropdownMenuItem(
+                        value: '2nd Owner', child: Text('2nd Owner')),
+                    DropdownMenuItem(
+                        value: '3rd Owner', child: Text('3rd Owner')),
+                    DropdownMenuItem(
+                        value: '4th+ Owner', child: Text('4th+ Owner')),
+                  ],
+                  onChanged: (v) =>
+                      setState(() => _exchangeOwners = v ?? '1st Owner'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildInputField(
+                  label: 'Expected ₹',
+                  controller: _exchangeExpectedController,
+                  hint: 'e.g. 25000',
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildInputField(
+                  label: 'Offered ₹',
+                  controller: _exchangeOfferedController,
+                  hint: 'e.g. 22000',
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 16),
+
         // ACCESSORIES Section
         const Text(
           'ACCESSORIES',
@@ -1835,145 +1961,6 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
               ),
               if (i + 2 < _visibleAccessories.length) const SizedBox(height: 12),
             ],
-          ],
-        ),
-        const SizedBox(height: 18),
-
-        // EXCHANGE Section
-        const Text(
-          'EXCHANGE',
-          style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF64748B),
-              letterSpacing: 0.5),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            _buildExchangeSegment('no', 'No'),
-            const SizedBox(width: 8),
-            _buildExchangeSegment('yes', 'Yes'),
-          ],
-        ),
-        if (_exchange != 'no') ...[
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _buildInputField(
-                  label: 'Make & Model',
-                  controller: _exchangeMakeModelController,
-                  hint: 'e.g. Hero Splendor',
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildInputField(
-                  label: 'Year',
-                  controller: _exchangeYearController,
-                  hint: 'e.g. 2018',
-                  keyboardType: TextInputType.number,
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildInputField(
-                  label: 'Kms Run',
-                  controller: _exchangeKmsController,
-                  hint: 'e.g. 18000',
-                  keyboardType: TextInputType.number,
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildDropdownField<String>(
-                  label: 'Owners',
-                  value: _exchangeOwners,
-                  items: const [
-                    DropdownMenuItem(
-                        value: '1st Owner', child: Text('1st Owner')),
-                    DropdownMenuItem(
-                        value: '2nd Owner', child: Text('2nd Owner')),
-                    DropdownMenuItem(
-                        value: '3rd Owner', child: Text('3rd Owner')),
-                    DropdownMenuItem(
-                        value: '4th+ Owner', child: Text('4th+ Owner')),
-                  ],
-                  onChanged: (v) =>
-                      setState(() => _exchangeOwners = v ?? '1st Owner'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildInputField(
-                  label: 'Expected ₹',
-                  controller: _exchangeExpectedController,
-                  hint: 'e.g. 25000',
-                  keyboardType: TextInputType.number,
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildInputField(
-                  label: 'Offered ₹',
-                  controller: _exchangeOfferedController,
-                  hint: 'e.g. 22000',
-                  keyboardType: TextInputType.number,
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 18),
-
-        // Remarks Section
-        const Text(
-          'Remarks',
-          style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF334155)),
-        ),
-        const SizedBox(height: 6),
-        TextField(
-          controller: _remarksController,
-          maxLines: 2,
-          style: const TextStyle(fontSize: 13),
-          decoration: InputDecoration(
-            hintText: 'Notes about customer preferences...',
-            hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.all(12),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // Checkboxes: Send by email, Send by WhatsApp, Marketing consent
-        Row(
-          children: [
-            _buildCheckboxOption('Send by email', _sendEmail,
-                (v) => setState(() => _sendEmail = v ?? false)),
-            const SizedBox(width: 16),
-            _buildCheckboxOption('Send by WhatsApp', _sendWhatsApp,
-                (v) => setState(() => _sendWhatsApp = v ?? false)),
-            const SizedBox(width: 16),
-            _buildCheckboxOption('Marketing consent', _marketingConsent,
-                (v) => setState(() => _marketingConsent = v ?? true)),
           ],
         ),
       ],
