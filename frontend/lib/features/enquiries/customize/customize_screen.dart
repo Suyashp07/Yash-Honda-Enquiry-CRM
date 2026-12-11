@@ -2839,166 +2839,520 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
           final enqQuoteNo = lastSavedQuote?['quoteNumber']?.toString() ?? '';
           final enqCustName = _nameController.text.trim();
 
-          return AlertDialog(
+          final dlgW =
+              (MediaQuery.of(ctx).size.width * 0.92).clamp(340.0, 680.0);
+
+          Widget buildChangeRow(Map<String, dynamic> c) {
+            final label = (c['label'] ?? 'Item').toString();
+            final oldP = (c['oldPrice'] as num?)?.toDouble();
+            final newP = (c['newPrice'] as num?)?.toDouble();
+            final isGrandTotal = label.toLowerCase().contains('grand total');
+
+            Widget priceBadge;
+            if (oldP != null && newP != null) {
+              final diff = newP - oldP;
+              final isUp = diff > 0;
+              final deltaColor = isUp
+                  ? const Color(0xFFB45309)
+                  : const Color(0xFF15803D);
+              final deltaBg = isUp
+                  ? const Color(0xFFFEF3C7)
+                  : const Color(0xFFDCFCE7);
+              priceBadge = Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    CurrencyFormatter.format(oldP),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF94A3B8),
+                      decoration: TextDecoration.lineThrough,
+                    ),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 6),
+                    child: Icon(Icons.arrow_forward_rounded,
+                        size: 13, color: Color(0xFF64748B)),
+                  ),
+                  Text(
+                    CurrencyFormatter.format(newP),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: isGrandTotal
+                          ? const Color(0xFFDC2626)
+                          : const Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: deltaBg,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '${isUp ? '+' : '-'}${CurrencyFormatter.format(diff.abs())}',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: deltaColor,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            } else if (oldP == null && newP != null) {
+              priceBadge = Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDCFCE7),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text('Added',
+                        style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF15803D))),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    CurrencyFormatter.format(newP),
+                    style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F172A)),
+                  ),
+                ],
+              );
+            } else {
+              priceBadge = Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEE2E2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text('Removed',
+                        style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFDC2626))),
+                  ),
+                  if (oldP != null) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      CurrencyFormatter.format(oldP),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF94A3B8),
+                        decoration: TextDecoration.lineThrough,
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            }
+
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              margin: const EdgeInsets.only(top: 6),
+              decoration: BoxDecoration(
+                color: isGrandTotal
+                    ? const Color(0xFFFEF2F2)
+                    : Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: isGrandTotal
+                      ? const Color(0xFFFECACA)
+                      : const Color(0xFFE2E8F0),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    isGrandTotal
+                        ? Icons.receipt_long_rounded
+                        : Icons.tune_rounded,
+                    size: 14,
+                    color: isGrandTotal
+                        ? const Color(0xFFDC2626)
+                        : const Color(0xFF64748B),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight:
+                            isGrandTotal ? FontWeight.w800 : FontWeight.w600,
+                        color: isGrandTotal
+                            ? const Color(0xFF991B1B)
+                            : const Color(0xFF1E293B),
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  priceBadge,
+                ],
+              ),
+            );
+          }
+
+          return Dialog(
             backgroundColor: Colors.white,
             surfaceTintColor: Colors.transparent,
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
             shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEF2F2),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: const Icon(Icons.history_rounded,
-                      color: Color(0xFFDC2626), size: 19),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Price Change Logs',
-                          style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w800)),
-                      Text(
-                        enqQuoteNo.isNotEmpty
-                            ? 'Enquiry: ${enqCustName.isNotEmpty ? enqCustName : 'Customer'} · #$enqQuoteNo'
-                            : 'History of accessory, RTO & total price overrides',
-                        style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w400,
-                            color: Color(0xFF64748B)),
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            clipBehavior: Clip.antiAlias,
+            child: SizedBox(
+              width: dlgW,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Dark Slate Header
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(22, 16, 16, 16),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            content: SizedBox(
-              width: 520,
-              height: 360,
-              child: errorMsg != null
-                  ? Center(
-                      child: Text(errorMsg!,
-                          style: const TextStyle(color: Color(0xFFDC2626))))
-                  : (serverLogs.isEmpty && localOverrides.isEmpty)
-                      ? const Center(
-                          child: Text(
-                            'No price changes recorded yet for this enquiry.',
-                            style: TextStyle(
-                                fontSize: 13, color: Color(0xFF64748B)),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDC2626),
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                        )
-                      : ListView(
-                          children: [
-                            if (localOverrides.isNotEmpty) ...[
-                              const Padding(
-                                padding: EdgeInsets.only(bottom: 6),
-                                child: Text('UNSAVED DRAFT CHANGES',
-                                    style: TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFFB45309))),
+                          child: const Icon(Icons.history_rounded,
+                              color: Colors.white, size: 20),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Price Change Logs',
+                                  style: TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white)),
+                              const SizedBox(height: 2),
+                              Text(
+                                enqQuoteNo.isNotEmpty
+                                    ? '${enqCustName.isNotEmpty ? enqCustName : 'Customer'} · #$enqQuoteNo'
+                                    : 'Audit trail of accessory, RTO & total overrides',
+                                style: const TextStyle(
+                                    fontSize: 12, color: Color(0xFFCBD5E1)),
                               ),
-                              ...localOverrides.map((line) => Container(
-                                    margin: const EdgeInsets.only(bottom: 8),
-                                    padding: const EdgeInsets.all(10),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFFFBEB),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                          color: const Color(0xFFFDE68A)),
-                                    ),
-                                    child: Text(line,
-                                        style: const TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w600,
-                                            color: Color(0xFF92400E))),
-                                  )),
-                              const SizedBox(height: 8),
                             ],
-                            ...serverLogs.map((raw) {
-                              final log = Map<String, dynamic>.from(raw as Map);
-                              final meta = log['metadata'] is Map
-                                  ? Map<String, dynamic>.from(
-                                      log['metadata'] as Map)
-                                  : <String, dynamic>{};
-                              final changes =
-                                  (meta['changes'] as List? ?? const []);
-                              final dt = DateTime.tryParse(
-                                      log['createdAt']?.toString() ?? '')
-                                  ?.toLocal();
-                              final dtStr = dt != null
-                                  ? DateFormat('dd MMM yyyy, hh:mm a')
-                                      .format(dt)
-                                  : '';
-                              final quoteNo =
-                                  meta['quoteNumber']?.toString() ?? '';
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          icon: const Icon(Icons.close_rounded,
+                              color: Color(0xFF94A3B8), size: 20),
+                        ),
+                      ],
+                    ),
+                  ),
 
-                              return Container(
-                                margin: const EdgeInsets.only(bottom: 10),
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF8FAFC),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                      color: const Color(0xFFE2E8F0)),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                  // Scrollable Body (auto-fits content up to 440px)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: 140,
+                      maxHeight: 440,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                      child: errorMsg != null
+                          ? Center(
+                              child: Text(errorMsg!,
+                                  style: const TextStyle(
+                                      color: Color(0xFFDC2626))))
+                          : (serverLogs.isEmpty && localOverrides.isEmpty)
+                              ? const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 36),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.verified_outlined,
+                                          size: 36, color: Color(0xFF94A3B8)),
+                                      SizedBox(height: 10),
+                                      Text(
+                                        'No price overrides recorded for this enquiry.',
+                                        style: TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: Color(0xFF475569)),
+                                      ),
+                                      SizedBox(height: 4),
+                                      Text(
+                                        'Any accessory, RTO, or quote price changes will appear here.',
+                                        style: TextStyle(
+                                            fontSize: 12,
+                                            color: Color(0xFF94A3B8)),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : ListView(
+                                  shrinkWrap: true,
                                   children: [
-                                    Row(
-                                      children: [
-                                        Text(
-                                          '${meta['actorName'] ?? 'Staff'} (${meta['actorRole'] ?? 'Rep'})',
-                                          style: const TextStyle(
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: Color(0xFF0F172A)),
+                                    if (localOverrides.isNotEmpty) ...[
+                                      Container(
+                                        margin:
+                                            const EdgeInsets.only(bottom: 12),
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFFFFBEB),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          border: Border.all(
+                                              color: const Color(0xFFFDE68A)),
                                         ),
-                                        if (quoteNo.isNotEmpty) ...[
-                                          const SizedBox(width: 8),
-                                          Text('#$quoteNo',
-                                              style: const TextStyle(
-                                                  fontSize: 11,
-                                                  color: Color(0xFF64748B))),
-                                        ],
-                                        const Spacer(),
-                                        Text(dtStr,
-                                            style: const TextStyle(
-                                                fontSize: 11,
-                                                color: Color(0xFF64748B))),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 6),
-                                    for (final c in changes)
-                                      Padding(
-                                        padding:
-                                            const EdgeInsets.only(bottom: 3),
-                                        child: Text(
-                                          '• ${c is Map ? (c['summary'] ?? '') : c}',
-                                          style: const TextStyle(
-                                              fontSize: 12.5,
-                                              color: Color(0xFF334155)),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            const Row(
+                                              children: [
+                                                Icon(Icons.edit_note_rounded,
+                                                    size: 16,
+                                                    color: Color(0xFFB45309)),
+                                                SizedBox(width: 6),
+                                                Text('UNSAVED DRAFT CHANGES',
+                                                    style: TextStyle(
+                                                        fontSize: 11,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        color:
+                                                            Color(0xFFB45309))),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 6),
+                                            ...localOverrides.map((line) =>
+                                                Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                          top: 4),
+                                                  child: Text('• $line',
+                                                      style: const TextStyle(
+                                                          fontSize: 12.5,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: Color(
+                                                              0xFF92400E))),
+                                                )),
+                                          ],
                                         ),
                                       ),
+                                    ],
+                                    ...serverLogs.map((raw) {
+                                      final log =
+                                          Map<String, dynamic>.from(raw as Map);
+                                      final meta = log['metadata'] is Map
+                                          ? Map<String, dynamic>.from(
+                                              log['metadata'] as Map)
+                                          : <String, dynamic>{};
+                                      final changes =
+                                          (meta['changes'] as List? ?? const []);
+                                      final dt = DateTime.tryParse(
+                                              log['createdAt']?.toString() ??
+                                                  '')
+                                          ?.toLocal();
+                                      final dtStr = dt != null
+                                          ? DateFormat('dd MMM yyyy, hh:mm a')
+                                              .format(dt)
+                                          : '';
+                                      final quoteNo =
+                                          meta['quoteNumber']?.toString() ?? '';
+                                      final actorName =
+                                          (meta['actorName'] ?? 'Staff')
+                                              .toString();
+                                      final actorRole =
+                                          (meta['actorRole'] ?? 'Rep')
+                                              .toString();
+                                      final initials = actorName
+                                          .trim()
+                                          .split(RegExp(r'\s+'))
+                                          .where((w) => w.isNotEmpty)
+                                          .take(2)
+                                          .map((w) => w[0].toUpperCase())
+                                          .join();
+
+                                      return Container(
+                                        margin:
+                                            const EdgeInsets.only(bottom: 12),
+                                        padding: const EdgeInsets.all(14),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF8FAFC),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          border: Border.all(
+                                              color: const Color(0xFFE2E8F0)),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                CircleAvatar(
+                                                  radius: 14,
+                                                  backgroundColor:
+                                                      const Color(0xFF0F172A),
+                                                  child: Text(
+                                                    initials.isEmpty
+                                                        ? 'S'
+                                                        : initials,
+                                                    style: const TextStyle(
+                                                        fontSize: 10.5,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        color: Colors.white),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 9),
+                                                Text(
+                                                  actorName,
+                                                  style: const TextStyle(
+                                                      fontSize: 13,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: Color(0xFF0F172A)),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: 7,
+                                                      vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color:
+                                                        const Color(0xFFEFF6FF),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            10),
+                                                  ),
+                                                  child: Text(
+                                                    actorRole,
+                                                    style: const TextStyle(
+                                                        fontSize: 10.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color:
+                                                            Color(0xFF1D4ED8)),
+                                                  ),
+                                                ),
+                                                if (quoteNo.isNotEmpty) ...[
+                                                  const SizedBox(width: 6),
+                                                  Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                        horizontal: 7,
+                                                        vertical: 2),
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.white,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              10),
+                                                      border: Border.all(
+                                                          color: const Color(
+                                                              0xFFE2E8F0)),
+                                                    ),
+                                                    child: Text(
+                                                      '#$quoteNo',
+                                                      style: const TextStyle(
+                                                          fontSize: 10.5,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: Color(
+                                                              0xFF475569)),
+                                                    ),
+                                                  ),
+                                                ],
+                                                const Spacer(),
+                                                Text(
+                                                  dtStr,
+                                                  style: const TextStyle(
+                                                      fontSize: 11,
+                                                      color: Color(0xFF64748B)),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 4),
+                                            for (final c in changes)
+                                              if (c is Map)
+                                                buildChangeRow(
+                                                    Map<String, dynamic>.from(
+                                                        c)),
+                                          ],
+                                        ),
+                                      );
+                                    }),
                                   ],
                                 ),
-                              );
-                            }),
-                          ],
+                    ),
+                  ),
+
+                  // Footer
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF8FAFC),
+                      border: Border(
+                        top: BorderSide(color: Color(0xFFE2E8F0)),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Text(
+                          '${serverLogs.length} saved revision${serverLogs.length == 1 ? '' : 's'}',
+                          style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF64748B)),
                         ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Close'),
+                        const Spacer(),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0F172A),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 10),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8)),
+                          ),
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Close',
+                              style: TextStyle(fontWeight: FontWeight.w700)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           );
         },
       ),
