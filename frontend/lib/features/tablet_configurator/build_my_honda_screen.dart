@@ -5332,7 +5332,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
           'quotationId': _createdQuotationId,
         });
         final mode = res.data?['mode']?.toString();
-        if (mode != 'live_meta') {
+        if (mode != 'live_meta' && mode != 'whatsapp_web_bridge') {
           final custName = _customerNameController.text.trim();
           final mobile = _customerMobileController.text
               .trim()

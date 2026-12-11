@@ -202,12 +202,15 @@ class _QuoteActionsScreenState extends ConsumerState<QuoteActionsScreen> {
           _waSent = status != 'failed';
           _waStatus = status;
         });
-        if (mode == 'live_meta') {
+        if (mode == 'live_meta' || mode == 'whatsapp_web_bridge') {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              backgroundColor: AppColors.info,
-              content: Text(
-                  'Quotation accepted by Meta WhatsApp (awaiting delivery webhook).'),
+            SnackBar(
+              backgroundColor: mode == 'whatsapp_web_bridge'
+                  ? const Color(0xFF16A34A)
+                  : AppColors.info,
+              content: Text(mode == 'whatsapp_web_bridge'
+                  ? 'Quotation & Brochure PDF sent via WhatsApp!'
+                  : 'Quotation accepted by Meta WhatsApp (awaiting delivery webhook).'),
             ),
           );
         } else {

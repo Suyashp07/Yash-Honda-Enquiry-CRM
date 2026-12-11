@@ -293,7 +293,10 @@ export class CommunicationsService {
         branch: true,
         quotations: {
           include: {
-            vehicle: true,
+            items: true,
+            accessories: { include: { accessory: true } },
+            vehicle: { include: { modelGroup: true } },
+            branch: true,
           },
           orderBy: { createdAt: 'desc' },
         },
