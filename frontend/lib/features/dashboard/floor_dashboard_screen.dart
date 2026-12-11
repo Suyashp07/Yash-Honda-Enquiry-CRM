@@ -2010,7 +2010,7 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 6),
-                                  if (rep['role'] == 'TELE_CALLER') ...[
+                                  if ((rd['rep'] as Map?)?['role'] == 'TELE_CALLER') ...[
                                     const Icon(
                                       Icons.headset_mic_outlined,
                                       size: 13,
