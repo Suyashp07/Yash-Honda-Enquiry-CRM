@@ -1554,6 +1554,14 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
                         ),
                       ),
                       const SizedBox(width: 6),
+                      if (rep['role'] == 'TELE_CALLER') ...[
+                        Icon(
+                          Icons.headset_mic_outlined,
+                          size: 13,
+                          color: isSel ? Colors.white : const Color(0xFF0D9488),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
                       Text(
                         rep['name'] ?? '',
                         style: TextStyle(
@@ -2002,6 +2010,14 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 6),
+                                  if (rep['role'] == 'TELE_CALLER') ...[
+                                    const Icon(
+                                      Icons.headset_mic_outlined,
+                                      size: 13,
+                                      color: Color(0xFF0D9488),
+                                    ),
+                                    const SizedBox(width: 4),
+                                  ],
                                   Expanded(
                                     child: Text(
                                       repName,

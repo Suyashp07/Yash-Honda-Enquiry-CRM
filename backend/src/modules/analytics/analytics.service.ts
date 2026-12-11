@@ -204,10 +204,10 @@ export class AnalyticsService {
       e.enquiryType?.toLowerCase().includes('tele'),
     ).length;
 
-    // Reps assigned to current branches
+    // Reps & Tele-callers (CREs) assigned to current branches
     const salesReps = await this.prisma.user.findMany({
       where: {
-        role: Role.SALES_EXEC,
+        role: { in: [Role.SALES_EXEC, Role.TELE_CALLER] },
         status: 'Active',
         userBranches: { some: { branchId: { in: currentBranchIds } } },
       },
@@ -215,6 +215,7 @@ export class AnalyticsService {
         id: true,
         name: true,
         mobile: true,
+        role: true,
         userBranches: { select: { branch: { select: { id: true, code: true, name: true } } } },
       },
       orderBy: { name: 'asc' },
@@ -251,6 +252,7 @@ export class AnalyticsService {
         id: rep.id,
         name: rep.name,
         mobile: rep.mobile,
+        role: rep.role,
         branches: rep.userBranches.map((ub) => ub.branch.code),
         enquiriesTodayCount: repEnquiriesToday.length + (activeLiveSession ? 1 : 0),
         status: isBusy ? 'Busy' : 'Idle',
