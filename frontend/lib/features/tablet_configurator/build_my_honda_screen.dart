@@ -383,6 +383,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
           ccVal ??= _inferCcFromCode(code, nameStr);
 
           return {
+            ...bv,
             'id': bv['id']?.toString() ?? code,
             'code': code,
             'name': nameStr,

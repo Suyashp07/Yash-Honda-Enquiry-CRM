@@ -354,7 +354,11 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
               orElse: () => Map<String, dynamic>.from(editQuote['vehicle']),
             );
       } else if (widget.vehicle.isNotEmpty && widget.vehicle['id'] != null) {
-        initialVehicle = widget.vehicle;
+        final wVid = widget.vehicle['id']?.toString();
+        initialVehicle = vehicles.cast<Map<String, dynamic>?>().firstWhere(
+              (v) => v?['id']?.toString() == wVid,
+              orElse: () => widget.vehicle,
+            );
       }
 
       String? initialVehicleId = initialVehicle?['id']?.toString();
@@ -2052,9 +2056,9 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
           child: SingleChildScrollView(
             child: Builder(
               builder: (context) {
-                final mgName = (_selectedVehicle?['modelGroup']?['name'] ?? '')
-                    .toString()
-                    .toLowerCase();
+                final mg = _selectedVehicle?['modelGroup'];
+                final mgName =
+                    (mg is Map ? mg['name'] : mg ?? '').toString().toLowerCase();
                 final catName = (_selectedVehicle?['category'] ?? '')
                     .toString()
                     .toLowerCase();
