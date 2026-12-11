@@ -428,7 +428,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                 'name': acc['name']?.toString() ?? '',
                 'partNo': acc['partNo']?.toString(),
                 'productType': acc['productType']?.toString(),
-                'isUniversal': acc['isUniversal'] == true || vehicleIds.isEmpty,
+                'isUniversal': acc['isUniversal'] == true,
                 'vehicleIds': vehicleIds,
                 'price':
                     double.tryParse(acc['defaultPrice']?.toString() ?? '0') ??

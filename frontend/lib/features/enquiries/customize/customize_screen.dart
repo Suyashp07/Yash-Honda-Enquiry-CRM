@@ -158,7 +158,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
       final isStd = acc['isStandard'] == true || nameLow.contains('standard accessories');
       final vLinks = (acc['vehicles'] as List?) ?? const [];
       final isMapped = vLinks.any((v) => (v is Map ? v['vehicleId'] : null)?.toString() == selVid);
-      final isUni = acc['isUniversal'] == true || vLinks.isEmpty;
+      final isUni = acc['isUniversal'] == true;
       if (isStd) {
         standardFirst.add(raw);
       } else if (isMapped) {
