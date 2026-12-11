@@ -331,7 +331,8 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         dio.get('/financiers'),
         dio.get('/areas'),
         dio.get('/lead-sources'),
-        dio.get('/users'),
+        dio.get('/users').catchError((_) => Response(
+            requestOptions: RequestOptions(path: '/users'), data: [])),
       ]);
 
       final vehicles = (results[0].data as List)

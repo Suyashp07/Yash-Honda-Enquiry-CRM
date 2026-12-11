@@ -17,7 +17,7 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
-  @Roles(Role.OWNER, Role.SUPER_ADMIN, Role.BRANCH_MANAGER, Role.SALES_EXEC)
+  @Roles(Role.OWNER, Role.SUPER_ADMIN, Role.BRANCH_MANAGER, Role.SALES_EXEC, Role.TELE_CALLER)
   @ApiOperation({ summary: 'List users with optional branch and role filters' })
   @ApiQuery({ name: 'branchId', required: false })
   @ApiQuery({ name: 'role', required: false, enum: Role })
@@ -39,7 +39,7 @@ export class UsersController {
   }
 
   @Get(':id')
-  @Roles(Role.OWNER, Role.SUPER_ADMIN, Role.BRANCH_MANAGER, Role.SALES_EXEC)
+  @Roles(Role.OWNER, Role.SUPER_ADMIN, Role.BRANCH_MANAGER, Role.SALES_EXEC, Role.TELE_CALLER)
   @ApiOperation({ summary: 'Get user profile and branch assignments' })
   findOne(@Param('id') id: string) {
     return this.usersService.findOne(id);

@@ -16,7 +16,7 @@ export class AnalyticsController {
   constructor(private readonly analyticsService: AnalyticsService) {}
 
   @Get('floor')
-  @Roles(Role.SUPER_ADMIN, Role.BRANCH_MANAGER)
+  @Roles(Role.SUPER_ADMIN, Role.BRANCH_MANAGER, Role.SALES_EXEC, Role.TELE_CALLER)
   @ModulePermission('Dashboard', 'view')
   @ApiOperation({ summary: 'Floor Dashboard live rep workload and today enquiry metrics (RIGID)' })
   @ApiQuery({ name: 'branchId', required: false })
@@ -30,14 +30,14 @@ export class AnalyticsController {
   }
 
   @Post('floor/session')
-  @Roles(Role.SUPER_ADMIN, Role.OWNER, Role.BRANCH_MANAGER, Role.SALES_EXEC)
+  @Roles(Role.SUPER_ADMIN, Role.OWNER, Role.BRANCH_MANAGER, Role.SALES_EXEC, Role.TELE_CALLER)
   @ApiOperation({ summary: 'Broadcast active live floor session / in-progress enquiry drafting' })
   upsertFloorSession(@CurrentUser() user: any, @Body() data: any) {
     return this.analyticsService.upsertFloorSession(user, data);
   }
 
   @Delete('floor/session/:salesExecId')
-  @Roles(Role.SUPER_ADMIN, Role.OWNER, Role.BRANCH_MANAGER, Role.SALES_EXEC)
+  @Roles(Role.SUPER_ADMIN, Role.OWNER, Role.BRANCH_MANAGER, Role.SALES_EXEC, Role.TELE_CALLER)
   @ApiOperation({ summary: 'End active live floor session' })
   removeFloorSession(@CurrentUser() user: any, @Param('salesExecId') salesExecId: string) {
     return this.analyticsService.removeFloorSession(user, salesExecId);
