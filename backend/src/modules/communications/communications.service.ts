@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, BadRequestException, Logger } from '@nes
 import { PDFDocument } from 'pdf-lib';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SendWhatsAppDto, SendEmailDto } from './dto/communication.dto';
+import { WhatsAppBridgeService } from './whatsapp-bridge.service';
 import {
   renderCanonicalQuotationHtml,
   reconcileQuotationTotals,
@@ -14,7 +15,58 @@ import { generateQuotationPdfBuffer } from '../quotations/quotation-pdf';
 export class CommunicationsService {
   private readonly logger = new Logger(CommunicationsService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private whatsappBridge: WhatsAppBridgeService,
+  ) {}
+
+  private async buildQuotationPdfAttachment(
+    quotation: any,
+    enquiry: any,
+    settings: any,
+    wantBrochure: boolean,
+  ): Promise<{ name: string; content: string; mergedBrochure: boolean } | null> {
+    try {
+      const quotePdfBuf = await generateQuotationPdfBuffer(quotation, enquiry, settings);
+      let finalPdfBuf = quotePdfBuf;
+      let mergedBrochure = false;
+
+      const brochureUrl = quotation.vehicle?.brochureUrl?.toString()?.trim();
+      if (wantBrochure && brochureUrl && /^https?:\/\//i.test(brochureUrl)) {
+        try {
+          const bRes = await fetch(brochureUrl, { signal: AbortSignal.timeout(10000) });
+          if (bRes.ok) {
+            const bBuf = Buffer.from(await bRes.arrayBuffer());
+            const mergedPdf = await PDFDocument.create();
+            const quoteDoc = await PDFDocument.load(quotePdfBuf);
+            const quotePages = await mergedPdf.copyPages(quoteDoc, quoteDoc.getPageIndices());
+            for (const p of quotePages) mergedPdf.addPage(p);
+
+            const brochureDoc = await PDFDocument.load(bBuf, { ignoreEncryption: true });
+            const brochurePages = await mergedPdf.copyPages(
+              brochureDoc,
+              brochureDoc.getPageIndices(),
+            );
+            for (const p of brochurePages) mergedPdf.addPage(p);
+
+            finalPdfBuf = Buffer.from(await mergedPdf.save());
+            mergedBrochure = true;
+          }
+        } catch (bErr: any) {
+          this.logger.warn(`Could not fetch/merge brochure PDF (${brochureUrl}): ${bErr.message}`);
+        }
+      }
+
+      return {
+        name: `YashHonda_Enquiry_${quotation.quoteNumber}.pdf`,
+        content: finalPdfBuf.toString('base64'),
+        mergedBrochure,
+      };
+    } catch (pdfErr: any) {
+      this.logger.warn(`Could not generate quotation PDF buffer: ${pdfErr.message}`);
+      return null;
+    }
+  }
 
   private formatINR(amount: number | string | any): string {
     return canonicalFormatINR(amount);
@@ -141,47 +193,17 @@ export class CommunicationsService {
       sentAt: new Date().toISOString(),
     };
 
-    // Build single PDF attachment:
-    // - Customer email (includeBrochure !== false): Quotation first + Brochure following in ONE merged PDF
-    // - Company/dealership email (includeBrochure === false): Quotation PDF only
     const attachments: Array<{ name: string; content: string }> = [];
     const wantBrochure = dto.includeBrochure !== false;
-    try {
-      const quotePdfBuf = await generateQuotationPdfBuffer(quotation, enquiry, settings);
-      let finalPdfBuf = quotePdfBuf;
-
-      const brochureUrl = quotation.vehicle?.brochureUrl?.toString()?.trim();
-      if (wantBrochure && brochureUrl && /^https?:\/\//i.test(brochureUrl)) {
-        try {
-          const bRes = await fetch(brochureUrl, { signal: AbortSignal.timeout(10000) });
-          if (bRes.ok) {
-            const bBuf = Buffer.from(await bRes.arrayBuffer());
-            const mergedPdf = await PDFDocument.create();
-            const quoteDoc = await PDFDocument.load(quotePdfBuf);
-            const quotePages = await mergedPdf.copyPages(quoteDoc, quoteDoc.getPageIndices());
-            for (const p of quotePages) mergedPdf.addPage(p);
-
-            const brochureDoc = await PDFDocument.load(bBuf, { ignoreEncryption: true });
-            const brochurePages = await mergedPdf.copyPages(
-              brochureDoc,
-              brochureDoc.getPageIndices(),
-            );
-            for (const p of brochurePages) mergedPdf.addPage(p);
-
-            finalPdfBuf = Buffer.from(await mergedPdf.save());
-            responsePayload.mergedBrochure = true;
-          }
-        } catch (bErr: any) {
-          this.logger.warn(`Could not fetch/merge brochure PDF (${brochureUrl}): ${bErr.message}`);
-        }
-      }
-
-      attachments.push({
-        name: `YashHonda_Enquiry_${quotation.quoteNumber}.pdf`,
-        content: finalPdfBuf.toString('base64'),
-      });
-    } catch (pdfErr: any) {
-      this.logger.warn(`Could not generate quotation PDF buffer: ${pdfErr.message}`);
+    const builtPdf = await this.buildQuotationPdfAttachment(
+      quotation,
+      enquiry,
+      settings,
+      wantBrochure,
+    );
+    if (builtPdf) {
+      if (builtPdf.mergedBrochure) responsePayload.mergedBrochure = true;
+      attachments.push({ name: builtPdf.name, content: builtPdf.content });
     }
     responsePayload.attachments = attachments.map((a) => a.name);
 
@@ -303,6 +325,7 @@ export class CommunicationsService {
     }
 
     const recipientMobile = enquiry.customer?.mobile;
+    const bridgeCfg = this.whatsappBridge.getBridgeConfig();
     const metaWaToken = process.env.META_WA_ACCESS_TOKEN?.trim();
     const phoneId = process.env.META_WA_PHONE_NUMBER_ID?.trim();
 
@@ -315,7 +338,66 @@ export class CommunicationsService {
       sentAt: new Date().toISOString(),
     };
 
-    if (metaWaToken && phoneId && metaWaToken.length > 10) {
+    if (bridgeCfg.configured) {
+      // Live Baileys WhatsApp Web Bridge (Attendance Dashboard pattern) with merged Quotation + Brochure PDF
+      try {
+        const customerName = enquiry.customer?.name || 'Customer';
+        const vehicleName = quotation?.vehicle?.name || 'Honda Two-Wheeler';
+        const colourLabel = quotation?.colourName ? ` (${quotation.colourName})` : '';
+        const grandTotalStr = this.formatINR(quotation?.grandTotal || 0);
+        const quoteNo = quotation?.quoteNumber || 'DRAFT';
+        const companyName = settings.companyName || 'Yash Honda';
+
+        const caption = [
+          `Hello ${customerName},`,
+          `Thank you for visiting *${companyName}*!`,
+          `Please find attached your official quotation & brochure for *${vehicleName}${colourLabel}*.`,
+          `• Quote No: *#${quoteNo}*`,
+          `• Estimated On-Road Total: *${grandTotalStr}*`,
+        ].join('\n');
+
+        let builtPdf: { name: string; content: string; mergedBrochure: boolean } | null = null;
+        if (quotation) {
+          const fullQuote = await this.prisma.quotation.findUnique({
+            where: { id: quotation.id },
+            include: {
+              items: true,
+              accessories: { include: { accessory: true } },
+              vehicle: { include: { modelGroup: true } },
+              branch: true,
+            },
+          });
+          builtPdf = await this.buildQuotationPdfAttachment(
+            fullQuote || quotation,
+            enquiry,
+            settings,
+            true,
+          );
+        }
+
+        const bridgeRes = await this.whatsappBridge.sendMessage({
+          phone: recipientMobile,
+          text: caption,
+          name: customerName,
+          refId: quoteNo,
+          type: 'Quotation PDF',
+          documentBase64: builtPdf?.content,
+          fileName: builtPdf?.name,
+          mimetype: 'application/pdf',
+          includeFooter: true,
+        });
+
+        status = 'sent';
+        payload.bridgeMessageId = bridgeRes?.messageId;
+        payload.mode = 'whatsapp_web_bridge';
+        payload.mergedBrochure = Boolean(builtPdf?.mergedBrochure);
+        payload.fileName = builtPdf?.name;
+      } catch (err: any) {
+        status = 'failed';
+        payload.bridgeError = err.message;
+        payload.mode = 'whatsapp_web_bridge_error';
+      }
+    } else if (metaWaToken && phoneId && metaWaToken.length > 10) {
       // Live Meta WhatsApp Cloud API call
       try {
         const waRes = await fetch(`https://graph.facebook.com/v19.0/${phoneId}/messages`, {
@@ -384,10 +466,12 @@ export class CommunicationsService {
       mode: payload.mode,
       message:
         status === 'failed'
-          ? `Meta WhatsApp API error: ${JSON.stringify(payload.metaError || payload.error)}`
+          ? `WhatsApp dispatch error: ${JSON.stringify(payload.bridgeError || payload.metaError || payload.error)}`
+          : payload.mode === 'whatsapp_web_bridge'
+          ? 'Quotation & Brochure sent via WhatsApp Web Bridge.'
           : status === 'accepted'
           ? 'WhatsApp message accepted by Meta Cloud API (awaiting delivery webhook).'
-          : 'Simulated WhatsApp send recorded (Meta Cloud credentials not configured — no real message delivered).',
+          : 'Simulated WhatsApp send recorded (WhatsApp Web Bridge / Meta Cloud not configured — no real message delivered).',
     };
   }
 

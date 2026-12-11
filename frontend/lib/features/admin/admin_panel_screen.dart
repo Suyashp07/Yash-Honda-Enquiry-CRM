@@ -56,6 +56,8 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
     {'startTime': '9:00 AM', 'endTime': '1:00 PM', 'enabled': true},
     {'startTime': '2:00 PM', 'endTime': '9:00 PM', 'enabled': true},
   ];
+  Map<String, dynamic>? _waStatus;
+  bool _waLoading = false;
 
   @override
   void initState() {
@@ -148,6 +150,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
           }
           _isLoading = false;
         });
+        _loadWhatsAppBridgeStatus();
         return;
       }
 
@@ -5947,6 +5950,8 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                           _buildCard1CompanyDetails(),
                           const SizedBox(height: 20),
                           _buildCard5OfficeHours(),
+                          const SizedBox(height: 20),
+                          _buildCard3FinanceDefaults(),
                         ],
                       ),
                     ),
@@ -5959,6 +5964,8 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                           _buildCard4Branding(),
                           const SizedBox(height: 20),
                           _buildCard6FailedJobs(),
+                          const SizedBox(height: 20),
+                          _buildCard7WhatsAppBridge(),
                         ],
                       ),
                     ),
@@ -5971,11 +5978,15 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                     const SizedBox(height: 20),
                     _buildCard2BankDetails(),
                     const SizedBox(height: 20),
+                    _buildCard3FinanceDefaults(),
+                    const SizedBox(height: 20),
                     _buildCard4Branding(),
                     const SizedBox(height: 20),
                     _buildCard5OfficeHours(),
                     const SizedBox(height: 20),
                     _buildCard6FailedJobs(),
+                    const SizedBox(height: 20),
+                    _buildCard7WhatsAppBridge(),
                   ],
                 );
               }
@@ -6758,6 +6769,265 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
           'No failed jobs. Deliveries are healthy.',
           style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
         ),
+      ),
+    );
+  }
+
+  Future<void> _loadWhatsAppBridgeStatus() async {
+    if (!mounted) return;
+    setState(() => _waLoading = true);
+    try {
+      final res = await ref.read(dioProvider).get('/whatsapp/status');
+      if (mounted && res.data is Map) {
+        setState(() => _waStatus = Map<String, dynamic>.from(res.data as Map));
+      }
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _waLoading = false);
+    }
+  }
+
+  Future<void> _openWhatsAppQrDialog() async {
+    final dio = ref.read(dioProvider);
+    String? qrDataUrl;
+    String statusText = 'Starting WhatsApp Web session...';
+    bool connected = false;
+    bool loading = true;
+
+    Future<void> fetchQr(StateSetter setModalState) async {
+      setModalState(() => loading = true);
+      try {
+        await dio.post('/whatsapp/session/start', data: {});
+        final res = await dio.get('/whatsapp/qr');
+        final data = res.data is Map ? Map<String, dynamic>.from(res.data as Map) : {};
+        setModalState(() {
+          qrDataUrl = data['qrCode']?.toString() ?? data['qr']?.toString();
+          connected = data['connected'] == true ||
+              data['sessionStatus']?.toString() == 'WORKING';
+          statusText = connected
+              ? 'WhatsApp Connected!'
+              : (qrDataUrl != null
+                  ? 'Scan with WhatsApp → Settings → Linked Devices → Link a Device'
+                  : (data['message']?.toString() ??
+                      data['error']?.toString() ??
+                      'Waiting for QR code...'));
+          loading = false;
+        });
+      } catch (e) {
+        setModalState(() {
+          statusText = 'Could not load QR: $e';
+          loading = false;
+        });
+      }
+    }
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          if (loading && qrDataUrl == null && !connected) {
+            Future.microtask(() => fetchQr(setModalState));
+          }
+          Uint8List? qrBytes;
+          if (qrDataUrl != null && qrDataUrl!.contains('base64,')) {
+            try {
+              qrBytes = base64Decode(qrDataUrl!.split('base64,').last);
+            } catch (_) {}
+          }
+          return AlertDialog(
+            title: const Text('Link WhatsApp Web'),
+            content: SizedBox(
+              width: 340,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (loading)
+                    const Padding(
+                      padding: EdgeInsets.all(32),
+                      child: CircularProgressIndicator(),
+                    )
+                  else if (connected)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Icon(Icons.check_circle,
+                          size: 64, color: Color(0xFF16A34A)),
+                    )
+                  else if (qrBytes != null)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Image.memory(qrBytes, width: 220, height: 220),
+                    ),
+                  const SizedBox(height: 12),
+                  Text(
+                    statusText,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => fetchQr(setModalState),
+                child: const Text('Refresh QR'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _loadWhatsAppBridgeStatus();
+                },
+                child: const Text('Done'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _sendWhatsAppBridgeTest() async {
+    final ctrl = TextEditingController();
+    final phone = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Send Test WhatsApp'),
+        content: TextField(
+          controller: ctrl,
+          keyboardType: TextInputType.phone,
+          decoration: const InputDecoration(
+            labelText: '10-digit Mobile Number',
+            hintText: '9876543210',
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+              child: const Text('Send')),
+        ],
+      ),
+    );
+    if (phone == null || phone.isEmpty) return;
+    try {
+      await ref.read(dioProvider).post('/whatsapp/test', data: {'phone': phone});
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          backgroundColor: Color(0xFF16A34A),
+          content: Text('Test WhatsApp message sent!'),
+        ));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          backgroundColor: const Color(0xFFDC2626),
+          content: Text('Test failed: $e'),
+        ));
+      }
+    }
+  }
+
+  Widget _buildCard7WhatsAppBridge() {
+    final configured = _waStatus?['configured'] == true;
+    final connected = _waStatus?['connected'] == true;
+    final status = _waStatus?['sessionStatus']?.toString() ?? 'UNKNOWN';
+    final phone = _waStatus?['phone']?.toString();
+
+    return _buildCardContainer(
+      icon: Icons.chat_outlined,
+      iconColor: const Color(0xFF16A34A),
+      iconBgColor: const Color(0xFFDCFCE7),
+      title: 'WhatsApp Web Bridge',
+      subtitle: 'Link dealership WhatsApp via QR code (Attendance Dashboard engine).',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: connected
+                      ? const Color(0xFFDCFCE7)
+                      : configured
+                          ? const Color(0xFFFEF3C7)
+                          : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  connected
+                      ? 'Connected${phone != null ? ' (+$phone)' : ''}'
+                      : configured
+                          ? status
+                          : 'Bridge URL Not Configured',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: connected
+                        ? const Color(0xFF15803D)
+                        : configured
+                            ? const Color(0xFFB45309)
+                            : const Color(0xFF475569),
+                  ),
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                tooltip: 'Refresh Status',
+                onPressed: _waLoading ? null : _loadWhatsAppBridgeStatus,
+                icon: _waLoading
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh, size: 18),
+              ),
+            ],
+          ),
+          if (!configured) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Deploy whatsapp-bridge on Render and set WA_BRIDGE_URL + WHATSAPP_BRIDGE_SECRET in backend env.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF16A34A),
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: configured ? _openWhatsAppQrDialog : null,
+                icon: const Icon(Icons.qr_code_2, size: 16),
+                label: Text(connected ? 'Re-link QR' : 'Link WhatsApp (QR)'),
+              ),
+              if (connected) ...[
+                OutlinedButton.icon(
+                  onPressed: _sendWhatsAppBridgeTest,
+                  icon: const Icon(Icons.send_outlined, size: 15),
+                  label: const Text('Test Send'),
+                ),
+                OutlinedButton(
+                  onPressed: () async {
+                    await ref.read(dioProvider).post('/whatsapp/session/logout', data: {});
+                    _loadWhatsAppBridgeStatus();
+                  },
+                  child: const Text('Disconnect'),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }

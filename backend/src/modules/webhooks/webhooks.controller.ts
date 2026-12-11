@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Query, HttpCode, HttpStatus, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Query, Headers, HttpCode, HttpStatus, ForbiddenException } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { WebhooksService } from './webhooks.service';
 
@@ -33,6 +33,17 @@ export class WebhooksController {
   @ApiOperation({ summary: 'Inbound webhook for Meta WhatsApp delivery and read events' })
   handleWhatsApp(@Body() body: any) {
     return this.webhooksService.handleWhatsApp(body);
+  }
+
+  @Post('whatsapp-bridge')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Inbound webhook from Baileys WhatsApp Web Bridge (Vibe pattern)' })
+  handleWhatsAppBridge(
+    @Body() body: any,
+    @Headers('authorization') authHeader: string,
+    @Headers('x-whatsapp-bridge-secret') secretHeader: string,
+  ) {
+    return this.webhooksService.handleWhatsAppBridge(body, authHeader, secretHeader);
   }
 
   @Post('brevo')

@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import crypto from 'crypto';
 
 @Injectable()
 export class WebhooksService {
@@ -61,6 +62,50 @@ export class WebhooksService {
       }
     } catch (e: any) {
       this.logger.error(`Error processing WhatsApp webhook: ${e.message}`);
+    }
+
+    return { received: true };
+  }
+
+  async handleWhatsAppBridge(payload: any, authHeader?: string, secretHeader?: string) {
+    const secret = String(process.env.WHATSAPP_BRIDGE_SECRET || '').trim();
+    if (secret) {
+      const bearer = String(authHeader || '').replace(/^Bearer\s+/i, '').trim();
+      const candidate = bearer || String(secretHeader || '').trim();
+      const a = Buffer.from(candidate);
+      const b = Buffer.from(secret);
+      if (!candidate || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        throw new UnauthorizedException('Invalid WhatsApp Bridge webhook secret');
+      }
+    }
+
+    const fromDigits = String(payload?.from || '').replace(/\D/g, '');
+    const last10 = fromDigits.length > 10 ? fromDigits.slice(-10) : fromDigits;
+    this.logger.log(`Inbound WhatsApp Bridge Webhook from ${last10 || 'unknown'}: ${payload?.text || ''}`);
+
+    if (last10) {
+      const enquiry = await this.prisma.enquiry.findFirst({
+        where: { customer: { mobile: { endsWith: last10 } } },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      if (enquiry) {
+        await this.prisma.communication.create({
+          data: {
+            enquiryId: enquiry.id,
+            channel: 'whatsapp',
+            status: 'received',
+            payload: {
+              direction: 'inbound',
+              from: fromDigits,
+              senderName: payload?.senderName || '',
+              text: payload?.text || '',
+              messageId: payload?.messageId || null,
+              receivedAt: new Date().toISOString(),
+            },
+          },
+        });
+      }
     }
 
     return { received: true };

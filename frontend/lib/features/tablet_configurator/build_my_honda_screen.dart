@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:flutter/services.dart'
         rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:url_launcher/url_launcher.dart';
@@ -168,6 +170,11 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
   String? _createdEnquiryId;
   String? _createdQuotationId;
   String? _createdQuoteNumber;
+  bool _talkEnded = false;
+  DateTime? _talkEndedAt;
+  bool _isEndingTalk = false;
+  int _remainingSeconds = 0;
+  Timer? _talkTimer;
 
   // Backend Data Collections
   bool _isLoadingCatalog = true;
@@ -175,6 +182,9 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
   List<Map<String, dynamic>> _backendAccessories = [];
   List<Map<String, dynamic>> _backendFinanciers = [];
   List<Map<String, dynamic>> _backendBranches = [];
+  List<Map<String, dynamic>> _backendLeadSources = [];
+  String _selectedEnquiryType = 'Walk-in';
+  String? _selectedLeadSourceId;
   List<Map<String, dynamic>> _backendColours = [];
 
   final List<Map<String, dynamic>> _fallbackCatalog = [
@@ -283,6 +293,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
 
   @override
   void dispose() {
+    _talkTimer?.cancel();
     _vehicleCarouselCtrl.dispose();
     _rtoAmountController.dispose();
     _exchangeModelController.dispose();
@@ -343,6 +354,9 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
           .where((x) => (x['status'] ?? 'Active') == 'Active')
           .toList();
       final rawColours = (data['colours'] as List? ?? [])
+          .where((x) => (x['status'] ?? 'Active') == 'Active')
+          .toList();
+      final rawLeadSources = (data['leadSources'] as List? ?? [])
           .where((x) => (x['status'] ?? 'Active') == 'Active')
           .toList();
 
@@ -434,6 +448,9 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
 
         _backendColours =
             rawColours.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _backendLeadSources = rawLeadSources
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
 
         _isLoadingCatalog = false;
       });
@@ -601,9 +618,98 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
   }
 
   void _invalidateQuoteCache() {
+    _talkTimer?.cancel();
     _createdEnquiryId = null;
     _createdQuotationId = null;
     _createdQuoteNumber = null;
+    _talkEnded = false;
+    _talkEndedAt = null;
+    _isEndingTalk = false;
+    _remainingSeconds = 0;
+  }
+
+  String _formatCountdown(int totalSeconds) {
+    final m = (totalSeconds ~/ 60).toString().padLeft(2, '0');
+    final s = (totalSeconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  Future<void> _startTalkCountdown() async {
+    if (_talkEnded || _createdEnquiryId == null) return;
+    int mins = 20;
+    try {
+      final res = await ref.read(dioProvider).get('/settings');
+      if (res.data is Map) {
+        mins = int.tryParse(res.data['defaultTalkMinutes']?.toString() ?? '') ??
+            20;
+      }
+    } catch (_) {}
+    if (!mounted || _talkEnded) return;
+    final deadline = DateTime.now().add(Duration(minutes: mins));
+    final diff = deadline.difference(DateTime.now()).inSeconds;
+    if (diff <= 0) {
+      _endEnquiryTalk(autoClosed: true);
+      return;
+    }
+    setState(() => _remainingSeconds = diff);
+    _talkTimer?.cancel();
+    _talkTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      final left = deadline.difference(DateTime.now()).inSeconds;
+      if (left <= 0) {
+        t.cancel();
+        _endEnquiryTalk(autoClosed: true);
+      } else {
+        setState(() => _remainingSeconds = left);
+      }
+    });
+  }
+
+  Future<void> _endEnquiryTalk({bool autoClosed = false}) async {
+    if (_talkEnded || _isEndingTalk || _createdEnquiryId == null) return;
+    setState(() => _isEndingTalk = true);
+    try {
+      final res = await ref
+          .read(dioProvider)
+          .post('/enquiries/$_createdEnquiryId/end-talk');
+      _talkTimer?.cancel();
+      final endedStr =
+          res.data is Map ? res.data['talkEndedAt']?.toString() : null;
+      final endedDt =
+          (endedStr != null ? DateTime.tryParse(endedStr) : null)?.toLocal() ??
+              DateTime.now();
+      if (mounted) {
+        setState(() {
+          _talkEnded = true;
+          _talkEndedAt = endedDt;
+          _remainingSeconds = 0;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFF16A34A),
+            content: Text(
+              autoClosed
+                  ? 'Enquiry talk timer completed — end time recorded (${DateFormat('hh:mm a').format(endedDt)}).'
+                  : 'Enquiry talk ended at ${DateFormat('hh:mm a').format(endedDt)}.',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!autoClosed && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFFDC2626),
+            content: Text('Could not record end time: $e'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isEndingTalk = false);
+    }
   }
 
   void _selectVehicle(Map<String, dynamic> v, {bool advance = false}) {
@@ -620,6 +726,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
         _hypothecationController.text = vHypo.round().toString();
       }
       _prefillRtoForVehicle(v, _rtoType);
+      _populateEmiDefaults(_estimatedTotal, force: true);
       _invalidateQuoteCache();
     });
     if (advance) _nextStep();
@@ -1171,8 +1278,8 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                 if (_selectedColourName.isNotEmpty)
                   'colourName': _selectedColourName,
                 'accessoryIds': _selectedOptionalAccessoryIds.toList(),
-                'overriddenAccessoryPrices': _overriddenAccessoryPrices
-                    .map((k, v) => MapEntry(k, v)),
+                'overriddenAccessoryPrices':
+                    _overriddenAccessoryPrices.map((k, v) => MapEntry(k, v)),
                 'rtoType': _rtoType,
                 'rtoAmount': _rtoAmountController.text.trim(),
                 'purchaseMode': _paymentMode,
@@ -1195,6 +1302,9 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                 'customerName': _customerNameController.text.trim(),
                 'customerMobile': _customerMobileController.text.trim(),
                 'customerEmail': _customerEmailController.text.trim(),
+                'enquiryType': _selectedEnquiryType,
+                if (_selectedLeadSourceId != null)
+                  'leadSourceId': _selectedLeadSourceId,
                 if (_selectedBranchId != null) 'branchId': _selectedBranchId,
               };
               final extraData = <String, dynamic>{
@@ -2633,6 +2743,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                   InkWell(
                     onTap: () => setState(() {
                       _paymentMode = 'Finance';
+                      _populateEmiDefaults(_estimatedTotal);
                       _invalidateQuoteCache();
                     }),
                     borderRadius: BorderRadius.circular(18),
@@ -3426,30 +3537,90 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                         subtitle: 'Here\'s your personalised Honda.'),
                     if (_createdQuoteNumber != null) ...[
                       const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF0FDF4),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xFF86EFAC)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.verified_outlined,
-                                size: 16, color: Color(0xFF16A34A)),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Quote Ready · #$_createdQuoteNumber',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF166534),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF0FDF4),
+                              borderRadius: BorderRadius.circular(20),
+                              border:
+                                  Border.all(color: const Color(0xFF86EFAC)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.verified_outlined,
+                                    size: 16, color: Color(0xFF16A34A)),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Quote Ready · #$_createdQuoteNumber',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF166534),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (_talkEnded)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFDCFCE7),
+                                borderRadius: BorderRadius.circular(20),
+                                border:
+                                    Border.all(color: const Color(0xFF86EFAC)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.check_circle_outline,
+                                      size: 15, color: Color(0xFF15803D)),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Talk Ended · ${DateFormat('hh:mm a').format(_talkEndedAt ?? DateTime.now())}',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF15803D),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else if (_createdEnquiryId != null)
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFDC2626),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 8),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20)),
+                              ),
+                              onPressed: _isEndingTalk
+                                  ? null
+                                  : () => _endEnquiryTalk(),
+                              icon: const Icon(Icons.stop_circle_outlined,
+                                  size: 15),
+                              label: Text(
+                                _remainingSeconds > 0
+                                    ? 'End Talk (${_formatCountdown(_remainingSeconds)})'
+                                    : 'End Talk',
+                                style: const TextStyle(
+                                    fontSize: 12, fontWeight: FontWeight.w700),
                               ),
                             ),
-                          ],
-                        ),
+                        ],
                       ),
                     ],
                     _buildShowcaseImageBox(),
@@ -4466,6 +4637,70 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _selectedEnquiryType,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: 'Type',
+                          filled: true,
+                          fillColor: const Color(0xFFF8FAFC),
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10)),
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                              value: 'Walk-in', child: Text('Walk-in')),
+                          DropdownMenuItem(
+                              value: 'Telephonic', child: Text('Telephonic')),
+                          DropdownMenuItem(
+                              value: 'Online', child: Text('Online / Web')),
+                        ],
+                        onChanged: (v) => setDlgState(
+                            () => _selectedEnquiryType = v ?? 'Walk-in'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _backendLeadSources.any((s) =>
+                                s['id']?.toString() == _selectedLeadSourceId)
+                            ? _selectedLeadSourceId
+                            : null,
+                        isExpanded: true,
+                        hint: const Text('Select source',
+                            style: TextStyle(fontSize: 13)),
+                        decoration: InputDecoration(
+                          labelText: 'Source',
+                          filled: true,
+                          fillColor: const Color(0xFFF8FAFC),
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10)),
+                        ),
+                        items: _backendLeadSources
+                            .map((ls) => DropdownMenuItem<String>(
+                                  value: ls['id'].toString(),
+                                  child: Text(
+                                    ls['name']?.toString() ?? '',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ))
+                            .toList(),
+                        onChanged: (v) =>
+                            setDlgState(() => _selectedLeadSourceId = v),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -4595,7 +4830,9 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
           'mobile': mobile,
           if (email != null) 'email': email,
         },
-        'enquiryType': 'Walk-in',
+        'enquiryType': _selectedEnquiryType,
+        if (_selectedLeadSourceId != null)
+          'leadSourceId': _selectedLeadSourceId,
         'purchaseMode': _paymentMode,
         if (_paymentMode == 'Finance' && _selectedFinancierId != null)
           'financierId': _selectedFinancierId,
@@ -4667,6 +4904,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
           _createdQuoteNumber = firstQuote?['quoteNumber']?.toString();
           _isSubmitting = false;
         });
+        _startTalkCountdown();
       }
       return true;
     } catch (e) {
