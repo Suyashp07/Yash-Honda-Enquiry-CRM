@@ -2791,7 +2791,20 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
             }
           }
 
-          // Also detect unsaved local overrides in current form vs catalog defaults
+          // Compare against THIS enquiry's last saved quotation when editing (not global catalog defaults)
+          final editQuotes = (widget.initialEnquiry?['quotations'] as List?) ?? [];
+          final lastSavedQuote = editQuotes.isNotEmpty && editQuotes.first is Map
+              ? Map<String, dynamic>.from(editQuotes.first as Map)
+              : null;
+          final savedAccPrices = <String, double>{};
+          for (final qa in (lastSavedQuote?['accessories'] as List? ?? [])) {
+            if (qa is Map) {
+              final aid = (qa['accessoryId'] ?? qa['accessory']?['id'])?.toString();
+              final amt = double.tryParse(qa['amount']?.toString() ?? '');
+              if (aid != null && amt != null) savedAccPrices[aid] = amt;
+            }
+          }
+
           final currentUserName =
               ref.read(authStateProvider).user?.name ?? 'Current User';
           final localOverrides = <String>[];
@@ -2808,13 +2821,23 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
               final curP =
                   double.tryParse(_accPriceControllers[accId]?.text.trim() ?? '') ??
                       defP;
-              if (defP > 0 && curP.round() != defP.round()) {
+              if (_isEditMode && savedAccPrices.containsKey(accId)) {
+                final prevSaved = savedAccPrices[accId]!;
+                if (curP.round() != prevSaved.round()) {
+                  localOverrides.add(
+                    '$currentUserName: ${acc['name']} changed from ${CurrencyFormatter.format(prevSaved)} to ${CurrencyFormatter.format(curP)} (unsaved)',
+                  );
+                }
+              } else if (!_isEditMode && defP > 0 && curP.round() != defP.round()) {
                 localOverrides.add(
                   '$currentUserName: ${acc['name']} changed from ${CurrencyFormatter.format(defP)} to ${CurrencyFormatter.format(curP)} (unsaved)',
                 );
               }
             }
           }
+
+          final enqQuoteNo = lastSavedQuote?['quoteNumber']?.toString() ?? '';
+          final enqCustName = _nameController.text.trim();
 
           return AlertDialog(
             backgroundColor: Colors.white,
@@ -2834,16 +2857,18 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                       color: Color(0xFFDC2626), size: 19),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Price Change Logs',
+                      const Text('Price Change Logs',
                           style: TextStyle(
                               fontSize: 16, fontWeight: FontWeight.w800)),
                       Text(
-                        'History of accessory, RTO & total price overrides',
-                        style: TextStyle(
+                        enqQuoteNo.isNotEmpty
+                            ? 'Enquiry: ${enqCustName.isNotEmpty ? enqCustName : 'Customer'} · #$enqQuoteNo'
+                            : 'History of accessory, RTO & total price overrides',
+                        style: const TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w400,
                             color: Color(0xFF64748B)),
