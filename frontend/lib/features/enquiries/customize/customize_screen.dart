@@ -1298,26 +1298,11 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildInputField(
-                    label: 'Email',
-                    controller: _emailController,
-                    hint: 'name@email.com',
-                    keyboardType: TextInputType.emailAddress,
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      _buildCheckboxOption('Send by email', _sendEmail,
-                          (v) => setState(() => _sendEmail = v ?? false)),
-                      const SizedBox(width: 10),
-                      _buildCheckboxOption('Send by WhatsApp', _sendWhatsApp,
-                          (v) => setState(() => _sendWhatsApp = v ?? false)),
-                    ],
-                  ),
-                ],
+              child: _buildInputField(
+                label: 'Email',
+                controller: _emailController,
+                hint: 'name@email.com',
+                keyboardType: TextInputType.emailAddress,
               ),
             ),
           ],
@@ -2112,46 +2097,11 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
             ),
             Row(
               children: [
-                Tooltip(
-                  message: 'PDF available after the enquiry is created',
-                  child: OutlinedButton.icon(
-                    onPressed: null,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.secondary,
-                      side: const BorderSide(color: AppColors.border),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6)),
-                    ),
-                    icon: const Icon(Icons.print_outlined, size: 14),
-                    label: const Text('PDF after create',
-                        style: TextStyle(
-                            fontSize: 11, fontWeight: FontWeight.w600)),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text(
-                              'Quotation email will be dispatched on creation.')),
-                    );
-                  },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF0F172A),
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6)),
-                  ),
-                  icon: const Icon(Icons.email_outlined, size: 14),
-                  label: const Text('Email',
-                      style:
-                          TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                ),
+                _buildCheckboxOption('Send by email', _sendEmail,
+                    (v) => setState(() => _sendEmail = v ?? false)),
+                const SizedBox(width: 12),
+                _buildCheckboxOption('Send by WhatsApp', _sendWhatsApp,
+                    (v) => setState(() => _sendWhatsApp = v ?? false)),
               ],
             ),
           ],
