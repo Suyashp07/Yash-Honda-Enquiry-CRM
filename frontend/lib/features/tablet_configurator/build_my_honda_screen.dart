@@ -2635,8 +2635,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
               ),
             ],
           ],
-        );
-      },
+        ),
       ),
     );
   }
@@ -5776,8 +5775,7 @@ class _ExchangeChoicePill extends StatelessWidget {
               ),
             ),
           ],
-        );
-      },
+        ),
       ),
     );
   }
