@@ -416,28 +416,34 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
     if (slotSessions.length == 1) {
       return _buildSessionBlock(slotSessions.first, repName);
     }
-    final visible = slotSessions.take(2).toList();
+    final maxCards = _zoomLevel >= 175 ? 3 : 2;
+    final visible = slotSessions.take(maxCards).toList();
     final overflowCount = slotSessions.length - visible.length;
+    final scale = (_zoomLevel / 100.0).clamp(0.8, 1.8);
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (int i = 0; i < visible.length; i++) ...[
-          if (i > 0) const SizedBox(width: 4),
+          if (i > 0) SizedBox(width: 4 * scale),
           Expanded(child: _buildSessionBlock(visible[i], repName)),
         ],
         if (overflowCount > 0) ...[
-          const SizedBox(width: 4),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0F172A),
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Text(
-              '+$overflowCount',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
+          SizedBox(width: 4 * scale),
+          Center(
+            child: Container(
+              padding: EdgeInsets.symmetric(
+                  horizontal: 5 * scale, vertical: 3 * scale),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A),
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: Text(
+                '+$overflowCount',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 10 * scale,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ),
@@ -2607,31 +2613,33 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
       modeLabel = 'Cash';
     }
 
+    final double scale = (_zoomLevel / 100.0).clamp(0.8, 1.8);
+
     Widget microBadge(IconData icon, Color fg, Color bg) {
       return Container(
-        width: 15,
-        height: 15,
+        width: 15 * scale,
+        height: 15 * scale,
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(4 * scale),
         ),
         alignment: Alignment.center,
-        child: Icon(icon, size: 9.5, color: fg),
+        child: Icon(icon, size: 9.5 * scale, color: fg),
       );
     }
 
     final wingBadge = Container(
-      height: 15,
-      padding: const EdgeInsets.symmetric(horizontal: 3.5),
+      height: 15 * scale,
+      padding: EdgeInsets.symmetric(horizontal: 3.5 * scale),
       decoration: BoxDecoration(
         color: isBigWing ? const Color(0xFF0F172A) : const Color(0xFFFEF2F2),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(4 * scale),
       ),
       alignment: Alignment.center,
       child: Text(
         isBigWing ? 'BW' : 'RW',
         style: TextStyle(
-          fontSize: 7.5,
+          fontSize: 7.5 * scale,
           fontWeight: FontWeight.w900,
           color: isBigWing ? const Color(0xFFFBBF24) : const Color(0xFFDC2626),
         ),
@@ -2650,6 +2658,7 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
         onTap: () => _showSessionDetails(session, repName),
         borderRadius: BorderRadius.circular(6),
         child: Container(
+          height: double.infinity,
           decoration: BoxDecoration(
             color: bgColor,
             borderRadius: BorderRadius.circular(6),
@@ -2658,14 +2667,15 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(5.5),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              padding: EdgeInsets.symmetric(
+                  horizontal: 6 * scale, vertical: 2.5 * scale),
               decoration: BoxDecoration(
                 border: Border(
-                  left: BorderSide(color: accentColor, width: 3.5),
+                  left: BorderSide(color: accentColor, width: 3.5 * scale),
                 ),
               ),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
+                mainAxisSize: MainAxisSize.max,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -2673,47 +2683,48 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
                     children: [
                       Icon(
                         isFemale ? Icons.female_rounded : Icons.male_rounded,
-                        size: 11,
+                        size: 11 * scale,
                         color: isFemale
                             ? const Color(0xFFDB2777)
                             : const Color(0xFF2563EB),
                       ),
-                      const SizedBox(width: 2),
+                      SizedBox(width: 2 * scale),
                       Expanded(
                         child: Text(
                           customer,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 10.5 * scale,
                             height: 1.15,
                             fontWeight: FontWeight.w700,
                             color: titleColor,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 3),
+                      SizedBox(width: 3 * scale),
                       microBadge(sourceIcon, sourceColor, sourceBg),
-                      const SizedBox(width: 2),
+                      SizedBox(width: 2 * scale),
                       wingBadge,
-                      const SizedBox(width: 2),
+                      SizedBox(width: 2 * scale),
                       microBadge(modeIcon, modeColor, modeBg),
                     ],
                   ),
+                  SizedBox(height: 1.5 * scale),
                   Row(
                     children: [
                       Icon(
                         isScooter
                             ? Icons.moped_rounded
                             : Icons.two_wheeler_rounded,
-                        size: 10.5,
+                        size: 10.5 * scale,
                         color: subColor,
                       ),
-                      const SizedBox(width: 3),
+                      SizedBox(width: 3 * scale),
                       if (showClock) ...[
                         Icon(Icons.access_time_rounded,
-                            size: 9, color: subColor),
-                        const SizedBox(width: 2),
+                            size: 9 * scale, color: subColor),
+                        SizedBox(width: 2 * scale),
                       ],
                       Expanded(
                         child: Text(
@@ -2721,7 +2732,7 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 9,
+                            fontSize: 9 * scale,
                             height: 1.15,
                             color: subColor,
                             fontWeight: FontWeight.w500,

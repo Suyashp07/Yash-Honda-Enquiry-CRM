@@ -61,7 +61,10 @@ export async function generateQuotationPdfBuffer(
   ]);
 
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', margin: 40 });
+    const doc = new PDFDocument({
+      size: 'A4',
+      margins: { top: 32, bottom: 16, left: 40, right: 40 },
+    });
     const chunks: Buffer[] = [];
     doc.on('data', (chunk: Buffer) => chunks.push(chunk));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
@@ -169,22 +172,31 @@ export async function generateQuotationPdfBuffer(
       .text('Amount', 420, y + 7, { width: 125, align: 'right' });
     y += 30;
 
+    const items: any[] = Array.isArray(quotation?.items) ? quotation.items : [];
+    const accessories: any[] = Array.isArray(quotation?.accessories)
+      ? quotation.accessories
+      : [];
+    const totalRows = (items.length > 0 ? items.length : 3) + accessories.length;
+    const rowStep = totalRows > 8 ? 16 : 19;
+
     const addLine = (label: string, amount: unknown) => {
-      doc.fillColor('#334155').fontSize(9.5).font('Helvetica').text(label, 50, y);
+      doc.fillColor('#334155').fontSize(9).font('Helvetica').text(label, 50, y, {
+        width: 360,
+        lineBreak: false,
+      });
       doc
         .fillColor('#0F172A')
         .font('Helvetica-Bold')
-        .text(fmtINR(amount), 420, y, { width: 125, align: 'right' });
-      y += 20;
+        .text(fmtINR(amount), 420, y, { width: 125, align: 'right', lineBreak: false });
+      y += rowStep;
       doc
-        .moveTo(40, y - 5)
-        .lineTo(555, y - 5)
+        .moveTo(40, y - 4)
+        .lineTo(555, y - 4)
         .lineWidth(0.5)
         .strokeColor('#E2E8F0')
         .stroke();
     };
 
-    const items: any[] = Array.isArray(quotation?.items) ? quotation.items : [];
     if (items.length > 0) {
       for (const it of items) {
         addLine(it.label || 'Vehicle Charge', it.amount);
@@ -195,55 +207,61 @@ export async function generateQuotationPdfBuffer(
       addLine('Comprehensive Insurance', quotation?.insurance || 0);
     }
 
-    const accessories: any[] = Array.isArray(quotation?.accessories)
-      ? quotation.accessories
-      : [];
     for (const acc of accessories) {
       addLine(acc.accessory?.name || 'Accessory', acc.amount);
     }
 
-    y += 8;
-    doc.roundedRect(40, y, 515, 30, 6).fillAndStroke('#FEF2F2', '#FECACA');
+    y += 6;
+    doc.roundedRect(40, y, 515, 28, 6).fillAndStroke('#FEF2F2', '#FECACA');
     doc
       .fillColor('#991B1B')
-      .fontSize(12)
+      .fontSize(11.5)
       .font('Helvetica-Bold')
-      .text('Grand Total (On-Road)', 52, y + 9);
+      .text('Grand Total (On-Road)', 52, y + 8, { lineBreak: false });
     doc
       .fillColor(red)
-      .fontSize(13)
+      .fontSize(12.5)
       .font('Helvetica-Bold')
-      .text(fmtINR(quotation?.grandTotal || 0), 400, y + 8, {
+      .text(fmtINR(quotation?.grandTotal || 0), 400, y + 7, {
         width: 143,
         align: 'right',
+        lineBreak: false,
       });
 
-    y += 50;
+    y += 38;
+    const ensureSpace = (needed: number) => {
+      if (y + needed > 815) {
+        doc.addPage();
+        y = 36;
+      }
+    };
+
     const isFinance = String(enquiry?.purchaseMode || '').toLowerCase() === 'finance';
     if (isFinance) {
+      ensureSpace(46);
       const gtNum = Number(quotation?.grandTotal || 0);
       const veh = quotation?.vehicle || {};
       const finVal = (raw: any, fb: number) => {
         const n = Number(raw);
         return Number.isFinite(n) && n > 0 ? n : fb;
       };
-      doc.roundedRect(40, y, 515, 48, 6).fillAndStroke('#F8FAFC', '#E2E8F0');
+      doc.roundedRect(40, y, 515, 42, 6).fillAndStroke('#F8FAFC', '#E2E8F0');
       doc
         .fillColor('#1E293B')
         .fontSize(8)
         .font('Helvetica-Bold')
-        .text('FINANCE OPTION', 52, y + 8);
+        .text('FINANCE OPTION', 52, y + 7, { lineBreak: false });
       doc
         .fillColor('#0F172A')
-        .fontSize(9)
+        .fontSize(8.5)
         .font('Helvetica')
         .text(
           `Down Payment: ${fmtINR(finVal(veh?.financeDownpayment, Math.round(gtNum * 0.2)))}   |   EMI 24m: ${fmtINR(finVal(veh?.financeEmi24, Math.round((gtNum * 0.8 * 1.12) / 24)))}   |   EMI 36m: ${fmtINR(finVal(veh?.financeEmi36, Math.round((gtNum * 0.8 * 1.18) / 36)))}   |   EMI 48m: ${fmtINR(finVal(veh?.financeEmi48, Math.round((gtNum * 0.8 * 1.24) / 48)))}`,
           52,
-          y + 24,
-          { width: 490 },
+          y + 21,
+          { width: 490, lineBreak: false },
         );
-      y += 58;
+      y += 48;
     }
 
     const hasExchange =
@@ -253,57 +271,60 @@ export async function generateQuotationPdfBuffer(
       enquiry?.exchangeOfferedPrice != null;
 
     if (hasExchange) {
-      doc.roundedRect(40, y, 515, 56, 6).fillAndStroke('#FFFBEB', '#FDE68A');
+      ensureSpace(54);
+      doc.roundedRect(40, y, 515, 48, 6).fillAndStroke('#FFFBEB', '#FDE68A');
       doc
         .fillColor('#92400E')
         .fontSize(8)
         .font('Helvetica-Bold')
-        .text('VEHICLE EXCHANGE DETAILS', 52, y + 10);
+        .text('VEHICLE EXCHANGE DETAILS', 52, y + 7, { lineBreak: false });
       doc
         .fillColor('#0F172A')
-        .fontSize(9)
+        .fontSize(8.5)
         .font('Helvetica')
         .text(
           `Model: ${enquiry?.exchangeModel || '-'}   |   Year: ${enquiry?.exchangeYear || '-'}   |   Kms: ${enquiry?.exchangeKms || '-'}   |   Owners: ${enquiry?.exchangeOwners || '-'}`,
           52,
-          y + 24,
-          { width: 490 },
+          y + 20,
+          { width: 490, lineBreak: false },
         )
         .text(
           `Expected Price: ${enquiry?.exchangeExpectedPrice != null ? fmtINR(enquiry.exchangeExpectedPrice) : '-'}   |   Offered Price: ${enquiry?.exchangeOfferedPrice != null ? fmtINR(enquiry.exchangeOfferedPrice) : '-'}`,
           52,
-          y + 38,
-          { width: 490 },
+          y + 33,
+          { width: 490, lineBreak: false },
         );
-      y += 68;
+      y += 54;
     }
 
     if (settings?.bankName || settings?.upiId) {
-      doc.roundedRect(40, y, 515, 96, 6).fillAndStroke('#F8FAFC', '#E2E8F0');
+      ensureSpace(88);
+      doc.roundedRect(40, y, 515, 82, 6).fillAndStroke('#F8FAFC', '#E2E8F0');
       doc
         .fillColor('#64748B')
         .fontSize(8)
         .font('Helvetica-Bold')
-        .text('PAYMENT DETAILS', 52, y + 10);
+        .text('PAYMENT DETAILS', 52, y + 8, { lineBreak: false });
       doc
         .fillColor('#0F172A')
-        .fontSize(9)
+        .fontSize(8.5)
         .font('Helvetica')
-        .text(`Bank: ${settings?.bankName || '-'}`, 52, y + 26)
-        .text(`Account No: ${settings?.accountNumber || '-'}`, 52, y + 42)
-        .text(`IFSC Code: ${settings?.ifsc || '-'}`, 52, y + 58)
-        .text(`UPI ID: ${settings?.upiId || '-'}`, 52, y + 74);
+        .text(`Bank: ${settings?.bankName || '-'}`, 52, y + 22, { lineBreak: false })
+        .text(`Account No: ${settings?.accountNumber || '-'}`, 52, y + 36, { lineBreak: false })
+        .text(`IFSC Code: ${settings?.ifsc || '-'}`, 52, y + 50, { lineBreak: false })
+        .text(`UPI ID: ${settings?.upiId || '-'}`, 52, y + 64, { lineBreak: false });
 
       if (qrBuf) {
         try {
-          doc.image(qrBuf, 464, y + 12, { width: 72, height: 72 });
+          doc.image(qrBuf, 472, y + 9, { width: 64, height: 64 });
         } catch {
           // Ignore invalid QR image bytes
         }
       }
-      y += 108;
+      y += 88;
     }
 
+    ensureSpace(22);
     doc
       .fillColor('#94A3B8')
       .fontSize(7.5)
