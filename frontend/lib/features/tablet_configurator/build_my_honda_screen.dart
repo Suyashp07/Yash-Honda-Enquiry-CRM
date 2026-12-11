@@ -186,6 +186,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
   String _selectedEnquiryType = 'Walk-in';
   String? _selectedLeadSourceId;
   List<Map<String, dynamic>> _backendColours = [];
+  Map<String, dynamic>? _bootstrapSettings;
 
   final List<Map<String, dynamic>> _fallbackCatalog = [
     {
@@ -359,8 +360,12 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
       final rawLeadSources = (data['leadSources'] as List? ?? [])
           .where((x) => (x['status'] ?? 'Active') == 'Active')
           .toList();
+      final rawSettings = data['settings'] is Map
+          ? Map<String, dynamic>.from(data['settings'] as Map)
+          : null;
 
       setState(() {
+        _bootstrapSettings = rawSettings;
         _backendVehicles = rawVehicles.map((raw) {
           final bv = Map<String, dynamic>.from(raw as Map);
           final code = bv['code']?.toString() ?? '';
@@ -665,14 +670,19 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
 
   Future<void> _startTalkCountdown() async {
     if (_talkEnded || _createdEnquiryId == null) return;
-    int mins = 20;
-    try {
-      final res = await ref.read(dioProvider).get('/settings');
-      if (res.data is Map) {
-        mins = int.tryParse(res.data['defaultTalkMinutes']?.toString() ?? '') ??
-            20;
-      }
-    } catch (_) {}
+    int mins = int.tryParse(
+            _bootstrapSettings?['defaultTalkMinutes']?.toString() ?? '') ??
+        20;
+    if (ref.read(authStateProvider).isAuthenticated) {
+      try {
+        final res = await ref.read(dioProvider).get('/settings');
+        if (res.data is Map) {
+          mins = int.tryParse(
+                  res.data['defaultTalkMinutes']?.toString() ?? '') ??
+              mins;
+        }
+      } catch (_) {}
+    }
     if (!mounted || _talkEnded) return;
     final deadline = DateTime.now().add(Duration(minutes: mins));
     final diff = deadline.difference(DateTime.now()).inSeconds;
@@ -4972,6 +4982,26 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
     );
   }
 
+  Future<Response<dynamic>> _postWithKioskFallback(
+    String authPath,
+    String kioskPath,
+    Map<String, dynamic> body,
+  ) async {
+    final dio = ref.read(dioProvider);
+    final isAuth = ref.read(authStateProvider).isAuthenticated;
+    if (!isAuth) {
+      return dio.post(kioskPath, data: body);
+    }
+    try {
+      return await dio.post(authPath, data: body);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401) {
+        return dio.post(kioskPath, data: body);
+      }
+      rethrow;
+    }
+  }
+
   Future<bool> _submitRealEnquiry({
     required String name,
     required String mobile,
@@ -4981,7 +5011,6 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
   }) async {
     setState(() => _isSubmitting = true);
     try {
-      final dio = ref.read(dioProvider);
       final authState = ref.read(authStateProvider);
       final user = authState.user;
 
@@ -5065,7 +5094,11 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
         },
       };
 
-      final res = await dio.post('/enquiries', data: payload);
+      final res = await _postWithKioskFallback(
+        '/enquiries',
+        '/enquiries/kiosk',
+        payload,
+      );
 
       final created = res.data as Map<String, dynamic>;
       final quotes = (created['quotations'] as List? ?? []);
@@ -5125,13 +5158,17 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
 
     if (email.contains('@')) {
       try {
-        final emailRes = await dio.post('/communications/email', data: {
-          'enquiryId': _createdEnquiryId,
-          'recipientEmail': email,
-          'subject': 'Your Vehicle Quotation - Yash Honda',
-          'quotationId': _createdQuotationId,
-          'includeBrochure': true,
-        });
+        final emailRes = await _postWithKioskFallback(
+          '/communications/email',
+          '/communications/kiosk/email',
+          {
+            'enquiryId': _createdEnquiryId,
+            'recipientEmail': email,
+            'subject': 'Your Vehicle Quotation - Yash Honda',
+            'quotationId': _createdQuotationId,
+            'includeBrochure': true,
+          },
+        );
         final emailOk =
             emailRes.data is Map && emailRes.data['success'] == true;
         parts.add(emailOk ? 'Email sent' : 'Email failed');
@@ -5142,28 +5179,40 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
 
     // Simultaneously send Quote-only copy to dealership email
     try {
-      final settingsRes = await dio.get('/settings');
-      final compEmail = (settingsRes.data is Map
-              ? settingsRes.data['email']?.toString()
-              : null)
-          ?.trim();
+      String? compEmail = _bootstrapSettings?['email']?.toString().trim();
+      if ((compEmail == null || !compEmail.contains('@')) &&
+          ref.read(authStateProvider).isAuthenticated) {
+        final settingsRes = await dio.get('/settings');
+        compEmail = (settingsRes.data is Map
+                ? settingsRes.data['email']?.toString()
+                : null)
+            ?.trim();
+      }
       if (compEmail != null && compEmail.contains('@')) {
-        await dio.post('/communications/email', data: {
-          'enquiryId': _createdEnquiryId,
-          'recipientEmail': compEmail,
-          'subject': 'New Quotation Copy #$quoteNo - Yash Honda',
-          'quotationId': _createdQuotationId,
-          'includeBrochure': false,
-        });
+        await _postWithKioskFallback(
+          '/communications/email',
+          '/communications/kiosk/email',
+          {
+            'enquiryId': _createdEnquiryId,
+            'recipientEmail': compEmail,
+            'subject': 'New Quotation Copy #$quoteNo - Yash Honda',
+            'quotationId': _createdQuotationId,
+            'includeBrochure': false,
+          },
+        );
       }
     } catch (_) {}
 
     try {
-      await dio.post('/communications/whatsapp', data: {
-        'enquiryId': _createdEnquiryId,
-        'templateName': 'quotation_send',
-        'quotationId': _createdQuotationId,
-      });
+      await _postWithKioskFallback(
+        '/communications/whatsapp',
+        '/communications/kiosk/whatsapp',
+        {
+          'enquiryId': _createdEnquiryId,
+          'templateName': 'quotation_send',
+          'quotationId': _createdQuotationId,
+        },
+      );
       parts.add('WhatsApp logged');
     } catch (_) {
       // Formal WhatsApp Business API queued for next version
@@ -5284,12 +5333,16 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
         _customerEmailController.text = entered;
       }
       try {
-        final res = await dio.post('/communications/email', data: {
-          'enquiryId': _createdEnquiryId,
-          'recipientEmail': email,
-          'subject': 'Your Vehicle Quotation - Yash Honda',
-          if (_createdQuotationId != null) 'quotationId': _createdQuotationId,
-        });
+        final res = await _postWithKioskFallback(
+          '/communications/email',
+          '/communications/kiosk/email',
+          {
+            'enquiryId': _createdEnquiryId,
+            'recipientEmail': email,
+            'subject': 'Your Vehicle Quotation - Yash Honda',
+            if (_createdQuotationId != null) 'quotationId': _createdQuotationId,
+          },
+        );
         if (mounted) {
           final ok = res.data is Map && res.data['success'] == true;
           ScaffoldMessenger.of(context).showSnackBar(
@@ -5326,11 +5379,15 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
 
     if (actionType == 'whatsapp') {
       try {
-        final res = await dio.post('/communications/whatsapp', data: {
-          'enquiryId': _createdEnquiryId,
-          'templateName': 'quotation_send',
-          'quotationId': _createdQuotationId,
-        });
+        final res = await _postWithKioskFallback(
+          '/communications/whatsapp',
+          '/communications/kiosk/whatsapp',
+          {
+            'enquiryId': _createdEnquiryId,
+            'templateName': 'quotation_send',
+            'quotationId': _createdQuotationId,
+          },
+        );
         final mode = res.data?['mode']?.toString();
         if (mode != 'live_meta' && mode != 'whatsapp_web_bridge') {
           final custName = _customerNameController.text.trim();

@@ -11,6 +11,38 @@ export class EnquiriesService {
     private quotationsService: QuotationsService,
   ) {}
 
+  async createKiosk(dto: CreateEnquiryDto) {
+    if (!dto.quotation || !dto.quotation.vehicleId) {
+      throw new BadRequestException('Vehicle quotation is required for kiosk submission');
+    }
+    // Resolve a fallback active staff member in the target branch (or Super Admin) for attribution
+    let fallbackUser = dto.assignedToId
+      ? await this.prisma.user.findUnique({ where: { id: dto.assignedToId }, select: { id: true } })
+      : null;
+
+    if (!fallbackUser && dto.branchId) {
+      const ub = await this.prisma.userBranch.findFirst({
+        where: { branchId: dto.branchId, user: { status: 'Active' } },
+        select: { userId: true },
+      });
+      if (ub) fallbackUser = { id: ub.userId };
+    }
+
+    if (!fallbackUser) {
+      fallbackUser = await this.prisma.user.findFirst({
+        where: { status: 'Active' },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true },
+      });
+    }
+
+    if (!fallbackUser) {
+      throw new BadRequestException('No active dealership staff account available for kiosk enquiry');
+    }
+
+    return this.create(dto, fallbackUser.id);
+  }
+
   async create(dto: CreateEnquiryDto, userId: string) {
     return this.prisma.$transaction(async (tx) => {
       // 1. Resolve or create customer

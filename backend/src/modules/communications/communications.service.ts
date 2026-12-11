@@ -478,6 +478,44 @@ export class CommunicationsService {
     };
   }
 
+  async sendKioskEmail(dto: SendEmailDto) {
+    const enquiry = await this.prisma.enquiry.findUnique({
+      where: { id: dto.enquiryId },
+      include: { customer: true, quotations: { select: { id: true, createdAt: true } } },
+    });
+    if (!enquiry) throw new NotFoundException('Enquiry not found');
+    const q = dto.quotationId
+      ? enquiry.quotations.find((x) => x.id === dto.quotationId)
+      : enquiry.quotations[0];
+    if (!q || Date.now() - new Date(q.createdAt).getTime() > 4 * 60 * 60 * 1000) {
+      throw new BadRequestException('Kiosk quotation expired; please sign in to resend');
+    }
+    const settings: any = (await this.prisma.companySettings.findFirst()) || {};
+    const target = dto.recipientEmail.trim().toLowerCase();
+    const allowed = [enquiry.customer?.email, settings?.email]
+      .filter(Boolean)
+      .map((s) => String(s).trim().toLowerCase());
+    if (!allowed.includes(target)) {
+      throw new BadRequestException('Kiosk dispatch only permits customer or dealership email');
+    }
+    return this.sendEmail(dto);
+  }
+
+  async sendKioskWhatsApp(dto: SendWhatsAppDto) {
+    const enquiry = await this.prisma.enquiry.findUnique({
+      where: { id: dto.enquiryId },
+      include: { quotations: { select: { id: true, createdAt: true } } },
+    });
+    if (!enquiry) throw new NotFoundException('Enquiry not found');
+    const q = dto.quotationId
+      ? enquiry.quotations.find((x) => x.id === dto.quotationId)
+      : enquiry.quotations[0];
+    if (!q || Date.now() - new Date(q.createdAt).getTime() > 4 * 60 * 60 * 1000) {
+      throw new BadRequestException('Kiosk quotation expired; please sign in to resend');
+    }
+    return this.sendWhatsApp(dto);
+  }
+
   async findByEnquiry(enquiryId: string) {
     return this.prisma.communication.findMany({
       where: { enquiryId },

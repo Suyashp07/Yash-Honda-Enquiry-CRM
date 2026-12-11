@@ -51,8 +51,11 @@ final dioProvider = Provider<Dio>((ref) {
                 return handler.resolve(response);
               }
             }
-          } catch (_) {
-            await storage.deleteAll();
+          } catch (refreshErr) {
+            if (refreshErr is DioException &&
+                refreshErr.response?.statusCode == 401) {
+              await storage.deleteAll();
+            }
           }
         }
         return handler.next(error);

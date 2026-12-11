@@ -3,6 +3,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { CommunicationsService } from './communications.service';
 import { SendWhatsAppDto, SendEmailDto } from './dto/communication.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { Public } from '../../common/decorators/public.decorator';
 
 @ApiTags('communications')
 @Controller('communications')
@@ -23,6 +24,20 @@ export class CommunicationsController {
   @ApiOperation({ summary: 'Send quotation PDF email via Brevo transactional API' })
   sendEmail(@Body() dto: SendEmailDto) {
     return this.communicationsService.sendEmail(dto);
+  }
+
+  @Post('kiosk/email')
+  @Public()
+  @ApiOperation({ summary: 'Send recently created kiosk quotation PDF email' })
+  sendKioskEmail(@Body() dto: SendEmailDto) {
+    return this.communicationsService.sendKioskEmail(dto);
+  }
+
+  @Post('kiosk/whatsapp')
+  @Public()
+  @ApiOperation({ summary: 'Send recently created kiosk quotation PDF via WhatsApp' })
+  sendKioskWhatsApp(@Body() dto: SendWhatsAppDto) {
+    return this.communicationsService.sendKioskWhatsApp(dto);
   }
 
   @Get('preview-email/:quotationId')
