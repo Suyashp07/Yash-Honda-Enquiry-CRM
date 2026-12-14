@@ -764,6 +764,36 @@ export class AnalyticsService {
       return { label: exec.name, values };
     });
 
+    // MTD CRE (Telecaller) Conversion
+    const cres = await this.prisma.user.findMany({
+      where: { role: Role.TELE_CALLER, status: 'Active' },
+      select: { id: true, name: true },
+    });
+    const mtdCreConv = cres.map((cre) => {
+      const matchCre = (e: any) =>
+        e.creId === cre.id || (!e.creId && e.createdById === cre.id);
+      const allLeads = mtdEnquiries.filter(matchCre).length;
+      const allBk = mtdEnquiries.filter(
+        (e) => matchCre(e) && e.status === EnquiryStatus.CUSTOMER_BOUGHT,
+      ).length;
+      const values: Record<string, string> = {
+        all: formatConvCell(allLeads, allBk),
+      };
+      for (const b of branches) {
+        const bLeads = mtdEnquiries.filter(
+          (e) => e.branchId === b.id && matchCre(e),
+        ).length;
+        const bBk = mtdEnquiries.filter(
+          (e) =>
+            e.branchId === b.id &&
+            matchCre(e) &&
+            e.status === EnquiryStatus.CUSTOMER_BOUGHT,
+        ).length;
+        values[b.id] = formatConvCell(bLeads, bBk);
+      }
+      return { label: cre.name, values };
+    });
+
     // MTD Source Conversion
     const mtdSourceConv = sourceNames.map((source) => {
       const match = (e: any) => (e.leadSource?.name || e.enquiryType || '').toUpperCase() === source;
@@ -964,6 +994,7 @@ export class AnalyticsService {
         salesExWiseBk,
         mtdModelConv,
         mtdSalesExConv,
+        mtdCreConv,
         mtdSourceConv,
         mtdModeConv,
         financials: {

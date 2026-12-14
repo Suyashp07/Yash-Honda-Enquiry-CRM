@@ -78,12 +78,21 @@ export class EnquiriesService {
         ? EnquiryStatus.CUSTOMER_BOUGHT
         : EnquiryStatus.ACTIVE;
 
+      const creator = await tx.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      });
+      const resolvedCreId =
+        dto.creId || (creator?.role === Role.TELE_CALLER ? userId : null);
+
       const enquiry = await tx.enquiry.create({
         data: {
           customerId,
           branchId: dto.branchId,
           createdById: userId,
           assignedToId: dto.assignedToId || userId,
+          creId: resolvedCreId,
+          visitDate: dto.visitDate ? new Date(dto.visitDate) : null,
           leadSourceId: dto.leadSourceId,
           enquiryType: dto.enquiryType,
           purchaseMode: dto.purchaseMode,
@@ -131,8 +140,9 @@ export class EnquiriesService {
         include: {
           customer: true,
           branch: true,
-          createdBy: { select: { id: true, name: true, mobile: true } },
-          assignedTo: { select: { id: true, name: true, mobile: true } },
+          createdBy: { select: { id: true, name: true, mobile: true, role: true } },
+          assignedTo: { select: { id: true, name: true, mobile: true, role: true } },
+          cre: { select: { id: true, name: true, mobile: true, role: true } },
           leadSource: true,
           financier: true,
           quotations: {
@@ -200,8 +210,9 @@ export class EnquiriesService {
       include: {
         customer: { include: { area: true } },
         branch: true,
-        createdBy: { select: { id: true, name: true, mobile: true } },
-        assignedTo: { select: { id: true, name: true, mobile: true } },
+        createdBy: { select: { id: true, name: true, mobile: true, role: true } },
+        assignedTo: { select: { id: true, name: true, mobile: true, role: true } },
+        cre: { select: { id: true, name: true, mobile: true, role: true } },
         leadSource: true,
         financier: true,
         quotations: {
@@ -271,8 +282,9 @@ export class EnquiriesService {
       include: {
         customer: { include: { area: true } },
         branch: true,
-        createdBy: { select: { id: true, name: true, mobile: true } },
-        assignedTo: { select: { id: true, name: true, mobile: true } },
+        createdBy: { select: { id: true, name: true, mobile: true, role: true } },
+        assignedTo: { select: { id: true, name: true, mobile: true, role: true } },
+        cre: { select: { id: true, name: true, mobile: true, role: true } },
         leadSource: true,
         financier: true,
         quotations: {
@@ -413,8 +425,9 @@ export class EnquiriesService {
         include: {
           customer: true,
           branch: true,
-          createdBy: { select: { id: true, name: true, mobile: true } },
-          assignedTo: { select: { id: true, name: true, mobile: true } },
+          createdBy: { select: { id: true, name: true, mobile: true, role: true } },
+          assignedTo: { select: { id: true, name: true, mobile: true, role: true } },
+          cre: { select: { id: true, name: true, mobile: true, role: true } },
           leadSource: true,
           financier: true,
           quotations: {

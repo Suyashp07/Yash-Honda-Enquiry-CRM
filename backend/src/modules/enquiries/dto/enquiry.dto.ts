@@ -152,6 +152,16 @@ export class CreateEnquiryDto {
   @IsOptional()
   assignedToId?: string;
 
+  @ApiProperty({ example: 'creUserId', required: false })
+  @IsString()
+  @IsOptional()
+  creId?: string;
+
+  @ApiProperty({ example: '2026-12-16T11:00:00.000Z', required: false })
+  @IsString()
+  @IsOptional()
+  visitDate?: string;
+
   @ApiProperty({ type: InitialQuotationInputDto, required: false, description: 'Unified flow: generates quotation atomically' })
   @ValidateNested()
   @Type(() => InitialQuotationInputDto)

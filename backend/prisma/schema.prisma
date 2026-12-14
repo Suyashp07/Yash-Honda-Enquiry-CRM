@@ -52,6 +52,7 @@ model User {
   userBranches      UserBranch[]
   enquiriesCreated  Enquiry[]    @relation("CreatedBy")
   enquiriesAssigned Enquiry[]    @relation("AssignedTo")
+  enquiriesCre      Enquiry[]    @relation("CreUser")
   calls             Call[]
 }
 
@@ -199,6 +200,8 @@ model Enquiry {
   branchId       String
   createdById    String
   assignedToId   String?
+  creId          String?
+  visitDate      DateTime?
   leadSourceId   String?
   enquiryType    String // Walk-in | Tele | Online etc.
   purchaseMode   String // Cash | Finance
@@ -220,6 +223,7 @@ model Enquiry {
   branch         Branch                 @relation(fields: [branchId], references: [id])
   createdBy      User                   @relation("CreatedBy", fields: [createdById], references: [id])
   assignedTo     User?                  @relation("AssignedTo", fields: [assignedToId], references: [id])
+  cre            User?                  @relation("CreUser", fields: [creId], references: [id])
   leadSource     LeadSource?            @relation(fields: [leadSourceId], references: [id])
   financier      Financier?             @relation(fields: [financierId], references: [id])
   statusHistory  EnquiryStatusHistory[]

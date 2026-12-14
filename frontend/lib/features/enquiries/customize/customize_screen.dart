@@ -1323,10 +1323,98 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
 
   Widget _buildEnquiryForm() {
     final vColours = (_selectedVehicle?['colours'] as List?) ?? [];
+    final enq = widget.initialEnquiry;
+    final assignedName = enq?['assignedTo']?['name']?.toString() ??
+        _salesReps
+            .cast<Map<String, dynamic>?>()
+            .firstWhere(
+              (r) => r?['id']?.toString() == _selectedRepId,
+              orElse: () => null,
+            )?['name']
+            ?.toString() ??
+        'Unassigned';
+    final creObj = enq?['cre'] as Map?;
+    final createdByObj = enq?['createdBy'] as Map?;
+    final creName = creObj?['name']?.toString() ??
+        (createdByObj?['role']?.toString() == 'TELE_CALLER'
+            ? createdByObj?['name']?.toString()
+            : null) ??
+        'Direct / Walk-in';
+    final rawVisit = enq?['visitDate']?.toString();
+    final visitDt = rawVisit != null ? DateTime.tryParse(rawVisit) : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Non-editable Sales Rep & CRE Attribution Bar
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Wrap(
+            spacing: 18,
+            runSpacing: 6,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.badge_outlined,
+                      size: 14, color: Color(0xFF475569)),
+                  const SizedBox(width: 6),
+                  const Text('Sales Rep: ',
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF64748B))),
+                  Text(assignedName,
+                      style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F172A))),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.headset_mic_outlined,
+                      size: 14, color: Color(0xFF475569)),
+                  const SizedBox(width: 6),
+                  const Text('CRE: ',
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF64748B))),
+                  Text(creName,
+                      style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F172A))),
+                ],
+              ),
+              if (visitDt != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.event_outlined,
+                        size: 14, color: Color(0xFF475569)),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Visit: ${DateFormat('dd MMM yyyy').format(visitDt.toLocal())}',
+                      style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0369A1)),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
         // Row 1: Customer Name, Mobile, Email (+ Send by email / WhatsApp under Email)
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
