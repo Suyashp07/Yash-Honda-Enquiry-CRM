@@ -9,9 +9,127 @@ import {
   UpdateColourDto,
 } from './dto/vehicle.dto';
 
+const MAX_ACCESSORIES_PER_VEHICLE = 30;
+const CORE_ACCESSORY_COUNT = 6;
+const MAX_MAPPED_ACCESSORIES = MAX_ACCESSORIES_PER_VEHICLE - CORE_ACCESSORY_COUNT;
+
 @Injectable()
 export class VehiclesService {
   constructor(private prisma: PrismaService) {}
+
+  private isCoreAccessoryName(name: string): boolean {
+    const n = (name || '').toLowerCase();
+    return (
+      n.includes('standard accessories') ||
+      n.includes('optional accessories') ||
+      n.includes('ceramic') ||
+      n.includes('warranty') ||
+      n.includes('extended') ||
+      n.includes('rsa') ||
+      n.includes('road side') ||
+      n.includes('roadside') ||
+      n === 'helmet' ||
+      n === 'helmets'
+    );
+  }
+
+  private resolveVehicleAccessoryPrice(vehicle: any, acc: any): number {
+    const n = (acc.name || '').toLowerCase();
+    let vVal: unknown = null;
+    if (n.includes('ceramic')) vVal = vehicle.accCeramic;
+    else if (n.includes('warranty') || n.includes('extended')) vVal = vehicle.accExtendedWarranty;
+    else if (n.includes('rsa') || n.includes('road side') || n.includes('roadside')) vVal = vehicle.accRsa;
+    else if (n === 'helmet' || n === 'helmets') vVal = vehicle.accHelmets;
+    else if (n.includes('standard')) vVal = vehicle.accStandard;
+    else if (n.includes('optional')) vVal = vehicle.accOptional;
+
+    if (vVal != null && Number(vVal) > 0) return Number(vVal);
+    return Number(acc.defaultPrice ?? 0);
+  }
+
+  async getVehicleAccessoriesPreview(id: string) {
+    const vehicle = await this.findOneVehicle(id);
+    const activeAccessories = await this.prisma.accessory.findMany({
+      where: { status: 'Active' },
+      orderBy: [{ isStandard: 'desc' }, { sortOrder: 'asc' }, { name: 'asc' }],
+    });
+
+    const mappedById = new Map<string, number | null>();
+    for (const va of vehicle.accessories || []) {
+      mappedById.set(va.accessoryId, va.overridePrice != null ? Number(va.overridePrice) : null);
+    }
+
+    const standard: any[] = [];
+    const coreAddOns: any[] = [];
+    const masterAccessories: any[] = [];
+
+    for (const acc of activeAccessories) {
+      const n = (acc.name || '').toLowerCase();
+      const isStd = acc.isStandard === true || n.includes('standard accessories');
+      const isCore = this.isCoreAccessoryName(acc.name);
+      const isMapped = mappedById.has(acc.id);
+      const price =
+        mappedById.get(acc.id) ?? this.resolveVehicleAccessoryPrice(vehicle, acc);
+
+      const item = {
+        id: acc.id,
+        name: acc.name,
+        partNo: acc.partNo,
+        productType: acc.productType,
+        price,
+        isStandard: isStd,
+        isPriceEditable: acc.isPriceEditable,
+        isUniversal: acc.isUniversal,
+        imageUrl: acc.imageUrl,
+      };
+
+      if (isStd) {
+        standard.push(item);
+      } else if (isCore) {
+        coreAddOns.push(item);
+      } else if (isMapped) {
+        masterAccessories.push(item);
+      }
+    }
+
+    const combined = [...standard, ...coreAddOns, ...masterAccessories].slice(
+      0,
+      MAX_ACCESSORIES_PER_VEHICLE,
+    );
+
+    return {
+      vehicleId: vehicle.id,
+      vehicleCode: vehicle.code,
+      vehicleName: vehicle.name,
+      maxAccessories: MAX_ACCESSORIES_PER_VEHICLE,
+      maxMappedMaster: MAX_MAPPED_ACCESSORIES,
+      totalCount: combined.length,
+      standardCount: standard.length,
+      coreAddOnsCount: coreAddOns.length,
+      masterCount: Math.max(0, combined.length - standard.length - coreAddOns.length),
+      standard,
+      coreAddOns,
+      masterAccessories: masterAccessories.slice(
+        0,
+        Math.max(0, MAX_ACCESSORIES_PER_VEHICLE - standard.length - coreAddOns.length),
+      ),
+    };
+  }
+
+  private async validateMappedAccessoryLimit(accessoryIds?: string[]) {
+    if (!accessoryIds || accessoryIds.length === 0) return;
+    const uniqueIds = Array.from(new Set(accessoryIds));
+    const accs = await this.prisma.accessory.findMany({
+      where: { id: { in: uniqueIds } },
+      select: { id: true, name: true },
+    });
+    const nonCoreCount = accs.filter((a) => !this.isCoreAccessoryName(a.name)).length;
+    if (nonCoreCount > MAX_MAPPED_ACCESSORIES) {
+      throw new BadRequestException(
+        `A vehicle can have at most ${MAX_MAPPED_ACCESSORIES} mapped master accessories (${MAX_ACCESSORIES_PER_VEHICLE} total including the ${CORE_ACCESSORY_COUNT} core items). You selected ${nonCoreCount}.`,
+      );
+    }
+  }
 
   private normalizeCategory(raw: string | null | undefined, modelGroupName?: string): string {
     const low = (raw || '').toLowerCase();
@@ -146,6 +264,7 @@ export class VehiclesService {
     }
 
     const { colourIds, accessoryIds, ...data } = dto;
+    await this.validateMappedAccessoryLimit(accessoryIds);
     return this.prisma.$transaction(async (tx) => {
       const vehicle = await tx.vehicle.create({
         data,
@@ -184,6 +303,7 @@ export class VehiclesService {
   async updateVehicle(id: string, dto: UpdateVehicleDto) {
     await this.findOneVehicle(id);
     const { colourIds, accessoryIds, ...data } = dto;
+    await this.validateMappedAccessoryLimit(accessoryIds);
 
     return this.prisma.$transaction(async (tx) => {
       await tx.vehicle.update({

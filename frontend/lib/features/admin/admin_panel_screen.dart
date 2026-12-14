@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/cache/catalog_cache.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/networking/api_client.dart';
 import '../../core/providers/branch_provider.dart';
@@ -93,6 +94,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
       widget.section.isEmpty ? 'vehicles' : widget.section;
 
   Future<void> _loadSectionData() async {
+    CatalogCache.instance.invalidate();
     if (!mounted) return;
     final user = ref.read(authStateProvider).user;
     if (user == null || !user.canAccessAdminPanel) {
@@ -506,6 +508,209 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
         );
       }
     }
+  }
+
+  Future<void> _showVehicleAccessoriesPreviewDialog(
+      Map<String, dynamic> vehicle) async {
+    final vehicleId = vehicle['id'].toString();
+    final vehicleName = vehicle['name'] ?? vehicle['code'] ?? 'Vehicle';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => FutureBuilder<dynamic>(
+        future: ref
+            .read(dioProvider)
+            .get('/vehicles/$vehicleId/accessories-preview'),
+        builder: (ctx, snap) {
+          if (snap.connectionState == ConnectionState.waiting) {
+            return const AlertDialog(
+              content: SizedBox(
+                width: 480,
+                height: 160,
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            );
+          }
+          if (snap.hasError || snap.data?.data is! Map) {
+            return AlertDialog(
+              title: Text('$vehicleName — Accessories'),
+              content: Text('Could not load preview: ${snap.error ?? 'Error'}'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Close'),
+                ),
+              ],
+            );
+          }
+
+          final data = Map<String, dynamic>.from(snap.data.data as Map);
+          final standard = (data['standard'] as List? ?? [])
+              .map((e) => Map<String, dynamic>.from(e as Map))
+              .toList();
+          final coreAddOns = (data['coreAddOns'] as List? ?? [])
+              .map((e) => Map<String, dynamic>.from(e as Map))
+              .toList();
+          final master = (data['masterAccessories'] as List? ?? [])
+              .map((e) => Map<String, dynamic>.from(e as Map))
+              .toList();
+          final totalCount = data['totalCount'] ?? 0;
+          final maxCount = data['maxAccessories'] ?? 30;
+
+          Widget buildGroup(String title, Color badgeColor,
+              List<Map<String, dynamic>> items, String emptyMsg) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F172A)),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: badgeColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${items.length}',
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: badgeColor),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                if (items.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(emptyMsg,
+                        style: const TextStyle(
+                            fontSize: 12, color: Color(0xFF94A3B8))),
+                  )
+                else
+                  ...items.map((a) {
+                    final part = (a['partNo'] ?? '').toString();
+                    final price = a['price'] ?? 0;
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(a['name']?.toString() ?? '',
+                                    style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600)),
+                                if (part.isNotEmpty)
+                                  Text('Part: $part',
+                                      style: const TextStyle(
+                                          fontSize: 10.5,
+                                          color: Color(0xFF64748B))),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            CurrencyFormatter.format(price),
+                            style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF0F172A)),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                const SizedBox(height: 10),
+              ],
+            );
+          }
+
+          return AlertDialog(
+            title: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$vehicleName — Accessories Preview',
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFFCA5A5)),
+                  ),
+                  child: Text(
+                    '$totalCount / $maxCount',
+                    style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFDC2626)),
+                  ),
+                ),
+              ],
+            ),
+            content: SizedBox(
+              width: 540,
+              height: 460,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    buildGroup(
+                      '1. Standard Accessories (Included)',
+                      const Color(0xFF16A34A),
+                      standard,
+                      'No standard accessories configured.',
+                    ),
+                    buildGroup(
+                      '2. Core Dealership Add-ons (Optional, Ceramic, Warranty, RSA, Helmet)',
+                      const Color(0xFF2563EB),
+                      coreAddOns,
+                      'No core add-ons found.',
+                    ),
+                    buildGroup(
+                      '3. Applicable Master Accessories (Max 24)',
+                      const Color(0xFFDC2626),
+                      master,
+                      'No master accessories mapped to this vehicle yet.',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Close'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   void _showBrochureDialog(Map<String, dynamic> vehicle) {
@@ -2781,9 +2986,9 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                             ),
                           ),
 
-                        // 5B. MAPPED VEHICLE ACCESSORIES (MULTI-SELECT)
+                        // 5B. MAPPED VEHICLE ACCESSORIES (MULTI-SELECT, MAX 24 MASTER + 6 CORE = 30)
                         buildSectionCard(
-                          'Mapped Accessories (${selectedAccessoryIds.length} selected)',
+                          'Mapped Master Accessories (${selectedAccessoryIds.length} / 24 · Total: ${selectedAccessoryIds.length + 6} / 30)',
                           Icons.build_circle_outlined,
                           InkWell(
                             onTap: allAccessories.isEmpty
@@ -2792,11 +2997,30 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                     final tempAcc = Set<String>.from(
                                         selectedAccessoryIds);
                                     String accSearch = '';
+                                    bool isCoreAcc(Map<String, dynamic> a) {
+                                      final n = (a['name'] ?? '')
+                                          .toString()
+                                          .toLowerCase();
+                                      return n.contains('standard accessories') ||
+                                          n.contains('optional accessories') ||
+                                          n.contains('ceramic') ||
+                                          n.contains('warranty') ||
+                                          n.contains('extended') ||
+                                          n.contains('rsa') ||
+                                          n.contains('road side') ||
+                                          n.contains('roadside') ||
+                                          n == 'helmet' ||
+                                          n == 'helmets';
+                                    }
+
+                                    final masterOnlyAccs = allAccessories
+                                        .where((a) => !isCoreAcc(a))
+                                        .toList();
                                     final confirmed = await showDialog<bool>(
                                       context: context,
                                       builder: (dCtx) => StatefulBuilder(
                                         builder: (dCtx, setDrawerState) {
-                                          final filteredAcc = allAccessories
+                                          final filteredAcc = masterOnlyAccs
                                               .where((acc) {
                                             if (accSearch.isEmpty) return true;
                                             final q = accSearch.toLowerCase();
@@ -2809,14 +3033,88 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                             return nm.contains(q) ||
                                                 pn.contains(q);
                                           }).toList();
+                                          final atCap = tempAcc.length >= 24;
                                           return AlertDialog(
-                                            title: const Text(
-                                                'Select Vehicle Accessories'),
+                                            title: Row(
+                                              children: [
+                                                const Expanded(
+                                                  child: Text(
+                                                      'Select Master Accessories'),
+                                                ),
+                                                Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 4),
+                                                  decoration: BoxDecoration(
+                                                    color: atCap
+                                                        ? const Color(
+                                                            0xFFFEF2F2)
+                                                        : const Color(
+                                                            0xFFF1F5F9),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            12),
+                                                    border: Border.all(
+                                                      color: atCap
+                                                          ? const Color(
+                                                              0xFFFCA5A5)
+                                                          : const Color(
+                                                              0xFFCBD5E1),
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    '${tempAcc.length}/24 (+6 core = ${tempAcc.length + 6}/30)',
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: atCap
+                                                          ? const Color(
+                                                              0xFFDC2626)
+                                                          : const Color(
+                                                              0xFF334155),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                             content: SizedBox(
-                                              width: 480,
-                                              height: 440,
+                                              width: 500,
+                                              height: 450,
                                               child: Column(
                                                 children: [
+                                                  if (atCap)
+                                                    Container(
+                                                      width: double.infinity,
+                                                      margin:
+                                                          const EdgeInsets.only(
+                                                              bottom: 8),
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                          horizontal: 10,
+                                                          vertical: 6),
+                                                      decoration: BoxDecoration(
+                                                        color: const Color(
+                                                            0xFFFEF2F2),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(6),
+                                                        border: Border.all(
+                                                            color: const Color(
+                                                                0xFFFCA5A5)),
+                                                      ),
+                                                      child: const Text(
+                                                        'Limit reached: Max 24 mapped master accessories (30 total including 6 core items).',
+                                                        style: TextStyle(
+                                                          fontSize: 11.5,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: Color(
+                                                              0xFFB91C1C),
+                                                        ),
+                                                      ),
+                                                    ),
                                                   TextField(
                                                     decoration:
                                                         const InputDecoration(
@@ -2862,17 +3160,28 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                                           activeColor:
                                                               const Color(
                                                                   0xFFDC2626),
-                                                          value: isChecked,
-                                                          onChanged: (val) =>
-                                                              setDrawerState(
-                                                                  () {
-                                                            if (val == true) {
-                                                              tempAcc.add(aid);
-                                                            } else {
-                                                              tempAcc
-                                                                  .remove(aid);
-                                                            }
-                                                          }),
+                                                           value: isChecked,
+                                                           onChanged: (!isChecked &&
+                                                                   tempAcc
+                                                                           .length >=
+                                                                       24)
+                                                               ? null
+                                                               : (val) =>
+                                                                   setDrawerState(
+                                                                       () {
+                                                                     if (val ==
+                                                                         true) {
+                                                                       if (tempAcc
+                                                                               .length <
+                                                                           24) {
+                                                                         tempAcc
+                                                                             .add(aid);
+                                                                       }
+                                                                     } else {
+                                                                       tempAcc
+                                                                           .remove(aid);
+                                                                     }
+                                                                   }),
                                                           title: Text(
                                                             acc['name']
                                                                     ?.toString() ??
@@ -5106,8 +5415,45 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
           ),
           Expanded(
               flex: 2,
-              child:
-                  Align(alignment: Alignment.centerLeft, child: mediaWidget)),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    mediaWidget,
+                    const SizedBox(height: 4),
+                    Builder(builder: (_) {
+                      final mappedCount =
+                          (item['accessories'] as List? ?? []).length;
+                      final displayTotal =
+                          (6 + mappedCount).clamp(0, 30);
+                      return OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(6)),
+                        ),
+                        onPressed: () =>
+                            _showVehicleAccessoriesPreviewDialog(item),
+                        icon: const Icon(Icons.visibility_outlined,
+                            size: 12, color: Color(0xFF475569)),
+                        label: Text(
+                          'Acc ($displayTotal/30)',
+                          style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF334155)),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              )),
           Expanded(
               flex: 2,
               child: Align(

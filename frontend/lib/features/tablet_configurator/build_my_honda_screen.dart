@@ -14,6 +14,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/cache/catalog_cache.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/networking/api_client.dart';
 import '../../core/providers/branch_provider.dart';
@@ -24,7 +25,8 @@ import '../auth/auth_notifier.dart';
 
 class BuildMyHondaScreen extends ConsumerStatefulWidget {
   final String? initialRepId;
-  const BuildMyHondaScreen({super.key, this.initialRepId});
+  final Map<String, dynamic>? initialDraft;
+  const BuildMyHondaScreen({super.key, this.initialRepId, this.initialDraft});
 
   @override
   ConsumerState<BuildMyHondaScreen> createState() => _BuildMyHondaScreenState();
@@ -313,37 +315,9 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
   Future<void> _fetchBackendData() async {
     try {
       final dio = ref.read(dioProvider);
-      Map<String, dynamic>? data;
+      final data = await CatalogCache.instance.getConfiguratorBootstrap(dio);
 
-      try {
-        final bootRes = await dio.get('/vehicles/configurator-bootstrap');
-        if (bootRes.data is Map<String, dynamic>) {
-          data = bootRes.data as Map<String, dynamic>;
-        }
-      } catch (_) {
-        // Fallback for authenticated sessions if bootstrap endpoint isn't deployed yet
-        final results = await Future.wait([
-          dio.get('/vehicles').catchError((_) =>
-              Response(requestOptions: RequestOptions(path: ''), data: [])),
-          dio.get('/accessories').catchError((_) =>
-              Response(requestOptions: RequestOptions(path: ''), data: [])),
-          dio.get('/financiers').catchError((_) =>
-              Response(requestOptions: RequestOptions(path: ''), data: [])),
-          dio.get('/branches').catchError((_) =>
-              Response(requestOptions: RequestOptions(path: ''), data: [])),
-          dio.get('/vehicles/colours').catchError((_) =>
-              Response(requestOptions: RequestOptions(path: ''), data: [])),
-        ]);
-        data = {
-          'vehicles': results[0].data is List ? results[0].data : [],
-          'accessories': results[1].data is List ? results[1].data : [],
-          'financiers': results[2].data is List ? results[2].data : [],
-          'branches': results[3].data is List ? results[3].data : [],
-          'colours': results[4].data is List ? results[4].data : [],
-        };
-      }
-
-      if (!mounted || data == null) return;
+      if (!mounted) return;
 
       final rawVehicles = (data['vehicles'] as List? ?? [])
           .where((x) => (x['status'] ?? 'Active') == 'Active')
@@ -470,6 +444,10 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
             .map((e) => Map<String, dynamic>.from(e as Map))
             .toList();
 
+        if (widget.initialDraft != null) {
+          _applyInitialDraft(widget.initialDraft!);
+        }
+
         _isLoadingCatalog = false;
       });
     } catch (_) {
@@ -541,25 +519,40 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
     return pool.where((v) => v['ccDisplacement'] == numOnly).toList();
   }
 
+  bool _isCoreAccessoryName(String name) {
+    final n = name.toLowerCase();
+    return n.contains('standard accessories') ||
+        n.contains('optional accessories') ||
+        n.contains('ceramic') ||
+        n.contains('warranty') ||
+        n.contains('extended') ||
+        n.contains('rsa') ||
+        n.contains('road side') ||
+        n.contains('roadside') ||
+        n == 'helmet' ||
+        n == 'helmets';
+  }
+
   List<Map<String, dynamic>> get _effectiveAccessories {
     final selVid = _selectedVehicle?['id']?.toString() ?? '';
-    if (selVid.isEmpty) return _backendAccessories;
+    if (selVid.isEmpty) return _backendAccessories.take(30).toList();
     final standardFirst = <Map<String, dynamic>>[];
+    final coreAddOns = <Map<String, dynamic>>[];
     final specific = <Map<String, dynamic>>[];
-    final universal = <Map<String, dynamic>>[];
     for (final acc in _backendAccessories) {
       final nameLow = (acc['name']?.toString() ?? '').toLowerCase();
       final isStd = acc['isStandard'] == true || nameLow.contains('standard accessories');
+      final isCore = _isCoreAccessoryName(nameLow);
       final vIds = (acc['vehicleIds'] as List?) ?? const [];
       if (isStd) {
         standardFirst.add(acc);
+      } else if (isCore) {
+        coreAddOns.add(acc);
       } else if (vIds.contains(selVid)) {
         specific.add(acc);
-      } else if (acc['isUniversal'] == true) {
-        universal.add(acc);
       }
     }
-    return [...standardFirst, ...specific, ...universal];
+    return [...standardFirst, ...coreAddOns, ...specific].take(30).toList();
   }
 
   static const List<Map<String, dynamic>> _fallbackAccessories = [
@@ -607,6 +600,133 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
   List<Map<String, dynamic>> get _optionalAccessories =>
       _effectiveAccessories.where((a) => a['isStandard'] != true).toList();
 
+  void _applyInitialDraft(Map<String, dynamic> d) {
+    final draftVid = d['vehicleId']?.toString() ??
+        (d['vehicle'] is Map ? d['vehicle']['id']?.toString() : null);
+    if (draftVid != null && draftVid.isNotEmpty) {
+      final found = _backendVehicles.cast<Map<String, dynamic>?>().firstWhere(
+            (v) => v?['id']?.toString() == draftVid,
+            orElse: () => null,
+          );
+      if (found != null) {
+        _selectedVehicle = found;
+        final cat = found['category']?.toString() ?? 'MC';
+        _selectedCategory = cat;
+        final cols = (found['colours'] as List?) ?? [];
+        final wantCol = d['colourName']?.toString();
+        if (wantCol != null && wantCol.isNotEmpty) {
+          final matchedCol = cols.cast<Map<String, dynamic>?>().firstWhere(
+                (c) =>
+                    c?['name']?.toString().toLowerCase() ==
+                    wantCol.toLowerCase(),
+                orElse: () => null,
+              );
+          if (matchedCol != null) {
+            _selectedColourName = matchedCol['name']?.toString() ?? wantCol;
+            _selectedColourValue =
+                matchedCol['color'] as Color? ?? _selectedColourValue;
+          } else {
+            _selectedColourName = wantCol;
+          }
+        } else if (cols.isNotEmpty) {
+          final firstCol = cols.first as Map<String, dynamic>;
+          _selectedColourName = firstCol['name']?.toString() ?? '';
+          _selectedColourValue =
+              firstCol['color'] as Color? ?? _selectedColourValue;
+        }
+        _currentStep = 4;
+      }
+    }
+
+    final dBranch = d['branchId']?.toString();
+    if (dBranch != null &&
+        _backendBranches.any((b) => b['id']?.toString() == dBranch)) {
+      _selectedBranchId = dBranch;
+    }
+
+    final dRtoType = d['rtoType']?.toString();
+    if (dRtoType != null &&
+        ['Individual', 'Company', 'BH Passing'].contains(dRtoType)) {
+      _rtoType = dRtoType;
+    }
+    final dRtoAmt = d['rtoAmount']?.toString() ?? '';
+    if (dRtoAmt.isNotEmpty) {
+      _rtoAmountController.text = dRtoAmt;
+    } else if (_selectedVehicle != null) {
+      _prefillRtoForVehicle(_selectedVehicle, _rtoType);
+    }
+
+    final dAccIds = (d['accessoryIds'] as List?) ?? [];
+    final stdIds = _standardAccessories.map((a) => a['id'].toString()).toSet();
+    _selectedOptionalAccessoryIds
+      ..clear()
+      ..addAll(dAccIds
+          .map((e) => e.toString())
+          .where((id) => !stdIds.contains(id)));
+
+    final dOver = d['overriddenAccessoryPrices'] as Map?;
+    if (dOver != null) {
+      _overriddenAccessoryPrices.clear();
+      dOver.forEach((k, v) {
+        final parsed = num.tryParse(v.toString());
+        if (parsed != null) {
+          _overriddenAccessoryPrices[k.toString()] = parsed.toDouble();
+        }
+      });
+    }
+
+    final dMode = d['purchaseMode']?.toString();
+    if (dMode == 'Cash' || dMode == 'Finance') {
+      _paymentMode = dMode!;
+    }
+    final dFin = d['financierId']?.toString();
+    if (dFin != null &&
+        _backendFinanciers.any((f) => f['id']?.toString() == dFin)) {
+      _selectedFinancierId = dFin;
+      final finObj = _backendFinanciers.firstWhere(
+        (f) => f['id']?.toString() == dFin,
+      );
+      _selectedFinancierName = finObj['name']?.toString();
+    }
+    _downPaymentController.text = d['downpayment']?.toString() ?? '';
+    _emi24Controller.text = d['emi24']?.toString() ?? '';
+    _emi36Controller.text = d['emi36']?.toString() ?? '';
+    _emi48Controller.text = d['emi48']?.toString() ?? '';
+    _hypothecationController.text = d['hypothecation']?.toString() ?? '';
+
+    _wantExchange = d['wantExchange'] == true;
+    _exchangeModelController.text = d['exchangeModel']?.toString() ?? '';
+    final dYear = d['exchangeYear']?.toString() ?? '';
+    if (dYear.isNotEmpty) _exchangeYear = dYear;
+    _exchangeKmsController.text = d['exchangeKms']?.toString() ?? '';
+    _exchangeExpectedPriceController.text =
+        d['exchangeExpectedPrice']?.toString() ?? '';
+    _exchangeOfferedPriceController.text =
+        d['exchangeOfferedPrice']?.toString() ?? '';
+
+    _customerNameController.text = d['customerName']?.toString() ?? '';
+    _customerMobileController.text = d['customerMobile']?.toString() ?? '';
+    _customerEmailController.text = d['customerEmail']?.toString() ?? '';
+
+    final dType = d['enquiryType']?.toString();
+    if (dType != null && ['Walk-in', 'Telephonic', 'Online'].contains(dType)) {
+      _selectedEnquiryType = dType;
+    }
+    final dSrc = d['leadSourceId']?.toString();
+    if (dSrc != null &&
+        _backendLeadSources.any((s) => s['id']?.toString() == dSrc)) {
+      _selectedLeadSourceId = dSrc;
+    }
+  }
+
+  double get _standardAccessoriesTotal {
+    double sum = 0;
+    for (final acc in _standardAccessories) {
+      sum += _resolveAccessoryPrice(acc);
+    }
+    return sum;
+  }
+
   double get _selectedOptionalAccessoriesTotal {
     double sum = 0;
     for (final acc in _optionalAccessories) {
@@ -650,6 +770,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
     }
     return (_vehicleBasePrice +
             rtoAdjustment +
+            _standardAccessoriesTotal +
             _selectedOptionalAccessoriesTotal)
         .clamp(0, double.infinity);
   }
@@ -1317,9 +1438,14 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
             onPressed: () {
               final draft = <String, dynamic>{
                 if (_selectedVehicle != null) 'vehicle': _selectedVehicle,
+                if (_selectedVehicle != null)
+                  'vehicleId': _selectedVehicle!['id'],
                 if (_selectedColourName.isNotEmpty)
                   'colourName': _selectedColourName,
-                'accessoryIds': _selectedOptionalAccessoryIds.toList(),
+                'accessoryIds': [
+                  ..._standardAccessories.map((a) => a['id'].toString()),
+                  ..._selectedOptionalAccessoryIds,
+                ],
                 'overriddenAccessoryPrices':
                     _overriddenAccessoryPrices.map((k, v) => MapEntry(k, v)),
                 'rtoType': _rtoType,
@@ -2575,83 +2701,83 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                 height: 1.25,
               ),
             ),
-            if (!isStandardCard) ...[
-              const SizedBox(height: 3),
-              InkWell(
-                onTap: () async {
-                  final ctrl =
-                      TextEditingController(text: price.round().toString());
-                  final updated = await showDialog<double>(
-                    context: context,
-                    builder: (dCtx) => AlertDialog(
-                      backgroundColor: Colors.white,
-                      surfaceTintColor: Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14)),
-                      title: Text(name,
-                          style: const TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w800)),
-                      content: TextField(
-                        controller: ctrl,
-                        autofocus: true,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: 'Accessory Price (₹)',
-                          prefixText: '₹ ',
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8)),
-                        ),
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(dCtx),
-                          child: const Text('Cancel'),
-                        ),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFDC2626),
-                            foregroundColor: Colors.white,
-                          ),
-                          onPressed: () {
-                            final v = double.tryParse(ctrl.text.trim());
-                            Navigator.pop(dCtx, v);
-                          },
-                          child: const Text('Apply'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (updated != null && updated >= 0) {
-                    setState(() {
-                      _overriddenAccessoryPrices[id] = updated;
-                      _selectedOptionalAccessoryIds.add(id);
-                      _invalidateQuoteCache();
-                    });
-                  }
-                },
-                borderRadius: BorderRadius.circular(6),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '+${CurrencyFormatter.format(price)}',
+            const SizedBox(height: 3),
+            InkWell(
+              onTap: () async {
+                final ctrl =
+                    TextEditingController(text: price.round().toString());
+                final updated = await showDialog<double>(
+                  context: context,
+                  builder: (dCtx) => AlertDialog(
+                    backgroundColor: Colors.white,
+                    surfaceTintColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                    title: Text(name,
                         style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
-                        ),
+                            fontSize: 15, fontWeight: FontWeight.w800)),
+                    content: TextField(
+                      controller: ctrl,
+                      autofocus: true,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: 'Accessory Price (₹)',
+                        prefixText: '₹ ',
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8)),
                       ),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.edit_outlined,
-                          size: 12, color: Color(0xFF64748B)),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dCtx),
+                        child: const Text('Cancel'),
+                      ),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFDC2626),
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () {
+                          final v = double.tryParse(ctrl.text.trim());
+                          Navigator.pop(dCtx, v);
+                        },
+                        child: const Text('Apply'),
+                      ),
                     ],
                   ),
+                );
+                if (updated != null && updated >= 0) {
+                  setState(() {
+                    _overriddenAccessoryPrices[id] = updated;
+                    if (!isStandardCard) {
+                      _selectedOptionalAccessoryIds.add(id);
+                    }
+                    _invalidateQuoteCache();
+                  });
+                }
+              },
+              borderRadius: BorderRadius.circular(6),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${isStandardCard ? '' : '+'}${CurrencyFormatter.format(price)}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.edit_outlined,
+                        size: 12, color: Color(0xFF64748B)),
+                  ],
                 ),
               ),
-            ],
+            ),
           ],
         ),
       ),
@@ -4104,10 +4230,14 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
                               : null,
                           valueText: _selectedVehicle == null
                               ? '—'
-                              : (_selectedOptionalAccessoriesTotal > 0
-                                  ? '+${CurrencyFormatter.format(_selectedOptionalAccessoriesTotal)}'
+                              : ((_standardAccessoriesTotal +
+                                          _selectedOptionalAccessoriesTotal) >
+                                      0
+                                  ? '+${CurrencyFormatter.format(_standardAccessoriesTotal + _selectedOptionalAccessoriesTotal)}'
                                   : (_currentStep >= 4 ? '₹0' : '—')),
-                          valueColor: _selectedOptionalAccessoriesTotal > 0
+                          valueColor: (_standardAccessoriesTotal +
+                                      _selectedOptionalAccessoriesTotal) >
+                                  0
                               ? const Color(0xFF0F172A)
                               : (_currentStep >= 4 && _selectedVehicle != null
                                   ? const Color(0xFF0F172A)
@@ -5044,7 +5174,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
       final quoteAccessories = <Map<String, dynamic>>[
         for (final acc in _standardAccessories)
           if (!acc['id'].toString().startsWith('acc-'))
-            {'accessoryId': acc['id'], 'amount': 0},
+            {'accessoryId': acc['id'], 'amount': _resolveAccessoryPrice(acc)},
         for (final acc in _optionalAccessories)
           if (_selectedOptionalAccessoryIds.contains(acc['id'].toString()) &&
               !acc['id'].toString().startsWith('acc-'))

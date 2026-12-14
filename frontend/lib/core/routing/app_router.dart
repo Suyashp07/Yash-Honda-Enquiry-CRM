@@ -136,15 +136,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/build-my-honda',
         builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? {};
           final repId = state.uri.queryParameters['repId'];
-          return BuildMyHondaScreen(initialRepId: repId);
+          return BuildMyHondaScreen(
+            initialRepId: repId,
+            initialDraft: extra['formDraft'] as Map<String, dynamic>?,
+          );
         },
       ),
       GoRoute(
         path: '/tablet-configurator',
         builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? {};
           final repId = state.uri.queryParameters['repId'];
-          return BuildMyHondaScreen(initialRepId: repId);
+          return BuildMyHondaScreen(
+            initialRepId: repId,
+            initialDraft: extra['formDraft'] as Map<String, dynamic>?,
+          );
         },
       ),
       GoRoute(
