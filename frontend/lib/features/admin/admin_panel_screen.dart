@@ -5382,10 +5382,10 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
           final part = (item['partNo'] ?? '').toString().toLowerCase();
           final vLinks = (item['vehicles'] as List? ?? []);
           final vehicleMatch = vLinks.any((vl) {
-            final vn = (vl is Map ? vl['vehicle']?['name'] : null)
-                    ?.toString()
-                    .toLowerCase() ??
-                '';
+            final vObj = vl is Map ? vl['vehicle'] : null;
+            final vn =
+                (vObj is Map ? vObj['name'] : null)?.toString().toLowerCase() ??
+                    '';
             return vn.contains(q);
           });
           return name.contains(q) || part.contains(q) || vehicleMatch;
@@ -5398,10 +5398,10 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
           final hex = (item['hex'] ?? '').toString().toLowerCase();
           final vLinks = (item['vehicles'] as List? ?? []);
           final vehicleMatch = vLinks.any((vl) {
-            final vn = (vl is Map ? vl['vehicle']?['name'] : null)
-                    ?.toString()
-                    .toLowerCase() ??
-                '';
+            final vObj = vl is Map ? vl['vehicle'] : null;
+            final vn =
+                (vObj is Map ? vObj['name'] : null)?.toString().toLowerCase() ??
+                    '';
             return vn.contains(q);
           });
           return name.contains(q) || hex.contains(q) || vehicleMatch;
@@ -6003,8 +6003,10 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
             hex.toUpperCase() == 'F9FAFB';
         final cLinks = (item['vehicles'] as List? ?? []);
         final cVNames = cLinks
-            .map((v) =>
-                (v is Map ? v['vehicle']?['name'] : null)?.toString() ?? '')
+            .map((v) {
+              final vObj = v is Map ? v['vehicle'] : null;
+              return (vObj is Map ? vObj['name'] : null)?.toString() ?? '';
+            })
             .where((n) => n.isNotEmpty)
             .toList();
         final cVLabel = cVNames.isEmpty
@@ -6106,7 +6108,10 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
         final imgUrl = item['imageUrl']?.toString();
         final vLinks = (item['vehicles'] as List? ?? []);
         final vNames = vLinks
-            .map((v) => (v is Map ? v['vehicle']?['name'] : null)?.toString() ?? '')
+            .map((v) {
+              final vObj = v is Map ? v['vehicle'] : null;
+              return (vObj is Map ? vObj['name'] : null)?.toString() ?? '';
+            })
             .where((n) => n.isNotEmpty)
             .toList();
         final vLabel = vNames.isEmpty
