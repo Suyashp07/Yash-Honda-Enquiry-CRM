@@ -1874,6 +1874,7 @@ class _DealershipSummaryScreenState
     final mtdModelConv = (_summaryData?['mtdModelConv'] as List?) ?? [];
     final salesExWiseBk = (_summaryData?['salesExWiseBk'] as List?) ?? [];
     final mtdSalesExConv = (_summaryData?['mtdSalesExConv'] as List?) ?? [];
+    final mtdCreConv = (_summaryData?['mtdCreConv'] as List?) ?? [];
 
     final leadsAll = (totalLeads['all'] ?? 0) as int;
     final bkAll = (totalBk['all'] ?? 0) as int;
@@ -2918,6 +2919,7 @@ class _DealershipSummaryScreenState
     final modelWiseBk = (_summaryData?['modelWiseBk'] as List?) ?? [];
     final salesExWiseBk = (_summaryData?['salesExWiseBk'] as List?) ?? [];
     final mtdSalesExConv = (_summaryData?['mtdSalesExConv'] as List?) ?? [];
+    final mtdCreConv = (_summaryData?['mtdCreConv'] as List?) ?? [];
 
     final leadsAll = (totalLeads['all'] ?? 0) as int;
     final bkAll = (totalBk['all'] ?? 0) as int;
@@ -3560,6 +3562,7 @@ class _DealershipSummaryScreenState
     final mtdModelConv = (_summaryData?['mtdModelConv'] as List?) ?? [];
     final salesExWiseBk = (_summaryData?['salesExWiseBk'] as List?) ?? [];
     final mtdSalesExConv = (_summaryData?['mtdSalesExConv'] as List?) ?? [];
+    final mtdCreConv = (_summaryData?['mtdCreConv'] as List?) ?? [];
 
     final q = _matrixSearchQuery.toLowerCase();
 
@@ -3814,6 +3817,7 @@ class _DealershipSummaryScreenState
     final modelWiseBk = (_summaryData?['modelWiseBk'] as List?) ?? [];
     final salesExWiseBk = (_summaryData?['salesExWiseBk'] as List?) ?? [];
     final mtdSalesExConv = (_summaryData?['mtdSalesExConv'] as List?) ?? [];
+    final mtdCreConv = (_summaryData?['mtdCreConv'] as List?) ?? [];
 
     final leadsAll = ((totalLeads['all'] ?? 0) as num).toInt();
     final bkAll = ((totalBk['all'] ?? 0) as num).toInt();
@@ -4214,41 +4218,80 @@ class _DealershipSummaryScreenState
             );
 
             final repPanel = panel(
-              title: 'Sales Reps Scorecard (MTD)',
-              note: 'Click rep to inspect pipeline',
+              title: 'Sales Reps & CRE Conversions (MTD)',
+              note: 'Click rep or CRE to inspect pipeline',
               child: Column(
-                children: mtdSalesExConv.take(10).map((ex) {
-                  final exName = (ex['label'] ?? '').toString();
-                  final raw = (ex['values']?['all'] ?? '-').toString();
-                  final bkMatch = salesExWiseBk.firstWhere(
-                    (b) => (b['label'] ?? '').toString() == exName,
-                    orElse: () => {'values': {}},
-                  );
-                  final bkToday = ((bkMatch['values']?['all'] ?? 0) as num).toInt();
-                  return InkWell(
-                    onTap: () => _openDrilldown(
-                      title: 'Sales Rep: $exName',
-                      branchId: _selectedBranch,
-                      salesExecName: exName,
-                      forceMtd: true,
-                    ),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
-                      decoration: const BoxDecoration(
-                          border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9)))),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                              child: Text('$exName${bkToday > 0 ? ' · $bkToday BK' : ''}',
-                                  style: const TextStyle(
-                                      fontSize: 12.5, fontWeight: FontWeight.w600))),
-                          _buildMtdShortText(raw),
-                        ],
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ...mtdSalesExConv.take(10).map((ex) {
+                    final exName = (ex['label'] ?? '').toString();
+                    final raw = (ex['values']?['all'] ?? '-').toString();
+                    final bkMatch = salesExWiseBk.firstWhere(
+                      (b) => (b['label'] ?? '').toString() == exName,
+                      orElse: () => {'values': {}},
+                    );
+                    final bkToday = ((bkMatch['values']?['all'] ?? 0) as num).toInt();
+                    return InkWell(
+                      onTap: () => _openDrilldown(
+                        title: 'Sales Rep: $exName',
+                        branchId: _selectedBranch,
+                        salesExecName: exName,
+                        forceMtd: true,
                       ),
-                    ),
-                  );
-                }).toList(),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
+                        decoration: const BoxDecoration(
+                            border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9)))),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                                child: Text('$exName${bkToday > 0 ? ' · $bkToday BK' : ''}',
+                                    style: const TextStyle(
+                                        fontSize: 12.5, fontWeight: FontWeight.w600))),
+                            _buildMtdShortText(raw),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                  if (mtdCreConv.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    const Text('CRE TELE-CONVERSIONS (MTD)',
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF64748B))),
+                    const SizedBox(height: 4),
+                    ...mtdCreConv.map((cre) {
+                      final cName = (cre['label'] ?? '').toString();
+                      final raw = (cre['values']?['all'] ?? '-').toString();
+                      return InkWell(
+                        onTap: () => _openDrilldown(
+                          title: 'CRE: $cName',
+                          branchId: _selectedBranch,
+                          sourceBucket: 'TELE',
+                          forceMtd: true,
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
+                          decoration: const BoxDecoration(
+                              border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9)))),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                  child: Text('$cName (CRE)',
+                                      style: const TextStyle(
+                                          fontSize: 12, fontWeight: FontWeight.w600))),
+                              _buildMtdShortText(raw),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ],
               ),
             );
 
