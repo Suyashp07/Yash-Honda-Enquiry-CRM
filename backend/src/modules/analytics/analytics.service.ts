@@ -504,6 +504,8 @@ export class AnalyticsService {
     };
   }
 
+  private summaryCache = new Map<string, { expiresAt: number; payload: any }>();
+
   async getComprehensiveDealershipSummary(
     user: any,
     dateStr?: string,
@@ -512,6 +514,16 @@ export class AnalyticsService {
     fromStr?: string,
     toStr?: string,
   ) {
+    const scopeKey =
+      user.role === Role.SUPER_ADMIN || user.role === Role.OWNER || user.role === Role.CEO
+        ? `admin:${branchId || 'all'}`
+        : `user:${(user.assignedBranchIds || []).join(',')}`;
+    const cacheKey = `${scopeKey}|${dateStr || ''}|${period}|${fromStr || ''}|${toStr || ''}`;
+    const cached = this.summaryCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.payload;
+    }
+
     const targetDate = dateStr ? new Date(`${dateStr}T12:00:00Z`) : new Date();
     const y = targetDate.getUTCFullYear();
     const m = targetDate.getUTCMonth();
@@ -561,53 +573,68 @@ export class AnalyticsService {
 
     const activeBranchIds = branches.map((b) => b.id);
 
-    // 1. Fetch period enquiries
-    const enquiries = await this.prisma.enquiry.findMany({
-      where: {
-        branchId: { in: activeBranchIds },
-        createdAt: { gte: startDate, lte: endDate },
-      },
-      include: {
-        branch: { select: { id: true, code: true, name: true } },
-        assignedTo: { select: { id: true, name: true } },
-        leadSource: { select: { id: true, name: true } },
-        quotations: {
-          take: 1,
-          orderBy: { createdAt: 'desc' },
-          include: {
-            vehicle: { select: { id: true, code: true, name: true, category: true } },
-            accessories: true,
+    // 1 & 2. Fetch period & MTD enquiries in parallel with lean select
+    const [enquiries, mtdEnquiries, allVehicles] = await Promise.all([
+      this.prisma.enquiry.findMany({
+        where: {
+          branchId: { in: activeBranchIds },
+          createdAt: { gte: startDate, lte: endDate },
+        },
+        select: {
+          id: true,
+          branchId: true,
+          assignedToId: true,
+          createdById: true,
+          creId: true,
+          status: true,
+          enquiryType: true,
+          purchaseMode: true,
+          exchange: true,
+          leadSource: { select: { name: true } },
+          quotations: {
+            take: 1,
+            orderBy: { createdAt: 'desc' },
+            select: {
+              exShowroom: true,
+              roadTax: true,
+              insurance: true,
+              grandTotal: true,
+              vehicle: { select: { code: true, category: true } },
+            },
           },
         },
-      },
-    });
-
-    // 2. Fetch MTD enquiries for conversion tracking
-    const mtdEnquiries = await this.prisma.enquiry.findMany({
-      where: {
-        branchId: { in: activeBranchIds },
-        createdAt: { gte: monthStartDate, lte: endDate },
-      },
-      include: {
-        branch: { select: { id: true, code: true, name: true } },
-        assignedTo: { select: { id: true, name: true } },
-        leadSource: { select: { id: true, name: true } },
-        quotations: {
-          take: 1,
-          orderBy: { createdAt: 'desc' },
-          include: {
-            vehicle: { select: { id: true, code: true, name: true, category: true } },
+      }),
+      this.prisma.enquiry.findMany({
+        where: {
+          branchId: { in: activeBranchIds },
+          createdAt: { gte: monthStartDate, lte: endDate },
+        },
+        select: {
+          id: true,
+          branchId: true,
+          assignedToId: true,
+          createdById: true,
+          creId: true,
+          status: true,
+          enquiryType: true,
+          purchaseMode: true,
+          exchange: true,
+          leadSource: { select: { name: true } },
+          quotations: {
+            take: 1,
+            orderBy: { createdAt: 'desc' },
+            select: {
+              vehicle: { select: { code: true, category: true } },
+            },
           },
         },
-      },
-    });
-
-    // Vehicles list for categories
-    const allVehicles = await this.prisma.vehicle.findMany({
-      where: { status: 'Active' },
-      select: { id: true, code: true, name: true, category: true },
-      orderBy: { name: 'asc' },
-    });
+      }),
+      this.prisma.vehicle.findMany({
+        where: { status: 'Active' },
+        select: { id: true, code: true, name: true, category: true },
+        orderBy: { name: 'asc' },
+      }),
+    ]);
 
     // As on date / period metrics
     const totalLeads: Record<string, number> = { all: enquiries.length };
@@ -975,7 +1002,7 @@ export class AnalyticsService {
       })
       .filter((m) => m.units > 0);
 
-    return {
+    const payload = {
       success: true,
       data: {
         date: targetDate.toISOString().slice(0, 10),
@@ -1013,6 +1040,8 @@ export class AnalyticsService {
         },
       },
     };
+    this.summaryCache.set(cacheKey, { expiresAt: Date.now() + 60_000, payload });
+    return payload;
   }
 }
 

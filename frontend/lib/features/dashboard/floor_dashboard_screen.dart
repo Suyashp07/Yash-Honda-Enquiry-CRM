@@ -89,8 +89,8 @@ class _FloorDashboardScreenState extends ConsumerState<FloorDashboardScreen> {
   void initState() {
     super.initState();
     _loadDashboard();
-    // Auto-refresh every 8 seconds for live showroom floor updates
-    _refreshTimer = Timer.periodic(const Duration(seconds: 8), (_) {
+    // Auto-refresh every 30 seconds for live showroom floor updates
+    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted && !_isLoading) {
         _loadDashboardSilently();
       }
