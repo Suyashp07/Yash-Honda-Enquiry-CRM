@@ -72,16 +72,53 @@ export class AccessoriesService {
   }
 
   async create(dto: CreateAccessoryDto) {
-    return this.prisma.accessory.create({
-      data: dto,
+    const { vehicleIds, ...data } = dto;
+    return this.prisma.$transaction(async (tx) => {
+      const acc = await tx.accessory.create({ data });
+      if (vehicleIds && vehicleIds.length > 0) {
+        await tx.vehicleAccessory.createMany({
+          data: Array.from(new Set(vehicleIds)).map((vid) => ({
+            vehicleId: vid,
+            accessoryId: acc.id,
+          })),
+          skipDuplicates: true,
+        });
+      }
+      return tx.accessory.findUnique({
+        where: { id: acc.id },
+        include: {
+          vehicles: { include: { vehicle: { select: { id: true, name: true } } } },
+        },
+      });
     });
   }
 
   async update(id: string, dto: UpdateAccessoryDto) {
     await this.findOne(id);
-    return this.prisma.accessory.update({
-      where: { id },
-      data: dto,
+    const { vehicleIds, ...data } = dto;
+    return this.prisma.$transaction(async (tx) => {
+      await tx.accessory.update({
+        where: { id },
+        data,
+      });
+      if (vehicleIds !== undefined) {
+        await tx.vehicleAccessory.deleteMany({ where: { accessoryId: id } });
+        if (vehicleIds.length > 0) {
+          await tx.vehicleAccessory.createMany({
+            data: Array.from(new Set(vehicleIds)).map((vid) => ({
+              vehicleId: id,
+              accessoryId: vid,
+            })),
+            skipDuplicates: true,
+          });
+        }
+      }
+      return tx.accessory.findUnique({
+        where: { id },
+        include: {
+          vehicles: { include: { vehicle: { select: { id: true, name: true } } } },
+        },
+      });
     });
   }
 

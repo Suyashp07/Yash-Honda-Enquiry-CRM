@@ -9,6 +9,7 @@ import '../../../core/constants/api_constants.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/cache/catalog_cache.dart';
 import '../../../core/networking/api_client.dart';
+import '../../../core/utils/colour_simplifier.dart';
 import '../../../core/providers/branch_provider.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../auth/auth_notifier.dart';
@@ -402,11 +403,13 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
 
       String? initialVehicleId = initialVehicle?['id']?.toString();
       String? initialColour = editQuote?['colourName']?.toString();
-      if (initialColour == null || initialColour.isEmpty) {
+      if (initialColour != null && initialColour.isNotEmpty) {
+        initialColour = ColourSimplifier.simplify(initialColour);
+      } else {
         final vColours = (initialVehicle?['colours'] as List?) ?? [];
         if (vColours.isNotEmpty) {
-          initialColour =
-              vColours.first['colour']?['name']?.toString() ?? 'Black';
+          initialColour = ColourSimplifier.simplify(
+              vColours.first['colour']?['name']?.toString() ?? 'Black');
         }
       }
 
@@ -466,7 +469,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
           }
           final wdCol = wd['colourName']?.toString();
           if (wdCol != null && wdCol.isNotEmpty) {
-            _selectedColour = wdCol;
+            _selectedColour = ColourSimplifier.simplify(wdCol);
           }
           final wdRtoType = wd['rtoType']?.toString();
           if (wdRtoType != null && wdRtoType.isNotEmpty) {
@@ -750,7 +753,8 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
       String? newColour;
       final vColours = (found['colours'] as List?) ?? [];
       if (vColours.isNotEmpty) {
-        newColour = vColours.first['colour']?['name']?.toString() ?? 'Black';
+        newColour = ColourSimplifier.simplify(
+            vColours.first['colour']?['name']?.toString() ?? 'Black');
       }
 
       setState(() {
@@ -1471,14 +1475,31 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                 hintText: _selectedVehicle == null
                     ? 'Select vehicle first'
                     : 'Select colour',
-                items: vColours.isEmpty
-                    ? <DropdownMenuItem<String>>[]
-                    : vColours.map<DropdownMenuItem<String>>((vc) {
-                        final cName =
-                            vc['colour']?['name']?.toString() ?? 'Colour';
-                        return DropdownMenuItem<String>(
-                            value: cName, child: Text(cName));
-                      }).toList(),
+                items: () {
+                  final seen = <String>{};
+                  final items = <DropdownMenuItem<String>>[];
+                  for (final vc in vColours) {
+                    final rawName =
+                        vc['colour']?['name']?.toString() ?? 'Colour';
+                    final simple = ColourSimplifier.simplify(rawName);
+                    if (seen.add(simple)) {
+                      items.add(DropdownMenuItem<String>(
+                          value: simple, child: Text(simple)));
+                    }
+                  }
+                  if (_selectedColour != null &&
+                      _selectedColour!.isNotEmpty &&
+                      !seen.contains(_selectedColour)) {
+                    items.insert(
+                      0,
+                      DropdownMenuItem<String>(
+                        value: _selectedColour,
+                        child: Text(_selectedColour!),
+                      ),
+                    );
+                  }
+                  return items;
+                }(),
                 onChanged: _selectedVehicle == null
                     ? null
                     : (val) {

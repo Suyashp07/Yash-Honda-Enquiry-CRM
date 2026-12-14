@@ -25,14 +25,22 @@ class DealershipSummaryScreen extends ConsumerStatefulWidget {
 
 class _DealershipSummaryScreenState
     extends ConsumerState<DealershipSummaryScreen> {
-  String _activeView = 'matrix'; // 'matrix', 'summary2'
+  String _activeView = 'matrix'; // 'matrix', 'summary2', 'summary3', 'summary4'
   String _selectedPeriod = 'today'; // 'today', 'week', 'mtd', 'ytd', 'custom'
   DateTime _selectedDate = DateTime.now();
   DateTime _fromDate = DateTime.now().subtract(const Duration(days: 6));
   DateTime _toDate = DateTime.now();
   String _selectedBranch = 'all';
-  bool _swapRowsCols = false;
+  final bool _swapRowsCols = false;
   String _transposedFilter = 'all';
+  String _matrixSearchQuery = '';
+  final _matrixSearchCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _matrixSearchCtrl.dispose();
+    super.dispose();
+  }
 
   bool _isLoading = true;
   Map<String, dynamic>? _summaryData;
@@ -606,6 +614,9 @@ class _DealershipSummaryScreenState
             else ...[
               if (_activeView == 'matrix') _buildMatrixView(),
               if (_activeView == 'summary2') _buildSummary2View(),
+              if (_activeView == 'summary3') _buildSummary3PrismaticBento(),
+              if (_activeView == 'summary4') _buildSummary4PrecisionMatrix(),
+              if (_activeView == 'summary5') _buildSummary5OperationsLedger(),
             ],
           ],
         ),
@@ -627,81 +638,54 @@ class _DealershipSummaryScreenState
               offset: const Offset(0, 2)),
         ],
       ),
-      child: Wrap(
-        spacing: 12,
-        runSpacing: 10,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        alignment: WrapAlignment.spaceBetween,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // View Switcher: Matrix View | Summary 2 | Financial
-          Container(
-            height: 36,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildViewTab(
-                    'matrix', 'Branch comparison', Icons.table_chart_outlined,
-                    tooltip:
-                        'Performance matrix comparing branches, walk-ins, bookings & conversion rates'),
-                _buildViewTab(
-                    'summary2', 'Executive overview', Icons.grid_view_outlined,
-                    tooltip:
-                        'Executive KPI cards and model contribution analytics'),
-              ],
-            ),
-          ),
-
-          // In Matrix View: Swap Rows / Cols Button
-          if (_activeView == 'matrix')
-            Tooltip(
-              message:
-                  'Transpose matrix dimensions (swap rows and columns between branches and metrics)',
-              child: InkWell(
-                onTap: () => setState(() => _swapRowsCols = !_swapRowsCols),
-                borderRadius: BorderRadius.circular(6),
-                child: Container(
-                  height: 36,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color:
-                        _swapRowsCols ? const Color(0xFFFEE2E2) : Colors.white,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                        color: _swapRowsCols
-                            ? AppColors.primary
-                            : const Color(0xFFCBD5E1)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.swap_horiz,
-                        size: 16,
-                        color: _swapRowsCols
-                            ? AppColors.primary
-                            : const Color(0xFF334155),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Swap Rows / Cols',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: _swapRowsCols
-                              ? AppColors.primary
-                              : const Color(0xFF334155),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+          // Row 1: 4 Summary Tabs
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Container(
+              height: 38,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildViewTab(
+                      'matrix', 'Summary 1', Icons.table_chart_outlined,
+                      tooltip:
+                          'Branch comparison matrix comparing branches, walk-ins, bookings & conversion rates'),
+                  _buildViewTab(
+                      'summary2', 'Summary 2', Icons.grid_view_outlined,
+                      tooltip:
+                          'Executive overview KPI cards and model contribution analytics'),
+                  _buildViewTab(
+                      'summary3', 'Summary 3', Icons.auto_awesome_mosaic_outlined,
+                      tooltip:
+                          'Prismatic Bento Command with radial gauge, branch cards & deep drill-down'),
+                  _buildViewTab(
+                      'summary4', 'Summary 4', Icons.view_list_outlined,
+                      tooltip:
+                          'Precision Matrix Studio with collapsible heat-mapped sections & drill-down'),
+                  _buildViewTab(
+                      'summary5', 'Summary 5', Icons.analytics_outlined,
+                      tooltip:
+                          'Operations Command Ledger with 6-KPI strip, branch matrix, source/mode bars & rep scorecard'),
+                ],
               ),
             ),
+          ),
+          const SizedBox(height: 10),
+          // Row 2: Period, Date & Actions (below tabs)
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            children: [
 
           // Period Switcher: Today | Week | MTD | YTD
           Container(
@@ -915,6 +899,8 @@ class _DealershipSummaryScreenState
                 _loadSummary,
                 tooltip: 'Reload latest dealership metrics from database',
               ),
+            ],
+          ),
             ],
           ),
         ],
@@ -2877,6 +2863,1418 @@ class _DealershipSummaryScreenState
     );
   }
 
+  Widget _prismCard({required Widget child, EdgeInsets? padding, VoidCallback? onTap}) {
+    final inner = Container(
+      padding: padding ?? const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFFFFF), Color(0xFFF8FAFC)],
+        ),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: child,
+    );
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(17),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFFFFF), Color(0xFFEFF6FF)],
+        ),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: onTap != null
+          ? InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(14),
+              child: inner,
+            )
+          : inner,
+    );
+  }
+
+  Widget _buildSummary3PrismaticBento() {
+    final branches = (_summaryData?['branches'] as List?) ?? [];
+    final asOnDate = _summaryData?['asOnDate'] ?? {};
+    final totalLeads = asOnDate['totalLeads'] ?? {};
+    final totalBk = asOnDate['totalBk'] ?? {};
+    final conversion = asOnDate['conversion'] ?? {};
+
+    final sourceBreakup = (_summaryData?['sourceBreakup'] as List?) ?? [];
+    final modeBreakup = (_summaryData?['modeBreakup'] as List?) ?? [];
+    final modelWiseLeads = (_summaryData?['modelWiseLeads'] as List?) ?? [];
+    final modelWiseBk = (_summaryData?['modelWiseBk'] as List?) ?? [];
+    final salesExWiseBk = (_summaryData?['salesExWiseBk'] as List?) ?? [];
+    final mtdSalesExConv = (_summaryData?['mtdSalesExConv'] as List?) ?? [];
+
+    final leadsAll = (totalLeads['all'] ?? 0) as int;
+    final bkAll = (totalBk['all'] ?? 0) as int;
+    final convAll = (conversion['all'] ?? '0.00%').toString();
+
+    final walkIns = _sumSourceBucket(sourceBreakup, 'WALK IN', 'all');
+    final calls = _sumSourceBucket(sourceBreakup, 'TELE', 'all');
+    final online = _sumSourceBucket(sourceBreakup, 'ONLINE', 'all');
+    final referrals = _sumSourceBucket(sourceBreakup, 'REFERRAL', 'all');
+
+    int modeVal(String kw, String bid) {
+      for (final r in modeBreakup) {
+        final lbl = (r['label'] ?? '').toString().toLowerCase();
+        if (lbl.contains(kw)) {
+          return ((r['values']?[bid] ?? 0) as num).toInt();
+        }
+      }
+      return 0;
+    }
+
+    final cashAll = modeVal('cash', 'all');
+    final finAll = modeVal('fin', 'all');
+    final exchAll = modeVal('exch', 'all');
+
+    String topModelName = '-';
+    int topModelBk = -1;
+    for (final m in modelWiseBk) {
+      final v = ((m['values']?['all'] ?? 0) as num).toInt();
+      if (v > topModelBk) {
+        topModelBk = v;
+        topModelName = (m['label'] ?? '-').toString();
+      }
+    }
+
+    String topBranchName = '-';
+    String topBranchId = 'all';
+    double topBranchConv = -1;
+    for (final b in branches) {
+      final bid = b['id'].toString();
+      final cStr = (conversion[bid] ?? '0').toString().replaceAll('%', '');
+      final cVal = double.tryParse(cStr) ?? 0;
+      if (cVal > topBranchConv) {
+        topBranchConv = cVal;
+        topBranchName = (b['name'] ?? '-').toString();
+        topBranchId = bid;
+      }
+    }
+
+    String topExecName = '-';
+    int topExecBk = -1;
+    for (final ex in salesExWiseBk) {
+      final v = ((ex['values']?['all'] ?? 0) as num).toInt();
+      if (v > topExecBk) {
+        topExecBk = v;
+        topExecName = (ex['label'] ?? '-').toString();
+      }
+    }
+
+    Widget chip(String text, Color bg, Color fg, VoidCallback onTap) {
+      return InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            text,
+            style: TextStyle(
+                fontSize: 11, fontWeight: FontWeight.w700, color: fg),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 5-4-3 Hero Bento Row
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 960;
+            final card1 = _prismCard(
+              onTap: () => _openDrilldown(
+                title: 'Consolidated Leads ($leadsAll)',
+                branchId: _selectedBranch,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'CONSOLIDATED · ALL DEALERSHIPS',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF64748B),
+                      letterSpacing: 0.7,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '$leadsAll',
+                    style: const TextStyle(
+                      fontSize: 44,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF0F172A),
+                      height: 1.0,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Leads across ${branches.length} branches',
+                    style: const TextStyle(
+                        fontSize: 12, color: Color(0xFF64748B)),
+                  ),
+                  const SizedBox(height: 10),
+                  _buildSegmentedBar([
+                    {'val': walkIns, 'color': const Color(0xFF0EA5E9)},
+                    {'val': calls, 'color': const Color(0xFF10B981)},
+                    {'val': online, 'color': const Color(0xFFF59E0B)},
+                    {'val': referrals, 'color': const Color(0xFF8B5CF6)},
+                  ], leadsAll),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      chip('Walk-in $walkIns', const Color(0xFFE0F2FE),
+                          const Color(0xFF0369A1), () {
+                        _openDrilldown(
+                            title: 'Walk-in Leads ($walkIns)',
+                            branchId: _selectedBranch,
+                            sourceBucket: 'WALK IN');
+                      }),
+                      chip('Tele $calls', const Color(0xFFDCFCE7),
+                          const Color(0xFF166534), () {
+                        _openDrilldown(
+                            title: 'Telephonic Leads ($calls)',
+                            branchId: _selectedBranch,
+                            sourceBucket: 'TELE');
+                      }),
+                      chip('Online $online', const Color(0xFFFEF3C7),
+                          const Color(0xFF92400E), () {
+                        _openDrilldown(
+                            title: 'Online Leads ($online)',
+                            branchId: _selectedBranch,
+                            sourceBucket: 'ONLINE');
+                      }),
+                      chip('Referral $referrals', const Color(0xFFEDE9FE),
+                          const Color(0xFF5B21B6), () {
+                        _openDrilldown(
+                            title: 'Referral Leads ($referrals)',
+                            branchId: _selectedBranch,
+                            sourceBucket: 'REFERRAL');
+                      }),
+                    ],
+                  ),
+                ],
+              ),
+            );
+
+            final convPct =
+                double.tryParse(convAll.replaceAll('%', '')) ?? 0.0;
+            final card2 = _prismCard(
+              onTap: () => _openDrilldown(
+                title: 'Booked / Sold ($bkAll · $convAll)',
+                branchId: _selectedBranch,
+                bookedOnly: true,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'BOOKINGS & CONVERSION',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF64748B),
+                            letterSpacing: 0.7,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '$bkAll',
+                          style: const TextStyle(
+                            fontSize: 38,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF16A34A),
+                            height: 1.0,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '$convAll conversion',
+                          style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFFDC2626)),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            chip('Finance $finAll', const Color(0xFFFEF2F2),
+                                const Color(0xFFDC2626), () {
+                              _openDrilldown(
+                                  title: 'Finance Enquiries ($finAll)',
+                                  branchId: _selectedBranch,
+                                  purchaseMode: 'Finance');
+                            }),
+                            chip('Cash $cashAll', const Color(0xFFF1F5F9),
+                                const Color(0xFF0F172A), () {
+                              _openDrilldown(
+                                  title: 'Cash Enquiries ($cashAll)',
+                                  branchId: _selectedBranch,
+                                  purchaseMode: 'Cash');
+                            }),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    width: 84,
+                    height: 84,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox(
+                          width: 78,
+                          height: 78,
+                          child: CircularProgressIndicator(
+                            value: (convPct / 100).clamp(0.0, 1.0),
+                            strokeWidth: 8,
+                            backgroundColor: const Color(0xFFE2E8F0),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                                Color(0xFFDC2626)),
+                          ),
+                        ),
+                        Text(
+                          '${convPct.toStringAsFixed(1)}%',
+                          style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+
+            final card3 = _prismCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'TELEMETRY CAPSULES',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF64748B),
+                      letterSpacing: 0.7,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _buildSummary3CapsuleRow(
+                    'Top Model',
+                    '$topModelName ($topModelBk BK)',
+                    const Color(0xFFDC2626),
+                    () => _openDrilldown(
+                        title: 'Top Model: $topModelName',
+                        branchId: _selectedBranch,
+                        modelName: topModelName),
+                  ),
+                  _buildSummary3CapsuleRow(
+                    'Top Branch',
+                    '$topBranchName (${topBranchConv.toStringAsFixed(1)}%)',
+                    const Color(0xFF16A34A),
+                    () => _openDrilldown(
+                        title: 'Top Branch: $topBranchName',
+                        branchId: topBranchId),
+                  ),
+                  _buildSummary3CapsuleRow(
+                    'Top Exec',
+                    '$topExecName ($topExecBk BK)',
+                    const Color(0xFF0F172A),
+                    () => _openDrilldown(
+                        title: 'Top Exec: $topExecName',
+                        branchId: _selectedBranch,
+                        salesExecName: topExecName),
+                  ),
+                  _buildSummary3CapsuleRow(
+                    'Exchange',
+                    '$exchAll enquiries',
+                    const Color(0xFF2563EB),
+                    () => _openDrilldown(
+                        title: 'Exchange Enquiries ($exchAll)',
+                        branchId: _selectedBranch,
+                        exchangeOnly: true),
+                  ),
+                ],
+              ),
+            );
+
+            if (isWide) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 5, child: card1),
+                  const SizedBox(width: 12),
+                  Expanded(flex: 4, child: card2),
+                  const SizedBox(width: 12),
+                  Expanded(flex: 3, child: card3),
+                ],
+              );
+            }
+            return Column(
+              children: [
+                card1,
+                const SizedBox(height: 12),
+                card2,
+                const SizedBox(height: 12),
+                card3,
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 14),
+
+        // 6 Compact Branch Cards
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: branches.map((b) {
+            final bid = b['id'].toString();
+            final bName = (b['name'] ?? '').toString();
+            final bCode = (b['code'] ?? '').toString();
+            final bLeads = ((totalLeads[bid] ?? 0) as num).toInt();
+            final bBk = ((totalBk[bid] ?? 0) as num).toInt();
+            final bConv = (conversion[bid] ?? '0.00%').toString();
+            final bWalk = _sumSourceBucket(sourceBreakup, 'WALK IN', bid);
+            final bTele = _sumSourceBucket(sourceBreakup, 'TELE', bid);
+            final bOnline = _sumSourceBucket(sourceBreakup, 'ONLINE', bid);
+            final bFin = modeVal('fin', bid);
+            final bCash = modeVal('cash', bid);
+            final bExch = modeVal('exch', bid);
+
+            return SizedBox(
+              width: 340,
+              child: _prismCard(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        InkWell(
+                          onTap: () => _openDrilldown(
+                            title: '$bName — All Enquiries ($bLeads)',
+                            branchId: bid,
+                          ),
+                          child: Row(
+                            children: [
+                              Text(bName,
+                                  style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800)),
+                              const SizedBox(width: 6),
+                              Text(bCode,
+                                  style: const TextStyle(
+                                      fontSize: 10.5,
+                                      color: Color(0xFF64748B))),
+                            ],
+                          ),
+                        ),
+                        chip(bConv, const Color(0xFFDCFCE7),
+                            const Color(0xFF166534), () {
+                          _openDrilldown(
+                            title: '$bName Booked ($bBk · $bConv)',
+                            branchId: bid,
+                            bookedOnly: true,
+                          );
+                        }),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildMiniSubKpi('$bLeads', 'Leads', onTap: () {
+                            _openDrilldown(
+                                title: '$bName Leads ($bLeads)', branchId: bid);
+                          }),
+                        ),
+                        Expanded(
+                          child: _buildMiniSubKpi('$bBk', 'Booked', onTap: () {
+                            _openDrilldown(
+                                title: '$bName Booked ($bBk)',
+                                branchId: bid,
+                                bookedOnly: true);
+                          }),
+                        ),
+                        Expanded(
+                          child: _buildMiniSubKpi('$bFin/$bCash', 'Fin/Cash',
+                              onTap: () {
+                            _openDrilldown(
+                                title: '$bName Finance ($bFin)',
+                                branchId: bid,
+                                purchaseMode: 'Finance');
+                          }),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        InkWell(
+                          onTap: () => _openDrilldown(
+                              title: '$bName Walk-in ($bWalk)',
+                              branchId: bid,
+                              sourceBucket: 'WALK IN'),
+                          child: Text('Walk: $bWalk',
+                              style: const TextStyle(
+                                  fontSize: 11, fontWeight: FontWeight.w600)),
+                        ),
+                        InkWell(
+                          onTap: () => _openDrilldown(
+                              title: '$bName Tele ($bTele)',
+                              branchId: bid,
+                              sourceBucket: 'TELE'),
+                          child: Text('Tele: $bTele',
+                              style: const TextStyle(
+                                  fontSize: 11, fontWeight: FontWeight.w600)),
+                        ),
+                        InkWell(
+                          onTap: () => _openDrilldown(
+                              title: '$bName Online ($bOnline)',
+                              branchId: bid,
+                              sourceBucket: 'ONLINE'),
+                          child: Text('Online: $bOnline',
+                              style: const TextStyle(
+                                  fontSize: 11, fontWeight: FontWeight.w600)),
+                        ),
+                        InkWell(
+                          onTap: () => _openDrilldown(
+                              title: '$bName Exchange ($bExch)',
+                              branchId: bid,
+                              exchangeOnly: true),
+                          child: Text('Exch: $bExch',
+                              style: const TextStyle(
+                                  fontSize: 11, fontWeight: FontWeight.w600)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 14),
+
+        // Model-wise & Sales Exec Drilldown Lists
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 900;
+            final modelCard = _prismCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('MODEL-WISE LEADS → BOOKINGS',
+                      style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F172A))),
+                  const SizedBox(height: 8),
+                  ...modelWiseLeads.take(10).map((m) {
+                    final mName = (m['label'] ?? '').toString();
+                    final ml = ((m['values']?['all'] ?? 0) as num).toInt();
+                    final bkMatch = modelWiseBk.firstWhere(
+                      (b) => (b['label'] ?? '').toString() == mName,
+                      orElse: () => {'values': {}},
+                    );
+                    final mb =
+                        ((bkMatch['values']?['all'] ?? 0) as num).toInt();
+                    final conv =
+                        ml > 0 ? (mb / ml * 100).toStringAsFixed(1) : '0.0';
+                    return InkWell(
+                      onTap: () => _openDrilldown(
+                        title: 'Model: $mName ($ml L / $mb BK)',
+                        branchId: _selectedBranch,
+                        modelName: mName,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 7, horizontal: 6),
+                        decoration: const BoxDecoration(
+                          border: Border(
+                              bottom: BorderSide(color: Color(0xFFF1F5F9))),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                                child: Text(mName,
+                                    style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600))),
+                            Text('$ml L  ·  $mb BK  ($conv%)',
+                                style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF16A34A))),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            );
+
+            final execCard = _prismCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('SALES EXECUTIVE LEADERBOARD (MTD)',
+                      style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F172A))),
+                  const SizedBox(height: 8),
+                  ...mtdSalesExConv.take(10).map((ex) {
+                    final exName = (ex['label'] ?? '').toString();
+                    final raw = (ex['values']?['all'] ?? '-').toString();
+                    return InkWell(
+                      onTap: () => _openDrilldown(
+                        title: 'Sales Exec: $exName',
+                        branchId: _selectedBranch,
+                        salesExecName: exName,
+                        forceMtd: true,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 7, horizontal: 6),
+                        decoration: const BoxDecoration(
+                          border: Border(
+                              bottom: BorderSide(color: Color(0xFFF1F5F9))),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                                child: Text(exName,
+                                    style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600))),
+                            _buildMtdShortText(raw),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            );
+
+            if (isWide) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: modelCard),
+                  const SizedBox(width: 12),
+                  Expanded(child: execCard),
+                ],
+              );
+            }
+            return Column(
+              children: [
+                modelCard,
+                const SizedBox(height: 12),
+                execCard,
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSummary3CapsuleRow(
+      String label, String val, Color color, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label,
+                style:
+                    const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+            Flexible(
+              child: Text(
+                val,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12, fontWeight: FontWeight.w700, color: color),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSummary4PrecisionMatrix() {
+    final branches = (_summaryData?['branches'] as List?) ?? [];
+    final asOnDate = _summaryData?['asOnDate'] ?? {};
+    final totalLeads = asOnDate['totalLeads'] ?? {};
+    final totalBk = asOnDate['totalBk'] ?? {};
+    final conversion = asOnDate['conversion'] ?? {};
+    final modeBreakup = (_summaryData?['modeBreakup'] as List?) ?? [];
+    final sourceBreakup = (_summaryData?['sourceBreakup'] as List?) ?? [];
+    final modelWiseLeads = (_summaryData?['modelWiseLeads'] as List?) ?? [];
+    final modelWiseBk = (_summaryData?['modelWiseBk'] as List?) ?? [];
+    final mtdModelConv = (_summaryData?['mtdModelConv'] as List?) ?? [];
+    final salesExWiseBk = (_summaryData?['salesExWiseBk'] as List?) ?? [];
+    final mtdSalesExConv = (_summaryData?['mtdSalesExConv'] as List?) ?? [];
+
+    final q = _matrixSearchQuery.toLowerCase();
+
+    Widget buildHeatSection(
+        String title, List<Map<String, dynamic>> rows,
+        {String? kind}) {
+      final filtered = q.isEmpty
+          ? rows
+          : rows
+              .where((r) =>
+                  (r['label'] ?? '').toString().toLowerCase().contains(q))
+              .toList();
+      if (filtered.isEmpty) return const SizedBox.shrink();
+
+      return Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            initiallyExpanded: true,
+            title: Text(
+              title,
+              style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A)),
+            ),
+            children: [
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: DataTable(
+                  headingRowHeight: 34,
+                  dataRowMinHeight: 34,
+                  dataRowMaxHeight: 38,
+                  columnSpacing: 18,
+                  columns: [
+                    const DataColumn(
+                        label: Text('Metric / Breakdown',
+                            style: TextStyle(
+                                fontSize: 11, fontWeight: FontWeight.w800))),
+                    ...branches.map((b) => DataColumn(
+                          numeric: true,
+                          label: Text((b['name'] ?? '').toString(),
+                              style: const TextStyle(
+                                  fontSize: 11, fontWeight: FontWeight.w800)),
+                        )),
+                    const DataColumn(
+                      numeric: true,
+                      label: Text('All Branches',
+                          style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFFDC2626))),
+                    ),
+                  ],
+                  rows: filtered.map((row) {
+                    final lbl = (row['label'] ?? '').toString();
+                    final vals = (row['values'] as Map?) ?? {};
+                    final allIds = [
+                      ...branches.map((b) => b['id'].toString()),
+                      'all'
+                    ];
+                    return DataRow(
+                      cells: [
+                        DataCell(Text(lbl,
+                            style: const TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.w600))),
+                        ...allIds.map((id) {
+                          final vStr = (vals[id] ?? 0).toString();
+                          final isAll = id == 'all';
+                          return DataCell(
+                            InkWell(
+                              onTap: () {
+                                final bName = isAll
+                                    ? 'All Branches'
+                                    : (branches.firstWhere(
+                                            (b) => b['id'].toString() == id,
+                                            orElse: () => {'name': ''})['name'] ??
+                                        '');
+                                _openDrilldown(
+                                  title: '$bName · $lbl ($vStr)',
+                                  branchId: id,
+                                  bookedOnly: kind == 'bk' ||
+                                      lbl.toLowerCase().contains('bk') ||
+                                      lbl.toLowerCase().contains('conv'),
+                                  sourceBucket: kind == 'source' ? lbl : null,
+                                  purchaseMode: (kind == 'mode' &&
+                                          (lbl.toLowerCase().contains('cash') ||
+                                              lbl
+                                                  .toLowerCase()
+                                                  .contains('fin')))
+                                      ? (lbl.toLowerCase().contains('cash')
+                                          ? 'Cash'
+                                          : 'Finance')
+                                      : null,
+                                  exchangeOnly: kind == 'mode' &&
+                                      lbl.toLowerCase().contains('exch'),
+                                  modelName: kind == 'model' ? lbl : null,
+                                  salesExecName: kind == 'exec' ? lbl : null,
+                                  forceMtd: kind == 'mtd',
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: isAll
+                                      ? const Color(0xFFFEF2F2)
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  vStr,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: isAll
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: isAll
+                                        ? const Color(0xFFDC2626)
+                                        : const Color(0xFF0F172A),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      ],
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _matrixSearchCtrl,
+                  decoration: InputDecoration(
+                    hintText: 'Filter model, executive, source, or mode...',
+                    prefixIcon: const Icon(Icons.search, size: 18),
+                    suffixIcon: _matrixSearchQuery.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, size: 16),
+                            onPressed: () {
+                              _matrixSearchCtrl.clear();
+                              setState(() => _matrixSearchQuery = '');
+                            },
+                          )
+                        : null,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 8),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8)),
+                  ),
+                  onChanged: (v) =>
+                      setState(() => _matrixSearchQuery = v.trim()),
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Text('Click any cell to drill down',
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF64748B))),
+            ],
+          ),
+        ),
+        buildHeatSection(
+          '1. AS ON DATE',
+          [
+            {'label': 'TOTAL LEADS', 'values': totalLeads},
+            {'label': 'TOTAL BK', 'values': totalBk},
+            {'label': 'CONVERSION', 'values': conversion},
+          ],
+        ),
+        buildHeatSection(
+            '2. MODE BREAK UP',
+            modeBreakup.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+            kind: 'mode'),
+        buildHeatSection(
+            '3. SOURCE',
+            sourceBreakup
+                .map((e) => Map<String, dynamic>.from(e as Map))
+                .toList(),
+            kind: 'source'),
+        buildHeatSection(
+            '4. MODEL WISE LEADS',
+            modelWiseLeads
+                .map((e) => Map<String, dynamic>.from(e as Map))
+                .toList(),
+            kind: 'model'),
+        buildHeatSection(
+            '5. MODEL WISE BK',
+            modelWiseBk
+                .map((e) => Map<String, dynamic>.from(e as Map))
+                .toList(),
+            kind: 'bk'),
+        buildHeatSection(
+            '6. SALES EX WISE BK',
+            salesExWiseBk
+                .map((e) => Map<String, dynamic>.from(e as Map))
+                .toList(),
+            kind: 'exec'),
+        buildHeatSection(
+            '7. MTD LEADS TO CONVERSION',
+            mtdModelConv
+                .map((e) => Map<String, dynamic>.from(e as Map))
+                .toList(),
+            kind: 'mtd'),
+        buildHeatSection(
+            '8. MTD SALES EX WISE CONV',
+            mtdSalesExConv
+                .map((e) => Map<String, dynamic>.from(e as Map))
+                .toList(),
+            kind: 'mtd'),
+      ],
+    );
+  }
+
+  Widget _buildSummary5OperationsLedger() {
+    final branches = (_summaryData?['branches'] as List?) ?? [];
+    final asOnDate = _summaryData?['asOnDate'] ?? {};
+    final totalLeads = asOnDate['totalLeads'] ?? {};
+    final totalBk = asOnDate['totalBk'] ?? {};
+    final conversion = asOnDate['conversion'] ?? {};
+    final modeBreakup = (_summaryData?['modeBreakup'] as List?) ?? [];
+    final sourceBreakup = (_summaryData?['sourceBreakup'] as List?) ?? [];
+    final modelWiseLeads = (_summaryData?['modelWiseLeads'] as List?) ?? [];
+    final modelWiseBk = (_summaryData?['modelWiseBk'] as List?) ?? [];
+    final salesExWiseBk = (_summaryData?['salesExWiseBk'] as List?) ?? [];
+    final mtdSalesExConv = (_summaryData?['mtdSalesExConv'] as List?) ?? [];
+
+    final leadsAll = ((totalLeads['all'] ?? 0) as num).toInt();
+    final bkAll = ((totalBk['all'] ?? 0) as num).toInt();
+    final convAll = (conversion['all'] ?? '0.00%').toString();
+
+    int modeVal(String kw, String bid) {
+      for (final r in modeBreakup) {
+        final lbl = (r['label'] ?? '').toString().toLowerCase();
+        if (lbl.contains(kw)) {
+          return ((r['values']?[bid] ?? 0) as num).toInt();
+        }
+      }
+      return 0;
+    }
+
+    final cashAll = modeVal('cash', 'all');
+    final finAll = modeVal('fin', 'all');
+    final exchAll = modeVal('exch', 'all');
+    final walkAll = _sumSourceBucket(sourceBreakup, 'WALK IN', 'all');
+    final teleAll = _sumSourceBucket(sourceBreakup, 'TELE', 'all');
+    final onlineAll = _sumSourceBucket(sourceBreakup, 'ONLINE', 'all');
+    final refAll = _sumSourceBucket(sourceBreakup, 'REFERRAL', 'all');
+
+    Widget kpiCard(String label, String val, String sub, Color color,
+        VoidCallback onTap) {
+      return InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label,
+                  style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF475569))),
+              const SizedBox(height: 4),
+              Text(val,
+                  style: TextStyle(
+                      fontSize: 24, fontWeight: FontWeight.w900, color: color)),
+              const SizedBox(height: 2),
+              Text(sub,
+                  style: const TextStyle(
+                      fontSize: 11, color: Color(0xFF64748B))),
+            ],
+          ),
+        ),
+      );
+    }
+
+    Widget panel({required String title, required String note, required Widget child}) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(title,
+                    style: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w800)),
+                Text(note,
+                    style: const TextStyle(
+                        fontSize: 11.5, color: Color(0xFF64748B))),
+              ],
+            ),
+            const SizedBox(height: 10),
+            child,
+          ],
+        ),
+      );
+    }
+
+    Widget barRow(String label, int val, int maxVal, Color color,
+        VoidCallback onTap) {
+      final frac = maxVal > 0 ? (val / maxVal).clamp(0.0, 1.0) : 0.0;
+      return InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 4),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 96,
+                child: Text(label,
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w700)),
+              ),
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: frac,
+                    minHeight: 8,
+                    backgroundColor: const Color(0xFFF1F5F9),
+                    valueColor: AlwaysStoppedAnimation<Color>(color),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 68,
+                child: Text(
+                  '$val',
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Top 6-KPI Strip
+        LayoutBuilder(
+          builder: (ctx, c) {
+            final cols = c.maxWidth >= 1000 ? 6 : (c.maxWidth >= 600 ? 3 : 2);
+            final itemW = (c.maxWidth - (cols - 1) * 10) / cols;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                SizedBox(
+                  width: itemW,
+                  child: kpiCard(
+                    'Total enquiries',
+                    '$leadsAll',
+                    '${branches.length} active branches',
+                    const Color(0xFF0369A1),
+                    () => _openDrilldown(
+                        title: 'Total Enquiries ($leadsAll)',
+                        branchId: _selectedBranch),
+                  ),
+                ),
+                SizedBox(
+                  width: itemW,
+                  child: kpiCard(
+                    'Confirmed bookings',
+                    '$bkAll',
+                    '$convAll conversion',
+                    const Color(0xFF15803D),
+                    () => _openDrilldown(
+                        title: 'Confirmed Bookings ($bkAll)',
+                        branchId: _selectedBranch,
+                        bookedOnly: true),
+                  ),
+                ),
+                SizedBox(
+                  width: itemW,
+                  child: kpiCard(
+                    'Finance enquiries',
+                    '$finAll',
+                    leadsAll > 0
+                        ? '${(finAll / leadsAll * 100).toStringAsFixed(1)}% share'
+                        : '0%',
+                    const Color(0xFFDC2626),
+                    () => _openDrilldown(
+                        title: 'Finance Enquiries ($finAll)',
+                        branchId: _selectedBranch,
+                        purchaseMode: 'Finance'),
+                  ),
+                ),
+                SizedBox(
+                  width: itemW,
+                  child: kpiCard(
+                    'Cash enquiries',
+                    '$cashAll',
+                    leadsAll > 0
+                        ? '${(cashAll / leadsAll * 100).toStringAsFixed(1)}% share'
+                        : '0%',
+                    const Color(0xFF0F172A),
+                    () => _openDrilldown(
+                        title: 'Cash Enquiries ($cashAll)',
+                        branchId: _selectedBranch,
+                        purchaseMode: 'Cash'),
+                  ),
+                ),
+                SizedBox(
+                  width: itemW,
+                  child: kpiCard(
+                    'Exchange attach',
+                    '$exchAll',
+                    leadsAll > 0
+                        ? '${(exchAll / leadsAll * 100).toStringAsFixed(1)}% exchange'
+                        : '0%',
+                    const Color(0xFFB45309),
+                    () => _openDrilldown(
+                        title: 'Exchange Enquiries ($exchAll)',
+                        branchId: _selectedBranch,
+                        exchangeOnly: true),
+                  ),
+                ),
+                SizedBox(
+                  width: itemW,
+                  child: kpiCard(
+                    'Walk-in share',
+                    '$walkAll',
+                    leadsAll > 0
+                        ? '${(walkAll / leadsAll * 100).toStringAsFixed(1)}% walk-in'
+                        : '0%',
+                    const Color(0xFF7C3AED),
+                    () => _openDrilldown(
+                        title: 'Walk-in Enquiries ($walkAll)',
+                        branchId: _selectedBranch,
+                        sourceBucket: 'WALK IN'),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 14),
+
+        // Row 2: Branch Operational Matrix + Mode/Source Attribution
+        LayoutBuilder(
+          builder: (ctx, c) {
+            final isWide = c.maxWidth >= 980;
+            final branchPanel = panel(
+              title: 'Branch Operational Matrix',
+              note: 'Click any cell to drill down',
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: DataTable(
+                  headingRowHeight: 34,
+                  dataRowMinHeight: 34,
+                  dataRowMaxHeight: 38,
+                  columnSpacing: 16,
+                  columns: const [
+                    DataColumn(label: Text('Branch', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800))),
+                    DataColumn(numeric: true, label: Text('Leads', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800))),
+                    DataColumn(numeric: true, label: Text('Booked', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800))),
+                    DataColumn(numeric: true, label: Text('Conv', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800))),
+                    DataColumn(numeric: true, label: Text('Cash', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800))),
+                    DataColumn(numeric: true, label: Text('Finance', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800))),
+                    DataColumn(numeric: true, label: Text('Exch', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800))),
+                  ],
+                  rows: branches.map((b) {
+                    final bid = b['id'].toString();
+                    final bName = (b['name'] ?? '').toString();
+                    final bL = ((totalLeads[bid] ?? 0) as num).toInt();
+                    final bB = ((totalBk[bid] ?? 0) as num).toInt();
+                    final bC = (conversion[bid] ?? '0.00%').toString();
+                    final bCash = modeVal('cash', bid);
+                    final bFin = modeVal('fin', bid);
+                    final bExch = modeVal('exch', bid);
+                    return DataRow(cells: [
+                      DataCell(
+                        InkWell(
+                          onTap: () => _openDrilldown(title: '$bName ($bL L)', branchId: bid),
+                          child: Text(bName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                        ),
+                      ),
+                      DataCell(InkWell(
+                        onTap: () => _openDrilldown(title: '$bName Leads ($bL)', branchId: bid),
+                        child: Text('$bL', style: const TextStyle(fontSize: 12)),
+                      )),
+                      DataCell(InkWell(
+                        onTap: () => _openDrilldown(title: '$bName Booked ($bB)', branchId: bid, bookedOnly: true),
+                        child: Text('$bB', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF15803D))),
+                      )),
+                      DataCell(InkWell(
+                        onTap: () => _openDrilldown(title: '$bName Conv ($bC)', branchId: bid, bookedOnly: true),
+                        child: Text(bC, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFDC2626))),
+                      )),
+                      DataCell(InkWell(
+                        onTap: () => _openDrilldown(title: '$bName Cash ($bCash)', branchId: bid, purchaseMode: 'Cash'),
+                        child: Text('$bCash', style: const TextStyle(fontSize: 12)),
+                      )),
+                      DataCell(InkWell(
+                        onTap: () => _openDrilldown(title: '$bName Finance ($bFin)', branchId: bid, purchaseMode: 'Finance'),
+                        child: Text('$bFin', style: const TextStyle(fontSize: 12)),
+                      )),
+                      DataCell(InkWell(
+                        onTap: () => _openDrilldown(title: '$bName Exchange ($bExch)', branchId: bid, exchangeOnly: true),
+                        child: Text('$bExch', style: const TextStyle(fontSize: 12)),
+                      )),
+                    ]);
+                  }).toList(),
+                ),
+              ),
+            );
+
+            final sourcePanel = panel(
+              title: 'Source & Mode Attribution',
+              note: 'Click bar to drill down',
+              child: Column(
+                children: [
+                  barRow('Walk-in', walkAll, leadsAll, const Color(0xFF0369A1), () {
+                    _openDrilldown(title: 'Walk-in ($walkAll)', branchId: _selectedBranch, sourceBucket: 'WALK IN');
+                  }),
+                  barRow('Telephonic', teleAll, leadsAll, const Color(0xFF15803D), () {
+                    _openDrilldown(title: 'Telephonic ($teleAll)', branchId: _selectedBranch, sourceBucket: 'TELE');
+                  }),
+                  barRow('Online', onlineAll, leadsAll, const Color(0xFFB45309), () {
+                    _openDrilldown(title: 'Online ($onlineAll)', branchId: _selectedBranch, sourceBucket: 'ONLINE');
+                  }),
+                  barRow('Referral', refAll, leadsAll, const Color(0xFF7C3AED), () {
+                    _openDrilldown(title: 'Referral ($refAll)', branchId: _selectedBranch, sourceBucket: 'REFERRAL');
+                  }),
+                  const Divider(height: 16),
+                  barRow('Finance', finAll, leadsAll, const Color(0xFFDC2626), () {
+                    _openDrilldown(title: 'Finance ($finAll)', branchId: _selectedBranch, purchaseMode: 'Finance');
+                  }),
+                  barRow('Cash', cashAll, leadsAll, const Color(0xFF0F172A), () {
+                    _openDrilldown(title: 'Cash ($cashAll)', branchId: _selectedBranch, purchaseMode: 'Cash');
+                  }),
+                  barRow('Exchange', exchAll, leadsAll, const Color(0xFF0EA5E9), () {
+                    _openDrilldown(title: 'Exchange ($exchAll)', branchId: _selectedBranch, exchangeOnly: true);
+                  }),
+                ],
+              ),
+            );
+
+            if (isWide) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 3, child: branchPanel),
+                  const SizedBox(width: 12),
+                  Expanded(flex: 2, child: sourcePanel),
+                ],
+              );
+            }
+            return Column(
+              children: [
+                branchPanel,
+                const SizedBox(height: 12),
+                sourcePanel,
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 14),
+
+        // Row 3: Model-Wise & Sales Reps Scorecard
+        LayoutBuilder(
+          builder: (ctx, c) {
+            final isWide = c.maxWidth >= 980;
+            final modelPanel = panel(
+              title: 'Model-Wise Volume & Conversion',
+              note: 'Click model to drill down',
+              child: Column(
+                children: modelWiseLeads.take(10).map((m) {
+                  final mName = (m['label'] ?? '').toString();
+                  final ml = ((m['values']?['all'] ?? 0) as num).toInt();
+                  final bkMatch = modelWiseBk.firstWhere(
+                    (b) => (b['label'] ?? '').toString() == mName,
+                    orElse: () => {'values': {}},
+                  );
+                  final mb = ((bkMatch['values']?['all'] ?? 0) as num).toInt();
+                  final conv = ml > 0 ? (mb / ml * 100).toStringAsFixed(1) : '0.0';
+                  return InkWell(
+                    onTap: () => _openDrilldown(
+                        title: 'Model: $mName',
+                        branchId: _selectedBranch,
+                        modelName: mName),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
+                      decoration: const BoxDecoration(
+                          border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9)))),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                              child: Text(mName,
+                                  style: const TextStyle(
+                                      fontSize: 12.5, fontWeight: FontWeight.w600))),
+                          Text('$ml L  ·  $mb BK  ($conv%)',
+                              style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF15803D))),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            );
+
+            final repPanel = panel(
+              title: 'Sales Reps Scorecard (MTD)',
+              note: 'Click rep to inspect pipeline',
+              child: Column(
+                children: mtdSalesExConv.take(10).map((ex) {
+                  final exName = (ex['label'] ?? '').toString();
+                  final raw = (ex['values']?['all'] ?? '-').toString();
+                  final bkMatch = salesExWiseBk.firstWhere(
+                    (b) => (b['label'] ?? '').toString() == exName,
+                    orElse: () => {'values': {}},
+                  );
+                  final bkToday = ((bkMatch['values']?['all'] ?? 0) as num).toInt();
+                  return InkWell(
+                    onTap: () => _openDrilldown(
+                      title: 'Sales Rep: $exName',
+                      branchId: _selectedBranch,
+                      salesExecName: exName,
+                      forceMtd: true,
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
+                      decoration: const BoxDecoration(
+                          border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9)))),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                              child: Text('$exName${bkToday > 0 ? ' · $bkToday BK' : ''}',
+                                  style: const TextStyle(
+                                      fontSize: 12.5, fontWeight: FontWeight.w600))),
+                          _buildMtdShortText(raw),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            );
+
+            if (isWide) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: modelPanel),
+                  const SizedBox(width: 12),
+                  Expanded(child: repPanel),
+                ],
+              );
+            }
+            return Column(
+              children: [
+                modelPanel,
+                const SizedBox(height: 12),
+                repPanel,
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   Widget _buildMtdShortText(String raw) {
     final parts = raw.split('/');
     if (parts.length >= 3) {
@@ -3057,6 +4455,157 @@ class _DealershipSummaryScreenState
     }
   }
 
+  void _openEnquiryDetailDialog(Map<String, dynamic> e) {
+    final cust = (e['customer'] as Map?) ?? {};
+    final quotes = (e['quotations'] as List?) ?? [];
+    final q = quotes.isNotEmpty ? (quotes.first as Map) : null;
+    final vName = q?['vehicle']?['name']?.toString() ?? '-';
+    final colour = q?['colourName']?.toString() ?? '-';
+    final qNo = q?['quoteNumber']?.toString() ?? '-';
+    final exShow = q?['exShowroom'];
+    final roadTax = q?['roadTax'];
+    final ins = q?['insurance'];
+    final grandTotal = q?['grandTotal'];
+    final branchName = e['branch']?['name']?.toString() ?? '-';
+    final repName =
+        (e['assignedTo']?['name'] ?? e['createdBy']?['name'] ?? '-').toString();
+    final sourceLabel =
+        (e['leadSource']?['name'] ?? e['enquiryType'] ?? '-').toString();
+    final modeLabel = (e['purchaseMode'] ?? 'Cash').toString();
+    final status = (e['status'] ?? 'ACTIVE').toString().toUpperCase();
+    final remarks = (e['remarks'] ?? '').toString();
+    final followUps = (e['followUps'] as List?) ?? [];
+
+    showDialog(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        title: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    cust['name']?.toString() ?? 'Customer',
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    '${cust['mobile'] ?? '-'} · $branchName · $status',
+                    style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF64748B)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: 520,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Vehicle: $vName ($colour)',
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 4),
+                      Text(
+                          'Mode: $modeLabel · Source: $sourceLabel · Exec: $repName',
+                          style: const TextStyle(
+                              fontSize: 12, color: Color(0xFF475569))),
+                      const SizedBox(height: 6),
+                      Text('Quotation #: $qNo',
+                          style: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w600)),
+                      if (grandTotal != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Ex-Showroom: ${CurrencyFormatter.format(exShow ?? 0)} · RTO: ${CurrencyFormatter.format(roadTax ?? 0)} · Ins: ${CurrencyFormatter.format(ins ?? 0)}',
+                          style: const TextStyle(
+                              fontSize: 11.5, color: Color(0xFF64748B)),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Grand Total: ${CurrencyFormatter.format(grandTotal)}',
+                          style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFFDC2626)),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (remarks.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  const Text('Remarks',
+                      style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF64748B))),
+                  const SizedBox(height: 4),
+                  Text(remarks, style: const TextStyle(fontSize: 12.5)),
+                ],
+                if (followUps.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text('Follow-ups (${followUps.length})',
+                      style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF64748B))),
+                  const SizedBox(height: 4),
+                  ...followUps.take(3).map((fu) => Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          '• ${fu['remarks'] ?? 'Follow-up scheduled'}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      )),
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dCtx),
+            child: const Text('Back'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.pop(dCtx);
+              if (Navigator.canPop(context)) Navigator.pop(context);
+              context.push('/enquiries/customize', extra: {'enquiry': e});
+            },
+            child: const Text('Open in Enquiry Form'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _openDrilldown({
     required String title,
     String branchId = 'all',
@@ -3113,7 +4662,11 @@ class _DealershipSummaryScreenState
             return rawList.where((e) {
               if (bookedOnly) {
                 final st = (e['status'] ?? '').toString().toUpperCase();
-                if (st != 'BOOKED' && st != 'INVOICED') return false;
+                if (st != 'BOOKED' &&
+                    st != 'CUSTOMER_BOUGHT' &&
+                    st != 'INVOICED') {
+                  return false;
+                }
               }
               if (sourceBucket != null && sourceBucket.isNotEmpty) {
                 if (!_matchesSourceBucket(e, sourceBucket)) return false;
@@ -3123,8 +4676,10 @@ class _DealershipSummaryScreenState
                 if (pm != purchaseMode.toLowerCase()) return false;
               }
               if (exchangeOnly) {
-                final ex = (e['exchange'] ?? 'No').toString().toLowerCase();
-                if (!ex.startsWith('yes')) return false;
+                final ex = (e['exchange'] ?? '').toString().toLowerCase();
+                if (e['exchange'] != true && !ex.startsWith('yes')) {
+                  return false;
+                }
               }
               if (modelName != null && modelName.isNotEmpty) {
                 final quotes = (e['quotations'] as List?) ?? [];
@@ -3276,11 +4831,8 @@ class _DealershipSummaryScreenState
                                             : '';
 
                                         return InkWell(
-                                          onTap: () {
-                                            Navigator.pop(ctx);
-                                            context.push('/enquiries/customize',
-                                                extra: {'enquiry': e});
-                                          },
+                                          onTap: () =>
+                                              _openEnquiryDetailDialog(e),
                                           borderRadius:
                                               BorderRadius.circular(10),
                                           child: Container(

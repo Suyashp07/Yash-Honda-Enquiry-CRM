@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, IsString, IsNumber, IsBoolean } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, IsNumber, IsBoolean, IsArray } from 'class-validator';
 
 export class CreateAccessoryDto {
   @ApiProperty({ example: 'Ceramic Coating (2-Year)' })
@@ -30,6 +30,12 @@ export class CreateAccessoryDto {
   @IsNumber()
   @IsOptional()
   sortOrder?: number;
+
+  @ApiProperty({ required: false, type: [String] })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  vehicleIds?: string[];
 }
 
 export class UpdateAccessoryDto {
@@ -67,4 +73,10 @@ export class UpdateAccessoryDto {
   @IsString()
   @IsOptional()
   status?: string;
+
+  @ApiProperty({ required: false, type: [String] })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  vehicleIds?: string[];
 }
