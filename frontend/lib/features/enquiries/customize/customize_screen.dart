@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/cache/catalog_cache.dart';
 import '../../../core/networking/api_client.dart';
 import '../../../core/providers/branch_provider.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -145,29 +146,43 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
   List<dynamic> _branches = [];
   List<dynamic> _accessories = [];
 
+  bool _isCoreAccessoryName(String name) {
+    final n = name.toLowerCase();
+    return n.contains('standard accessories') ||
+        n.contains('optional accessories') ||
+        n.contains('ceramic') ||
+        n.contains('warranty') ||
+        n.contains('extended') ||
+        n.contains('rsa') ||
+        n.contains('road side') ||
+        n.contains('roadside') ||
+        n == 'helmet' ||
+        n == 'helmets';
+  }
+
   List<dynamic> get _visibleAccessories {
     final selVid = _selectedVehicleId ?? _selectedVehicle?['id']?.toString() ?? '';
-    if (selVid.isEmpty) return _accessories;
+    if (selVid.isEmpty) return _accessories.take(30).toList();
     final standardFirst = <dynamic>[];
+    final coreAddOns = <dynamic>[];
     final specific = <dynamic>[];
-    final universal = <dynamic>[];
     for (final raw in _accessories) {
       final acc = raw is Map ? raw : <String, dynamic>{};
       final id = acc['id']?.toString() ?? '';
       final nameLow = (acc['name']?.toString() ?? '').toLowerCase();
       final isStd = acc['isStandard'] == true || nameLow.contains('standard accessories');
+      final isCore = _isCoreAccessoryName(nameLow);
       final vLinks = (acc['vehicles'] as List?) ?? const [];
       final isMapped = vLinks.any((v) => (v is Map ? v['vehicleId'] : null)?.toString() == selVid);
-      final isUni = acc['isUniversal'] == true;
       if (isStd) {
         standardFirst.add(raw);
-      } else if (isMapped) {
+      } else if (isCore) {
+        coreAddOns.add(raw);
+      } else if (isMapped || _selectedAccessoryIds.contains(id)) {
         specific.add(raw);
-      } else if (isUni || _selectedAccessoryIds.contains(id)) {
-        universal.add(raw);
       }
     }
-    return [...standardFirst, ...specific, ...universal];
+    return [...standardFirst, ...coreAddOns, ...specific].take(30).toList();
   }
   List<dynamic> _financiers = [];
   List<dynamic> _leadSources = [];
@@ -328,38 +343,27 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
     setState(() => _isLoadingMasters = true);
     try {
       final dio = ref.read(dioProvider);
-      final results = await Future.wait<dynamic>([
-        dio.get('/vehicles'),
-        dio.get('/branches'),
-        dio.get('/settings'),
-        dio.get('/accessories'),
-        dio.get('/financiers'),
-        dio.get('/areas'),
-        dio.get('/lead-sources'),
-      ]);
-      List<dynamic> rawUsers = [];
-      try {
-        final uRes = await dio.get('/users');
-        if (uRes.data is List) rawUsers = uRes.data as List;
-      } catch (_) {}
+      final bundle = await CatalogCache.instance.getEnquiryMasterBundle(dio);
+      final rawUsers = (bundle['users'] as List?) ?? [];
 
-      final vehicles = (results[0].data as List)
+      final vehicles = ((bundle['vehicles'] as List?) ?? [])
           .where((x) => (x['status'] ?? 'Active') == 'Active')
           .toList();
-      final branches = (results[1].data as List)
+      final branches = ((bundle['branches'] as List?) ?? [])
           .where((x) => (x['status'] ?? 'Active') == 'Active')
           .toList();
-      final settings = results[2].data as Map<String, dynamic>;
-      final accessories = (results[3].data as List)
+      final settings =
+          Map<String, dynamic>.from((bundle['settings'] as Map?) ?? {});
+      final accessories = ((bundle['accessories'] as List?) ?? [])
           .where((x) => (x['status'] ?? 'Active') == 'Active')
           .toList();
-      final financiers = (results[4].data as List)
+      final financiers = ((bundle['financiers'] as List?) ?? [])
           .where((x) => (x['status'] ?? 'Active') == 'Active')
           .toList();
-      final areas = (results[5].data as List)
+      final areas = ((bundle['areas'] as List?) ?? [])
           .where((x) => (x['status'] ?? 'Active') == 'Active')
           .toList();
-      final leadSources = (results[6].data as List)
+      final leadSources = ((bundle['leadSources'] as List?) ?? [])
           .where((x) => (x['status'] ?? 'Active') == 'Active')
           .toList();
       final users = rawUsers
@@ -1240,7 +1244,55 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8)),
                 ),
-                onPressed: () => context.go('/build-my-honda'),
+                onPressed: () {
+                  final overriddenPrices = <String, double>{};
+                  _accPriceControllers.forEach((id, ctrl) {
+                    final parsed = double.tryParse(ctrl.text.trim());
+                    if (parsed != null) {
+                      overriddenPrices[id] = parsed;
+                    }
+                  });
+                  final draft = <String, dynamic>{
+                    if (_selectedVehicle != null) 'vehicle': _selectedVehicle,
+                    if (_selectedVehicleId != null)
+                      'vehicleId': _selectedVehicleId,
+                    if (_selectedColour != null && _selectedColour!.isNotEmpty)
+                      'colourName': _selectedColour,
+                    'accessoryIds': _selectedAccessoryIds.toList(),
+                    'overriddenAccessoryPrices': overriddenPrices,
+                    'rtoType': _rtoType,
+                    'rtoAmount': _rtoAmountController.text.trim(),
+                    'purchaseMode': _purchaseMode,
+                    if (_selectedFinancierId != null)
+                      'financierId': _selectedFinancierId,
+                    'downpayment': _downPaymentController.text.trim(),
+                    'emi24': _emi24Controller.text.trim(),
+                    'emi36': _emi36Controller.text.trim(),
+                    'emi48': _emi48Controller.text.trim(),
+                    'hypothecation': _hypothecationController.text.trim(),
+                    'wantExchange': _exchange == 'yes',
+                    'exchangeModel': _exchangeMakeModelController.text.trim(),
+                    'exchangeYear': _exchangeYearController.text.trim(),
+                    'exchangeKms': _exchangeKmsController.text.trim(),
+                    'exchangeExpectedPrice':
+                        _exchangeExpectedController.text.trim(),
+                    'exchangeOfferedPrice':
+                        _exchangeOfferedController.text.trim(),
+                    'customerName': _nameController.text.trim(),
+                    'customerMobile': _mobileController.text.trim(),
+                    'customerEmail': _emailController.text.trim(),
+                    'enquiryType': _selectedType,
+                    if (_selectedSourceId != null)
+                      'leadSourceId': _selectedSourceId,
+                    if (_selectedBranchId != null)
+                      'branchId': _selectedBranchId,
+                  };
+                  final repId = _selectedRepId ?? widget.initialRepId;
+                  final target = (repId != null && repId.isNotEmpty)
+                      ? '/build-my-honda?repId=$repId'
+                      : '/build-my-honda';
+                  context.go(target, extra: {'formDraft': draft});
+                },
                 icon: const Icon(Icons.two_wheeler_outlined, size: 14),
                 label: const Text('Build My Honda Wizard',
                     style:
@@ -1758,13 +1810,33 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         const SizedBox(height: 16),
 
         // ACCESSORIES Section
-        const Text(
-          'ACCESSORIES',
-          style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF64748B),
-              letterSpacing: 0.6),
+        Row(
+          children: [
+            const Text(
+              'ACCESSORIES',
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF64748B),
+                  letterSpacing: 0.6),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Text(
+                '${_visibleAccessories.length} / 30',
+                style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF475569)),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 10),
         Column(

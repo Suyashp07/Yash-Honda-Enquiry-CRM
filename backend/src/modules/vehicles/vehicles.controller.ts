@@ -114,6 +114,12 @@ export class VehiclesController {
     return this.vehiclesService.removeColour(id);
   }
 
+  @Get(':id/accessories-preview')
+  @ApiOperation({ summary: 'Preview the resolved 3-layer accessories list (max 30) for a vehicle' })
+  getVehicleAccessoriesPreview(@Param('id') id: string) {
+    return this.vehiclesService.getVehicleAccessoriesPreview(id);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get vehicle details by ID' })
   findOneVehicle(@Param('id') id: string) {
