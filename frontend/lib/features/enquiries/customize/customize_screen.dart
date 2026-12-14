@@ -1335,10 +1335,10 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         'Unassigned';
     final creObj = enq?['cre'] as Map?;
     final createdByObj = enq?['createdBy'] as Map?;
+    final isCreCreator = createdByObj != null &&
+        createdByObj['role']?.toString() == 'TELE_CALLER';
     final creName = creObj?['name']?.toString() ??
-        (createdByObj?['role']?.toString() == 'TELE_CALLER'
-            ? createdByObj?['name']?.toString()
-            : null) ??
+        (isCreCreator ? createdByObj['name']?.toString() : null) ??
         'Direct / Walk-in';
     final rawVisit = enq?['visitDate']?.toString();
     final visitDt = rawVisit != null ? DateTime.tryParse(rawVisit) : null;
