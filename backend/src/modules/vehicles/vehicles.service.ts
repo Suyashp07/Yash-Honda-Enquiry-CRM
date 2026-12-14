@@ -444,20 +444,70 @@ export class VehiclesService {
   // Colours
   async findAllColours() {
     return this.prisma.colour.findMany({
+      include: {
+        vehicles: {
+          include: { vehicle: { select: { id: true, name: true } } },
+        },
+      },
       orderBy: { name: 'asc' },
     });
   }
 
   async createColour(dto: CreateColourDto) {
-    return this.prisma.colour.create({
-      data: dto,
+    const { vehicleIds, ...data } = dto;
+    return this.prisma.$transaction(async (tx) => {
+      const colour = await tx.colour.create({ data });
+      if (vehicleIds && vehicleIds.length > 0) {
+        await tx.vehicleColour.createMany({
+          data: Array.from(new Set(vehicleIds)).map((vid) => ({
+            vehicleId: vid,
+            colourId: colour.id,
+          })),
+          skipDuplicates: true,
+        });
+      }
+      return tx.colour.findUnique({
+        where: { id: colour.id },
+        include: {
+          vehicles: { include: { vehicle: { select: { id: true, name: true } } } },
+        },
+      });
     });
   }
 
   async updateColour(id: string, dto: UpdateColourDto) {
-    return this.prisma.colour.update({
-      where: { id },
-      data: dto,
+    const { vehicleIds, ...data } = dto;
+    return this.prisma.$transaction(async (tx) => {
+      await tx.colour.update({
+        where: { id },
+        data,
+      });
+      if (vehicleIds !== undefined) {
+        const existingLinks = await tx.vehicleColour.findMany({
+          where: { colourId: id },
+        });
+        const imgByVid = new Map<string, string | null>();
+        for (const l of existingLinks) {
+          imgByVid.set(l.vehicleId, l.colourImageUrl);
+        }
+        await tx.vehicleColour.deleteMany({ where: { colourId: id } });
+        if (vehicleIds.length > 0) {
+          await tx.vehicleColour.createMany({
+            data: Array.from(new Set(vehicleIds)).map((vid) => ({
+              vehicleId: vid,
+              colourId: id,
+              colourImageUrl: imgByVid.get(vid) ?? null,
+            })),
+            skipDuplicates: true,
+          });
+        }
+      }
+      return tx.colour.findUnique({
+        where: { id },
+        include: {
+          vehicles: { include: { vehicle: { select: { id: true, name: true } } } },
+        },
+      });
     });
   }
 

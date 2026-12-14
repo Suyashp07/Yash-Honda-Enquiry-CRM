@@ -18,6 +18,8 @@ import '../../core/cache/catalog_cache.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/networking/api_client.dart';
 import '../../core/providers/branch_provider.dart';
+import '../../core/utils/accessory_image_helper.dart';
+import '../../core/utils/colour_simplifier.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/file_download.dart';
 import '../admin/widgets/configurator_media_dialogs.dart';
@@ -388,6 +390,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
             'ccDisplacement': ccVal,
             'exShowroomPrice': exShow,
             'onRoadPrice': onRoad,
+            'colours': ColourSimplifier.simplifyAndDedupe(parsedColours),
             'listingImageUrl': bv['listingImageUrl']?.toString(),
             'detailImageUrl': bv['detailImageUrl']?.toString(),
             'wordmarkImageUrl': bv['wordmarkImageUrl']?.toString(),
@@ -615,18 +618,21 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
         final cols = (found['colours'] as List?) ?? [];
         final wantCol = d['colourName']?.toString();
         if (wantCol != null && wantCol.isNotEmpty) {
+          final wantSimple = ColourSimplifier.simplify(wantCol);
           final matchedCol = cols.cast<Map<String, dynamic>?>().firstWhere(
                 (c) =>
                     c?['name']?.toString().toLowerCase() ==
-                    wantCol.toLowerCase(),
+                        wantSimple.toLowerCase() ||
+                    c?['name']?.toString().toLowerCase() ==
+                        wantCol.toLowerCase(),
                 orElse: () => null,
               );
           if (matchedCol != null) {
-            _selectedColourName = matchedCol['name']?.toString() ?? wantCol;
+            _selectedColourName = matchedCol['name']?.toString() ?? wantSimple;
             _selectedColourValue =
                 matchedCol['color'] as Color? ?? _selectedColourValue;
           } else {
-            _selectedColourName = wantCol;
+            _selectedColourName = wantSimple;
           }
         } else if (cols.isNotEmpty) {
           final firstCol = cols.first as Map<String, dynamic>;
@@ -2576,7 +2582,7 @@ class _BuildMyHondaScreenState extends ConsumerState<BuildMyHondaScreen> {
     final id = acc['id'].toString();
     final name = acc['name']?.toString() ?? 'Accessory';
     final price = _resolveAccessoryPrice(acc);
-    final imgUrl = acc['imageUrl']?.toString();
+    final imgUrl = AccessoryImageHelper.resolve(acc);
     final isSel = isStandardCard || _selectedOptionalAccessoryIds.contains(id);
 
     return InkWell(

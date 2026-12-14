@@ -28,6 +28,12 @@ export class UpdateModelGroupDto {
   @IsString()
   @IsOptional()
   status?: string;
+
+  @ApiProperty({ required: false, type: [String] })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  vehicleIds?: string[];
 }
 
 export class CreateColourDto {
@@ -40,6 +46,12 @@ export class CreateColourDto {
   @IsString()
   @IsNotEmpty()
   hex: string;
+
+  @ApiProperty({ required: false, type: [String] })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  vehicleIds?: string[];
 }
 
 export class UpdateColourDto {
@@ -57,6 +69,12 @@ export class UpdateColourDto {
   @IsString()
   @IsOptional()
   status?: string;
+
+  @ApiProperty({ required: false, type: [String] })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  vehicleIds?: string[];
 }
 
 export class CreateVehicleDto {

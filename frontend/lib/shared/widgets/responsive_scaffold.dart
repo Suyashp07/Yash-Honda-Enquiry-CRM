@@ -187,8 +187,8 @@ class _ResponsiveScaffoldState extends ConsumerState<ResponsiveScaffold> {
       tooltip: 'Dealership Summary: Branch comparison & executive overview',
     ),
     NavItem(
-      title: 'Dashboard',
-      short: 'Dashboard',
+      title: 'Live Floor',
+      short: 'Live Floor',
       icon: Icons.grid_view_rounded,
       route: '/dashboard',
       section: 'Work',

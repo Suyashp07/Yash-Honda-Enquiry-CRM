@@ -31,6 +31,10 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
   bool _isLoading = true;
   String? _loadError;
   List<Map<String, dynamic>> _items = [];
+  String _accessorySearchQuery = '';
+  final _accessorySearchCtrl = TextEditingController();
+  String _colourSearchQuery = '';
+  final _colourSearchCtrl = TextEditingController();
 
   // For User roles & permissions sub-tab
   String _userSubTab = 'users';
@@ -87,6 +91,8 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
     _upiCtrl.dispose();
     _hypoCtrl.dispose();
     _defaultTalkMinsCtrl.dispose();
+    _accessorySearchCtrl.dispose();
+    _colourSearchCtrl.dispose();
     super.dispose();
   }
 
@@ -508,6 +514,358 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
         );
       }
     }
+  }
+
+  Future<void> _showColourVehiclesDialog(Map<String, dynamic> colour) async {
+    final colourId = colour['id'].toString();
+    final colourName = colour['name']?.toString() ?? 'Colour';
+    final initialLinks = (colour['vehicles'] as List? ?? []);
+    final selectedVehicleIds = <String>{
+      for (final v in initialLinks)
+        if (v is Map &&
+            (v['vehicleId'] != null || v['vehicle']?['id'] != null))
+          (v['vehicleId'] ?? v['vehicle']?['id']).toString(),
+    };
+
+    List<Map<String, dynamic>> allVehicles = [];
+    bool loading = true;
+    String search = '';
+    bool saving = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) {
+          if (loading) {
+            loading = false;
+            ref.read(dioProvider).get('/vehicles').then((res) {
+              if (res.data is List && ctx.mounted) {
+                setDlgState(() {
+                  allVehicles = (res.data as List)
+                      .map((e) => Map<String, dynamic>.from(e as Map))
+                      .where((v) => (v['status'] ?? 'Active') == 'Active')
+                      .toList();
+                });
+              }
+            }).catchError((_) {});
+          }
+
+          final filtered = allVehicles.where((v) {
+            if (search.isEmpty) return true;
+            final q = search.toLowerCase();
+            final nm = (v['name'] ?? '').toString().toLowerCase();
+            final cd = (v['code'] ?? '').toString().toLowerCase();
+            return nm.contains(q) || cd.contains(q);
+          }).toList();
+
+          return AlertDialog(
+            title: Text(
+              'Matched Vehicles — $colourName',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+            ),
+            content: SizedBox(
+              width: 640,
+              height: 460,
+              child: Column(
+                children: [
+                  TextField(
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      hintText: 'Search vehicle model or code...',
+                      prefixIcon: const Icon(Icons.search, size: 18),
+                      isDense: true,
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8)),
+                    ),
+                    onChanged: (v) => setDlgState(() => search = v.trim()),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: filtered.isEmpty
+                            ? null
+                            : () => setDlgState(() {
+                                  selectedVehicleIds.addAll(
+                                      filtered.map((v) => v['id'].toString()));
+                                }),
+                        child: Text(
+                          'Select All (${filtered.length})',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => setDlgState(() {
+                          selectedVehicleIds.removeAll(
+                              filtered.map((v) => v['id'].toString()));
+                        }),
+                        child: const Text(
+                          'Clear Filtered',
+                          style: TextStyle(
+                              fontSize: 12, color: Color(0xFF64748B)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (allVehicles.isEmpty)
+                    const Expanded(
+                        child: Center(child: CircularProgressIndicator()))
+                  else
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: filtered.length,
+                        itemBuilder: (_, idx) {
+                          final v = filtered[idx];
+                          final vid = v['id'].toString();
+                          final checked = selectedVehicleIds.contains(vid);
+                          return CheckboxListTile(
+                            dense: true,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            activeColor: const Color(0xFFDC2626),
+                            value: checked,
+                            onChanged: (val) => setDlgState(() {
+                              if (val == true) {
+                                selectedVehicleIds.add(vid);
+                              } else {
+                                selectedVehicleIds.remove(vid);
+                              }
+                            }),
+                            title: Text(
+                              v['name']?.toString() ?? '',
+                              style: const TextStyle(
+                                  fontSize: 13, fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: Text(
+                              '${v['code'] ?? ''} · ${v['category'] ?? ''}',
+                              style: const TextStyle(
+                                  fontSize: 11, color: Color(0xFF64748B)),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: saving ? null : () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFDC2626),
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: saving
+                    ? null
+                    : () async {
+                        setDlgState(() => saving = true);
+                        try {
+                          await ref.read(dioProvider).put(
+                            '/vehicles/colours/$colourId',
+                            data: {'vehicleIds': selectedVehicleIds.toList()},
+                          );
+                          CatalogCache.instance.invalidate();
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          _loadSectionData();
+                        } catch (e) {
+                          setDlgState(() => saving = false);
+                          if (ctx.mounted) {
+                            ScaffoldMessenger.of(ctx).showSnackBar(
+                              SnackBar(
+                                  content: Text('Failed to update: $e')),
+                            );
+                          }
+                        }
+                      },
+                child: Text(saving
+                    ? 'Saving...'
+                    : 'Save (${selectedVehicleIds.length})'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _showAccessoryVehiclesDialog(
+      Map<String, dynamic> accessory) async {
+    final accId = accessory['id'].toString();
+    final accName = accessory['name']?.toString() ?? 'Accessory';
+    final initialLinks = (accessory['vehicles'] as List? ?? []);
+    final selectedVehicleIds = <String>{
+      for (final v in initialLinks)
+        if (v is Map &&
+            (v['vehicleId'] != null || v['vehicle']?['id'] != null))
+          (v['vehicleId'] ?? v['vehicle']?['id']).toString(),
+    };
+
+    List<Map<String, dynamic>> allVehicles = [];
+    bool loading = true;
+    String search = '';
+    bool saving = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) {
+          if (loading) {
+            loading = false;
+            ref.read(dioProvider).get('/vehicles').then((res) {
+              if (res.data is List && ctx.mounted) {
+                setDlgState(() {
+                  allVehicles = (res.data as List)
+                      .map((e) => Map<String, dynamic>.from(e as Map))
+                      .where((v) => (v['status'] ?? 'Active') == 'Active')
+                      .toList();
+                });
+              }
+            }).catchError((_) {});
+          }
+
+          final filtered = allVehicles.where((v) {
+            if (search.isEmpty) return true;
+            final q = search.toLowerCase();
+            final nm = (v['name'] ?? '').toString().toLowerCase();
+            final cd = (v['code'] ?? '').toString().toLowerCase();
+            return nm.contains(q) || cd.contains(q);
+          }).toList();
+
+          return AlertDialog(
+            title: Text(
+              'Matched Vehicles — $accName',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+            ),
+            content: SizedBox(
+              width: 520,
+              height: 440,
+              child: Column(
+                children: [
+                  TextField(
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      hintText: 'Search vehicle model or code...',
+                      prefixIcon: const Icon(Icons.search, size: 18),
+                      isDense: true,
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8)),
+                    ),
+                    onChanged: (v) =>
+                        setDlgState(() => search = v.trim()),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: filtered.isEmpty
+                            ? null
+                            : () => setDlgState(() {
+                                  selectedVehicleIds.addAll(
+                                      filtered.map((v) => v['id'].toString()));
+                                }),
+                        child: Text(
+                          'Select All (${filtered.length})',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => setDlgState(() {
+                          selectedVehicleIds.removeAll(
+                              filtered.map((v) => v['id'].toString()));
+                        }),
+                        child: const Text(
+                          'Clear Filtered',
+                          style: TextStyle(
+                              fontSize: 12, color: Color(0xFF64748B)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (allVehicles.isEmpty)
+                    const Expanded(
+                        child: Center(child: CircularProgressIndicator()))
+                  else
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: filtered.length,
+                        itemBuilder: (_, idx) {
+                          final v = filtered[idx];
+                          final vid = v['id'].toString();
+                          final checked = selectedVehicleIds.contains(vid);
+                          return CheckboxListTile(
+                            dense: true,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            activeColor: const Color(0xFFDC2626),
+                            value: checked,
+                            onChanged: (val) => setDlgState(() {
+                              if (val == true) {
+                                selectedVehicleIds.add(vid);
+                              } else {
+                                selectedVehicleIds.remove(vid);
+                              }
+                            }),
+                            title: Text(
+                              v['name']?.toString() ?? '',
+                              style: const TextStyle(
+                                  fontSize: 13, fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: Text(
+                              '${v['code'] ?? ''} · ${v['category'] ?? ''}',
+                              style: const TextStyle(
+                                  fontSize: 11, color: Color(0xFF64748B)),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: saving ? null : () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFDC2626),
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: saving
+                    ? null
+                    : () async {
+                        setDlgState(() => saving = true);
+                        try {
+                          await ref.read(dioProvider).put(
+                            '/accessories/$accId',
+                            data: {'vehicleIds': selectedVehicleIds.toList()},
+                          );
+                          CatalogCache.instance.invalidate();
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          _loadSectionData();
+                        } catch (e) {
+                          setDlgState(() => saving = false);
+                          if (ctx.mounted) {
+                            ScaffoldMessenger.of(ctx).showSnackBar(
+                              SnackBar(
+                                  content: Text('Failed to update: $e')),
+                            );
+                          }
+                        }
+                      },
+                child: Text(
+                    saving ? 'Saving...' : 'Save (${selectedVehicleIds.length})'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   Future<void> _showVehicleAccessoriesPreviewDialog(
@@ -2713,28 +3071,32 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                                             MainAxisSize.min,
                                                         children: [
                                                           TextButton(
-                                                            onPressed: () =>
-                                                                setDrawerState(
-                                                                    () {
-                                                              tempSelected.addAll(
-                                                                  allColours.map(
-                                                                      (e) => e[
-                                                                              'id']
-                                                                          .toString()));
-                                                            }),
-                                                            child: const Text(
-                                                                'All',
-                                                                style: TextStyle(
+                                                            onPressed: filteredCols
+                                                                    .isEmpty
+                                                                ? null
+                                                                : () =>
+                                                                    setDrawerState(
+                                                                        () {
+                                                                      tempSelected.addAll(filteredCols.map((e) =>
+                                                                          e['id']
+                                                                              .toString()));
+                                                                    }),
+                                                            child: Text(
+                                                                'Select All (${filteredCols.length})',
+                                                                style: const TextStyle(
                                                                     fontSize:
                                                                         12)),
                                                           ),
                                                           TextButton(
                                                             onPressed: () =>
-                                                                setDrawerState(() =>
-                                                                    tempSelected
-                                                                        .clear()),
+                                                                setDrawerState(
+                                                                    () {
+                                                              tempSelected.removeAll(filteredCols.map((e) =>
+                                                                  e['id']
+                                                                      .toString()));
+                                                            }),
                                                             child: const Text(
-                                                                'Clear',
+                                                                'Clear Filtered',
                                                                 style: TextStyle(
                                                                     fontSize:
                                                                         12,
@@ -2746,8 +3108,8 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                                     ],
                                                   ),
                                                   content: SizedBox(
-                                                    width: 380,
-                                                    height: 360,
+                                                    width: 880,
+                                                    height: 540,
                                                     child: Column(
                                                       children: [
                                                         TextField(
@@ -3130,6 +3492,55 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                                                         setDrawerState(() =>
                                                             accSearch =
                                                                 v.trim()),
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment.end,
+                                                    children: [
+                                                      TextButton(
+                                                        onPressed: filteredAcc
+                                                                .isEmpty
+                                                            ? null
+                                                            : () =>
+                                                                setDrawerState(
+                                                                    () {
+                                                                  for (final a
+                                                                      in filteredAcc) {
+                                                                    if (tempAcc
+                                                                            .length >=
+                                                                        24) {
+                                                                      break;
+                                                                    }
+                                                                    tempAcc.add(
+                                                                        a['id']
+                                                                            .toString());
+                                                                  }
+                                                                }),
+                                                        child: Text(
+                                                          'Select All (${filteredAcc.length})',
+                                                          style:
+                                                              const TextStyle(
+                                                                  fontSize: 12),
+                                                        ),
+                                                      ),
+                                                      TextButton(
+                                                        onPressed: () =>
+                                                            setDrawerState(() {
+                                                          tempAcc.removeAll(
+                                                              filteredAcc.map(
+                                                                  (a) => a['id']
+                                                                      .toString()));
+                                                        }),
+                                                        child: const Text(
+                                                          'Clear Filtered',
+                                                          style: TextStyle(
+                                                              fontSize: 12,
+                                                              color: Color(
+                                                                  0xFF64748B)),
+                                                        ),
+                                                      ),
+                                                    ],
                                                   ),
                                                   const SizedBox(height: 8),
                                                   Expanded(
@@ -4962,6 +5373,43 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
   }
 
   Widget _buildMasterTable() {
+    final displayItems = () {
+      if (_currentSection == 'accessories' &&
+          _accessorySearchQuery.isNotEmpty) {
+        final q = _accessorySearchQuery.toLowerCase();
+        return _items.where((item) {
+          final name = (item['name'] ?? '').toString().toLowerCase();
+          final part = (item['partNo'] ?? '').toString().toLowerCase();
+          final vLinks = (item['vehicles'] as List? ?? []);
+          final vehicleMatch = vLinks.any((vl) {
+            final vn = (vl is Map ? vl['vehicle']?['name'] : null)
+                    ?.toString()
+                    .toLowerCase() ??
+                '';
+            return vn.contains(q);
+          });
+          return name.contains(q) || part.contains(q) || vehicleMatch;
+        }).toList();
+      }
+      if (_currentSection == 'colours' && _colourSearchQuery.isNotEmpty) {
+        final q = _colourSearchQuery.toLowerCase();
+        return _items.where((item) {
+          final name = (item['name'] ?? '').toString().toLowerCase();
+          final hex = (item['hex'] ?? '').toString().toLowerCase();
+          final vLinks = (item['vehicles'] as List? ?? []);
+          final vehicleMatch = vLinks.any((vl) {
+            final vn = (vl is Map ? vl['vehicle']?['name'] : null)
+                    ?.toString()
+                    .toLowerCase() ??
+                '';
+            return vn.contains(q);
+          });
+          return name.contains(q) || hex.contains(q) || vehicleMatch;
+        }).toList();
+      }
+      return _items;
+    }();
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -4978,6 +5426,67 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
+          if (_currentSection == 'accessories' || _currentSection == 'colours')
+            Container(
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(24, 14, 24, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _currentSection == 'colours'
+                          ? _colourSearchCtrl
+                          : _accessorySearchCtrl,
+                      decoration: InputDecoration(
+                        hintText: _currentSection == 'colours'
+                            ? 'Search by colour name, hex, or vehicle model (e.g. Activa 110)...'
+                            : 'Search by accessory name, part no, or vehicle model (e.g. Activa 110)...',
+                        prefixIcon: const Icon(Icons.search, size: 18),
+                        suffixIcon: (_currentSection == 'colours'
+                                ? _colourSearchQuery.isNotEmpty
+                                : _accessorySearchQuery.isNotEmpty)
+                            ? IconButton(
+                                icon: const Icon(Icons.clear, size: 16),
+                                onPressed: () {
+                                  if (_currentSection == 'colours') {
+                                    _colourSearchCtrl.clear();
+                                    setState(() => _colourSearchQuery = '');
+                                  } else {
+                                    _accessorySearchCtrl.clear();
+                                    setState(() => _accessorySearchQuery = '');
+                                  }
+                                },
+                              )
+                            : null,
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide:
+                              const BorderSide(color: Color(0xFFCBD5E1)),
+                        ),
+                      ),
+                      onChanged: (v) => setState(() {
+                        if (_currentSection == 'colours') {
+                          _colourSearchQuery = v.trim();
+                        } else {
+                          _accessorySearchQuery = v.trim();
+                        }
+                      }),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    '${displayItems.length} of ${_items.length}',
+                    style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF64748B)),
+                  ),
+                ],
+              ),
+            ),
           // Table Header
           Container(
             color: const Color(0xFFFAFAFA),
@@ -4989,7 +5498,7 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
           const Divider(height: 1, color: Color(0xFFE2E8F0)),
 
           // Table Rows
-          if (_items.isEmpty)
+          if (displayItems.isEmpty)
             Padding(
               padding: const EdgeInsets.all(40),
               child: Center(
@@ -5036,11 +5545,11 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
             ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: _items.length,
+              itemCount: displayItems.length,
               separatorBuilder: (_, __) =>
                   const Divider(height: 1, color: Color(0xFFF1F5F9)),
               itemBuilder: (context, index) {
-                final item = _items[index];
+                final item = displayItems[index];
                 return Padding(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -5090,7 +5599,8 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
       case 'colours':
         return [
           Expanded(flex: 2, child: Text('Code', style: headerStyle)),
-          Expanded(flex: 4, child: Text('Name', style: headerStyle)),
+          Expanded(flex: 3, child: Text('Name', style: headerStyle)),
+          Expanded(flex: 3, child: Text('Matched Vehicles', style: headerStyle)),
           Expanded(flex: 2, child: Text('Colour', style: headerStyle)),
           SizedBox(width: 80, child: Text('Active', style: headerStyle)),
           const SizedBox(
@@ -5100,8 +5610,9 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
       case 'accessories':
         return [
           Expanded(flex: 2, child: Text('Code', style: headerStyle)),
-          Expanded(flex: 4, child: Text('Add-on', style: headerStyle)),
-          Expanded(flex: 2, child: Text('Base price', style: headerStyle)),
+          Expanded(flex: 3, child: Text('Add-on', style: headerStyle)),
+          Expanded(flex: 3, child: Text('Matched Vehicles', style: headerStyle)),
+          Expanded(flex: 1, child: Text('Price', style: headerStyle)),
           Expanded(
               flex: 2, child: Text('Configurator Type', style: headerStyle)),
           SizedBox(width: 80, child: Text('Active', style: headerStyle)),
@@ -5490,13 +6001,76 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
             hex.toUpperCase() == 'FFFFFF' ||
             hex.toUpperCase() == '#F9FAFB' ||
             hex.toUpperCase() == 'F9FAFB';
+        final cLinks = (item['vehicles'] as List? ?? []);
+        final cVNames = cLinks
+            .map((v) =>
+                (v is Map ? v['vehicle']?['name'] : null)?.toString() ?? '')
+            .where((n) => n.isNotEmpty)
+            .toList();
+        final cVLabel = cVNames.isEmpty
+            ? 'Not linked'
+            : (cVNames.length <= 2
+                ? cVNames.join(', ')
+                : '${cVNames.take(2).join(', ')} +${cVNames.length - 2}');
 
         return [
           Expanded(
               flex: 2,
               child: Text(code,
                   style: textStyle.copyWith(fontWeight: FontWeight.w500))),
-          Expanded(flex: 4, child: Text(name, style: textStyle)),
+          Expanded(flex: 3, child: Text(name, style: textStyle)),
+          Expanded(
+            flex: 3,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: InkWell(
+                onTap: isSuperAdmin
+                    ? () => _showColourVehiclesDialog(item)
+                    : null,
+                borderRadius: BorderRadius.circular(6),
+                child: Tooltip(
+                  message: cVNames.isEmpty
+                      ? 'Click to link vehicles'
+                      : cVNames.join(', '),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: cVNames.isEmpty
+                          ? const Color(0xFFFAFAFA)
+                          : const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            cVLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: cVNames.isEmpty
+                                  ? const Color(0xFF94A3B8)
+                                  : const Color(0xFF334155),
+                            ),
+                          ),
+                        ),
+                        if (isSuperAdmin) ...[
+                          const SizedBox(width: 4),
+                          const Icon(Icons.edit_outlined,
+                              size: 12, color: Color(0xFF64748B)),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
           Expanded(
             flex: 2,
             child: Align(
@@ -5530,11 +6104,21 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
         final price = CurrencyFormatter.format(item['defaultPrice'] ?? 0);
         final isStandard = item['isStandard'] == true;
         final imgUrl = item['imageUrl']?.toString();
+        final vLinks = (item['vehicles'] as List? ?? []);
+        final vNames = vLinks
+            .map((v) => (v is Map ? v['vehicle']?['name'] : null)?.toString() ?? '')
+            .where((n) => n.isNotEmpty)
+            .toList();
+        final vLabel = vNames.isEmpty
+            ? 'Not linked'
+            : (vNames.length <= 2
+                ? vNames.join(', ')
+                : '${vNames.take(2).join(', ')} +${vNames.length - 2}');
 
         return [
           Expanded(flex: 2, child: Text(code, style: textStyle)),
           Expanded(
-            flex: 4,
+            flex: 3,
             child: Row(
               children: [
                 Container(
@@ -5563,7 +6147,59 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
               ],
             ),
           ),
-          Expanded(flex: 2, child: Text(price, style: textStyle)),
+          Expanded(
+            flex: 3,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: InkWell(
+                onTap: isSuperAdmin
+                    ? () => _showAccessoryVehiclesDialog(item)
+                    : null,
+                borderRadius: BorderRadius.circular(6),
+                child: Tooltip(
+                  message: vNames.isEmpty
+                      ? 'Click to link vehicles'
+                      : vNames.join(', '),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: vNames.isEmpty
+                          ? const Color(0xFFFAFAFA)
+                          : const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            vLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: vNames.isEmpty
+                                  ? const Color(0xFF94A3B8)
+                                  : const Color(0xFF334155),
+                            ),
+                          ),
+                        ),
+                        if (isSuperAdmin) ...[
+                          const SizedBox(width: 4),
+                          const Icon(Icons.edit_outlined,
+                              size: 12, color: Color(0xFF64748B)),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(flex: 1, child: Text(price, style: textStyle)),
           Expanded(
             flex: 2,
             child: Align(
