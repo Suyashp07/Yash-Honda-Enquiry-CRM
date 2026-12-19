@@ -34,6 +34,10 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
   List<dynamic> _enquiries = [];
   bool _isLoading = true;
   String? _errorMessage;
+  static const int _pageSize = 25;
+  int _currentPage = 1;
+  int _totalPages = 1;
+  int _totalEnquiries = 0;
   String _activeTab = 'All';
   String _searchQuery = '';
   final Set<String> _selectedIds = {};
@@ -71,7 +75,8 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
     super.dispose();
   }
 
-  Future<void> _loadEnquiries({bool showFeedback = false}) async {
+  Future<void> _loadEnquiries({bool showFeedback = false, int? page}) async {
+    final targetPage = page ?? _currentPage;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -79,25 +84,46 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
     try {
       final dio = ref.read(dioProvider);
       final activeBranch = ref.read(selectedBranchIdProvider);
-      final query = <String, dynamic>{};
+      final query = <String, dynamic>{
+        'summary': '1',
+        'page': targetPage,
+        'limit': _pageSize,
+      };
       if (activeBranch.isNotEmpty && activeBranch != 'all') {
         query['branchId'] = activeBranch;
       }
       final res = await dio.get('/enquiries', queryParameters: query);
 
       if (!mounted) return;
-      final list = (res.data as List?) ?? [];
+      final dynamic body = res.data;
+      final List<dynamic> list;
+      int total;
+      int totalPages;
+      int currentPage = targetPage;
+      if (body is Map<String, dynamic>) {
+        list = (body['data'] as List?) ?? [];
+        total = (body['total'] as num?)?.toInt() ?? list.length;
+        totalPages = (body['totalPages'] as num?)?.toInt() ?? 1;
+        currentPage = (body['page'] as num?)?.toInt() ?? targetPage;
+      } else {
+        list = (body as List?) ?? [];
+        total = list.length;
+        totalPages = 1;
+      }
       ref.read(lastDataUpdatedProvider.notifier).state = DateTime.now();
       ref.read(dataFreshnessErrorProvider.notifier).state = false;
       setState(() {
         _enquiries = list;
+        _currentPage = currentPage;
+        _totalPages = totalPages < 1 ? 1 : totalPages;
+        _totalEnquiries = total;
         _isLoading = false;
       });
       if (showFeedback) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AppColors.success,
-            content: Text('Loaded ${list.length} enquiries.'),
+            content: Text('Loaded ${list.length} of $total enquiries.'),
           ),
         );
       }
@@ -653,6 +679,38 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
         ),
       ),
     );
+  }
+
+  Future<Map<String, dynamic>> _fetchFullEnquiry(
+      Map<String, dynamic> summaryEnquiry) async {
+    final id = summaryEnquiry['id']?.toString();
+    if (id == null || id.isEmpty) return summaryEnquiry;
+    try {
+      final dio = ref.read(dioProvider);
+      final res = await dio.get('/enquiries/$id');
+      if (res.data is Map<String, dynamic>) {
+        return res.data as Map<String, dynamic>;
+      }
+      if (res.data is Map) {
+        return Map<String, dynamic>.from(res.data as Map);
+      }
+    } catch (_) {}
+    return summaryEnquiry;
+  }
+
+  Future<void> _openFullQuotationModal(
+      Map<String, dynamic> enquiry, Map<String, dynamic> quote) async {
+    if (quote['items'] != null && quote['accessories'] != null) {
+      _showQuotationModal(enquiry, quote);
+      return;
+    }
+    final full = await _fetchFullEnquiry(enquiry);
+    if (!mounted) return;
+    final fullQuotes = (full['quotations'] as List?) ?? [];
+    final fullQuote = fullQuotes.isNotEmpty
+        ? Map<String, dynamic>.from(fullQuotes.first as Map)
+        : quote;
+    _showQuotationModal(full, fullQuote);
   }
 
   void _showQuotationModal(
@@ -1887,7 +1945,7 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
   Widget build(BuildContext context) {
     ref.listen<String>(selectedBranchIdProvider, (prev, next) {
       if (prev != next) {
-        _loadEnquiries();
+        _loadEnquiries(page: 1);
       }
     });
 
@@ -2906,7 +2964,7 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                                       onTap: () {
                                                         if (quote['id'] !=
                                                             null) {
-                                                          _showQuotationModal(
+                                                          _openFullQuotationModal(
                                                               e, quote);
                                                         } else {
                                                           _showEnquiryDetails(
@@ -3006,10 +3064,20 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                                                     splashRadius: 14,
                                                     visualDensity:
                                                         VisualDensity.compact,
-                                                    onPressed: () {
+                                                    onPressed: () async {
+                                                      final full =
+                                                          await _fetchFullEnquiry(
+                                                              Map<String,
+                                                                      dynamic>.from(
+                                                                  e as Map));
+                                                      if (!context.mounted) {
+                                                        return;
+                                                      }
                                                       context.push(
                                                         '/enquiries/customize',
-                                                        extra: {'enquiry': e},
+                                                        extra: {
+                                                          'enquiry': full
+                                                        },
                                                       );
                                                     },
                                                   ),
@@ -3045,8 +3113,62 @@ class _EnquiriesListScreenState extends ConsumerState<EnquiriesListScreen> {
                           ),
                         ),
             ),
+            if (!_isLoading && _errorMessage == null && _totalEnquiries > 0)
+              _buildPaginationBar(),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildPaginationBar() {
+    final start = ((_currentPage - 1) * _pageSize) + 1;
+    final end = (_currentPage - 1) * _pageSize + _enquiries.length;
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            'Showing $start–$end of $_totalEnquiries enquiries',
+            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+          ),
+          Row(
+            children: [
+              TextButton.icon(
+                onPressed: _currentPage > 1
+                    ? () => _loadEnquiries(page: _currentPage - 1)
+                    : null,
+                icon: const Icon(Icons.chevron_left, size: 16),
+                label: const Text('Prev', style: TextStyle(fontSize: 12)),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Text(
+                  'Page $_currentPage of $_totalPages',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _currentPage < _totalPages
+                    ? () => _loadEnquiries(page: _currentPage + 1)
+                    : null,
+                icon: const Icon(Icons.chevron_right, size: 16),
+                label: const Text('Next', style: TextStyle(fontSize: 12)),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

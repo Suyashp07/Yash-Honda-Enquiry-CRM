@@ -35,6 +35,9 @@ export class EnquiriesController {
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'from', required: false })
   @ApiQuery({ name: 'to', required: false })
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  @ApiQuery({ name: 'summary', required: false })
   findAll(
     @CurrentUser() user: any,
     @Query('branchId') branchId?: string,
@@ -43,8 +46,21 @@ export class EnquiriesController {
     @Query('search') search?: string,
     @Query('from') from?: string,
     @Query('to') to?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('summary') summary?: string,
   ) {
-    return this.enquiriesService.findAll(user, { branchId, status, assignedToId, search, from, to });
+    return this.enquiriesService.findAll(user, {
+      branchId,
+      status,
+      assignedToId,
+      search,
+      from,
+      to,
+      page: page ? parseInt(page, 10) : undefined,
+      limit: limit ? parseInt(limit, 10) : undefined,
+      summary: summary === '1' || summary === 'true',
+    });
   }
 
   @Get(':id')

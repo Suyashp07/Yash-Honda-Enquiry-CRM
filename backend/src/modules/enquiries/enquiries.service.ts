@@ -165,6 +165,9 @@ export class EnquiriesService {
     search?: string;
     from?: string;
     to?: string;
+    page?: number;
+    limit?: number;
+    summary?: boolean;
   }) {
     const where: any = {};
 
@@ -197,45 +200,133 @@ export class EnquiriesService {
     }
 
     if (filters.search) {
-      where.customer = {
-        OR: [
-          { name: { contains: filters.search, mode: 'insensitive' } },
-          { mobile: { contains: filters.search } },
-        ],
-      };
+      where.OR = [
+        {
+          customer: {
+            OR: [
+              { name: { contains: filters.search, mode: 'insensitive' } },
+              { mobile: { contains: filters.search } },
+            ],
+          },
+        },
+        {
+          quotations: {
+            some: {
+              OR: [
+                { quoteNumber: { contains: filters.search, mode: 'insensitive' } },
+                { vehicle: { name: { contains: filters.search, mode: 'insensitive' } } },
+              ],
+            },
+          },
+        },
+      ];
     }
 
-    return this.prisma.enquiry.findMany({
-      where,
-      include: {
-        customer: { include: { area: true } },
-        branch: true,
-        createdBy: { select: { id: true, name: true, mobile: true, role: true } },
-        assignedTo: { select: { id: true, name: true, mobile: true, role: true } },
-        cre: { select: { id: true, name: true, mobile: true, role: true } },
-        leadSource: true,
-        financier: true,
-        quotations: {
-          include: {
-            vehicle: true,
-            items: true,
-            accessories: { include: { accessory: true } },
+    const isPaginated =
+      (typeof filters.page === 'number' && !Number.isNaN(filters.page)) ||
+      (typeof filters.limit === 'number' && !Number.isNaN(filters.limit));
+    const safeLimit = isPaginated
+      ? Math.min(Math.max(filters.limit || 25, 1), 100)
+      : 100;
+    const safePage = isPaginated ? Math.max(filters.page || 1, 1) : 1;
+    const skip = isPaginated ? (safePage - 1) * safeLimit : 0;
+
+    const include = filters.summary
+      ? {
+          customer: { include: { area: true } },
+          branch: true,
+          createdBy: { select: { id: true, name: true, mobile: true, role: true } },
+          assignedTo: { select: { id: true, name: true, mobile: true, role: true } },
+          cre: { select: { id: true, name: true, mobile: true, role: true } },
+          leadSource: true,
+          financier: true,
+          quotations: {
+            select: {
+              id: true,
+              quoteNumber: true,
+              colourName: true,
+              exShowroom: true,
+              roadTax: true,
+              insurance: true,
+              grandTotal: true,
+              createdAt: true,
+              vehicle: {
+                select: {
+                  id: true,
+                  name: true,
+                  variant: true,
+                  category: true,
+                  cc: true,
+                  modelGroup: { select: { id: true, name: true } },
+                },
+              },
+            },
+            orderBy: { createdAt: 'desc' as const },
+            take: 1,
           },
-          orderBy: { createdAt: 'desc' },
-        },
-        followUps: {
-          orderBy: { scheduledAt: 'desc' },
-        },
-        statusHistory: {
-          orderBy: { changedAt: 'desc' },
-        },
-        _count: {
-          select: { followUps: true, calls: true, quotations: true },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-    });
+          followUps: {
+            where: { completedAt: null },
+            orderBy: { scheduledAt: 'asc' as const },
+            take: 1,
+          },
+          _count: {
+            select: { followUps: true, calls: true, quotations: true },
+          },
+        }
+      : {
+          customer: { include: { area: true } },
+          branch: true,
+          createdBy: { select: { id: true, name: true, mobile: true, role: true } },
+          assignedTo: { select: { id: true, name: true, mobile: true, role: true } },
+          cre: { select: { id: true, name: true, mobile: true, role: true } },
+          leadSource: true,
+          financier: true,
+          quotations: {
+            include: {
+              vehicle: true,
+              items: true,
+              accessories: { include: { accessory: true } },
+            },
+            orderBy: { createdAt: 'desc' as const },
+          },
+          followUps: {
+            orderBy: { scheduledAt: 'desc' as const },
+          },
+          statusHistory: {
+            orderBy: { changedAt: 'desc' as const },
+          },
+          _count: {
+            select: { followUps: true, calls: true, quotations: true },
+          },
+        };
+
+    if (!isPaginated) {
+      return this.prisma.enquiry.findMany({
+        where,
+        include,
+        orderBy: { createdAt: 'desc' },
+        take: safeLimit,
+      });
+    }
+
+    const [data, total] = await Promise.all([
+      this.prisma.enquiry.findMany({
+        where,
+        include,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: safeLimit,
+      }),
+      this.prisma.enquiry.count({ where }),
+    ]);
+
+    return {
+      data,
+      total,
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.max(Math.ceil(total / safeLimit), 1),
+    };
   }
 
   async getPriceLogs(id: string, user: any) {
