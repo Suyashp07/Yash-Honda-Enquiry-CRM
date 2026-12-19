@@ -31,8 +31,62 @@
 
   <title>Yash Honda CRM</title>
   <link rel="manifest" href="manifest.json">
+  <link rel="preload" href="main.dart.js" as="script">
+  <style>
+    #yh-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #0f172a;
+      transition: opacity 0.25s ease;
+    }
+    #yh-loader.yh-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .yh-spinner {
+      width: 38px;
+      height: 38px;
+      border: 3px solid #e2e8f0;
+      border-top-color: #cc0000;
+      border-radius: 50%;
+      animation: yh-spin 0.8s linear infinite;
+    }
+    .yh-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .yh-sub {
+      font-size: 12px;
+      color: #64748b;
+    }
+    @keyframes yh-spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
 </head>
 <body>
+  <div id="yh-loader" aria-live="polite">
+    <div class="yh-spinner"></div>
+    <div class="yh-title">Yash Honda CRM</div>
+    <div class="yh-sub">Loading workspace…</div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var loader = document.getElementById('yh-loader');
+      if (!loader) return;
+      loader.classList.add('yh-hidden');
+      setTimeout(function () { loader.remove(); }, 300);
+    }, { once: true });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

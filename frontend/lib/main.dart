@@ -6,10 +6,13 @@ import 'core/theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  try {
-    await dotenv.load(fileName: '.env');
-  } catch (_) {
-    // If .env is not present (or in custom environment), fallback to defaults
+  const hasBuildTimeBackendUrl = String.fromEnvironment('BACKEND_URL') != '';
+  if (!hasBuildTimeBackendUrl) {
+    try {
+      await dotenv.load(fileName: '.env');
+    } catch (_) {
+      // If .env is not present (or in custom environment), fallback to defaults
+    }
   }
   runApp(
     const ProviderScope(
